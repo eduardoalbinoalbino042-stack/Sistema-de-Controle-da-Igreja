@@ -76,7 +76,7 @@ export const sidebarItems = [
   },
   { 
     id: 'cracha', 
-    label: 'Cracha', 
+    label: 'Crachá', 
     icon: Hexagon, 
     activeClass: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400', 
     pillClass: 'bg-indigo-500',

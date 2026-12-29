@@ -8,6 +8,7 @@
 }
 
 @custom-variant dark (&:where(.dark, .dark *));
+@custom-variant sepia (&:where(.sepia, .sepia *));
 
 @layer base {
   html, body {
@@ -19,20 +20,224 @@
   }
   
   html.dark body {
-    @apply bg-[#0f172a] text-slate-200;
+    background-color: #0f131b;
+    color: #eef2f7;
+  }
+
+  html.sepia body {
+    background-color: #dcd5c9;
+    color: #26201a;
   }
   
-  html:not(.dark) body {
-    @apply bg-slate-50 text-slate-900;
+  html:not(.dark):not(.sepia) body {
+    background-color: #f4f6fa;
+    color: #0f172a;
   }
 
   :root {
-    --chart-grid-color: #f1f5f9;
+    --chart-grid-color: #e2e8f0;
+  }
+
+  .sepia {
+    --chart-grid-color: #c9bfb2;
   }
 
   .dark {
-    --chart-grid-color: transparent;
+    --chart-grid-color: rgba(148, 163, 184, 0.16);
   }
+}
+
+/* =====================================================================
+ * MODERN DARK THEME — Crisp Graphite Elevation
+ * Canvas #0f131b -> Shell #151b26 -> Card #1e2636 -> Control #273247
+ * Clearly separates background, sidebar/header, cards, and inputs.
+ * ===================================================================== */
+html.dark .dark\:bg-slate-950,
+html.dark .dark\:bg-\[\#0b1120\] {
+  background-color: #0f131b;
+}
+html.dark .dark\:bg-\[\#0b1120\]\/30 {
+  background-color: #141a24;
+}
+html.dark .dark\:bg-\[\#0b1120\]\/50 {
+  background-color: #19202e;
+}
+html.dark .dark\:bg-\[\#0f172a\] {
+  background-color: #151b26;
+}
+html.dark .dark\:bg-slate-900,
+html.dark .dark\:bg-slate-900\/30,
+html.dark .dark\:bg-slate-900\/40,
+html.dark .dark\:bg-slate-900\/50,
+html.dark .dark\:bg-slate-900\/60,
+html.dark .dark\:bg-slate-900\/80,
+html.dark .dark\:bg-slate-900\/90,
+html.dark .dark\:bg-\[\#111827\] {
+  background-color: #1e2636;
+}
+html.dark .dark\:bg-slate-900\/20,
+html.dark .dark\:bg-slate-900\/70,
+html.dark .dark\:bg-slate-800,
+html.dark .dark\:bg-slate-800\/80,
+html.dark .dark\:bg-slate-800\/60,
+html.dark .dark\:bg-slate-800\/50 {
+  background-color: #273247;
+}
+html.dark .dark\:bg-slate-800\/30,
+html.dark .dark\:bg-slate-800\/20,
+html.dark .dark\:bg-slate-800\/10 {
+  background-color: #222b3d;
+}
+html.dark .dark\:bg-slate-700,
+html.dark .dark\:bg-slate-700\/50 {
+  background-color: #324058;
+}
+html.dark .dark\:hover\:bg-slate-800:hover,
+html.dark .dark\:hover\:bg-slate-800\/80:hover,
+html.dark .dark\:hover\:bg-slate-800\/60:hover,
+html.dark .dark\:hover\:bg-slate-800\/50:hover,
+html.dark .dark\:hover\:bg-slate-800\/30:hover {
+  background-color: #2e3b54;
+}
+html.dark .dark\:hover\:bg-slate-700:hover {
+  background-color: #3a4a68;
+}
+html.dark .dark\:border-slate-800,
+html.dark .dark\:border-slate-800\/80,
+html.dark .dark\:border-slate-800\/60,
+html.dark .dark\:border-slate-800\/50,
+html.dark .dark\:border-slate-800\/30 {
+  border-color: #324056;
+}
+html.dark .dark\:border-slate-700,
+html.dark .dark\:border-slate-700\/80,
+html.dark .dark\:border-slate-700\/60,
+html.dark .dark\:border-slate-700\/50 {
+  border-color: #41526e;
+}
+html.dark .dark\:border-\[\#0f172a\] {
+  border-color: #151b26;
+}
+html.dark .dark\:divide-slate-800 > :not(:first-child),
+html.dark .dark\:divide-slate-800\/50 > :not(:first-child) {
+  border-color: #2d3a50;
+}
+/* Give dark-mode elevated cards subtle depth */
+html.dark .dark\:bg-slate-900.rounded-xl,
+html.dark .dark\:bg-slate-900.rounded-2xl,
+html.dark .dark\:bg-slate-900\/40.rounded-xl,
+html.dark .dark\:bg-slate-900\/40.rounded-2xl,
+html.dark .dark\:bg-\[\#111827\].rounded-3xl {
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 6px 18px -6px rgba(0, 0, 0, 0.45);
+}
+
+/* =====================================================================
+ * MODERN SEPIA THEME — Warm Linen / Editorial Stone (zero yellow glare)
+ * Canvas #dcd5c9 -> Shell #e6dfd3 -> Card #ede8de -> Control #d4ccc0
+ * Unmistakably warm, calm, and distinct from Light mode.
+ * ===================================================================== */
+html.sepia .bg-white {
+  background-color: #efeae1;
+}
+html.sepia .bg-white\/90 {
+  background-color: rgba(239, 234, 225, 0.94);
+}
+html.sepia .bg-white\/80 {
+  background-color: rgba(239, 234, 225, 0.88);
+}
+html.sepia .bg-white\/70 {
+  background-color: rgba(239, 234, 225, 0.82);
+}
+html.sepia .bg-white\/60,
+html.sepia .bg-white\/50,
+html.sepia .bg-white\/40 {
+  background-color: rgba(239, 234, 225, 0.68);
+}
+html.sepia aside.bg-white,
+html.sepia header.bg-slate-50,
+html.sepia .bg-white.dark\:bg-\[\#0f172a\] {
+  background-color: #e5ded2;
+}
+html.sepia .bg-slate-50,
+html.sepia .bg-slate-50\/80,
+html.sepia .bg-slate-50\/70,
+html.sepia .bg-slate-50\/60,
+html.sepia .bg-slate-50\/50,
+html.sepia .bg-slate-50\/30,
+html.sepia .bg-\[\#f8faff\],
+html.sepia .bg-\[\#FBFBFA\] {
+  background-color: #dcd5c9;
+}
+html.sepia .bg-slate-100,
+html.sepia .bg-slate-100\/90,
+html.sepia .bg-slate-100\/80,
+html.sepia .bg-slate-100\/50 {
+  background-color: #d4ccc0;
+}
+html.sepia .bg-slate-200 {
+  background-color: #c8bfb2;
+}
+html.sepia .hover\:bg-slate-50:hover,
+html.sepia .hover\:bg-slate-50\/50:hover {
+  background-color: #d6cec2;
+}
+html.sepia .hover\:bg-slate-100:hover,
+html.sepia .hover\:bg-slate-100\/90:hover {
+  background-color: #ccc3b6;
+}
+html.sepia .hover\:bg-slate-200:hover {
+  background-color: #c1b8aa;
+}
+html.sepia .border-slate-50,
+html.sepia .border-slate-100,
+html.sepia .border-slate-200,
+html.sepia .border-slate-200\/90,
+html.sepia .border-slate-200\/80,
+html.sepia .border-slate-200\/75,
+html.sepia .border-slate-200\/70,
+html.sepia .border-slate-200\/60,
+html.sepia .border-slate-200\/50 {
+  border-color: #c6bcb0;
+}
+html.sepia .border-slate-300 {
+  border-color: #b4a99b;
+}
+html.sepia .divide-slate-50 > :not(:first-child),
+html.sepia .divide-slate-100 > :not(:first-child),
+html.sepia .divide-slate-200 > :not(:first-child) {
+  border-color: #cec5b9;
+}
+html.sepia .text-slate-900 {
+  color: #26201a;
+}
+html.sepia .text-slate-800 {
+  color: #362f27;
+}
+html.sepia .text-slate-700 {
+  color: #4a4036;
+}
+html.sepia .text-slate-600 {
+  color: #5e5246;
+}
+html.sepia .text-slate-500 {
+  color: #736658;
+}
+html.sepia .text-slate-400 {
+  color: #8b7d6e;
+}
+html.sepia .text-slate-300 {
+  color: #a99d8f;
+}
+html.sepia .hover\:text-slate-900:hover,
+html.sepia .hover\:text-slate-800:hover {
+  color: #1f1a15;
+}
+html.sepia .placeholder\:text-slate-400::placeholder {
+  color: #8b7d6e;
+}
+html.sepia .bg-white.rounded-xl,
+html.sepia .bg-white.rounded-2xl {
+  box-shadow: 0 1px 0 rgba(255, 250, 240, 0.55) inset, 0 4px 12px -4px rgba(54, 47, 39, 0.12);
 }
 
 @layer utilities {
@@ -64,6 +269,17 @@
     @apply bg-slate-800 border-slate-700;
     background-color: theme('colors.slate.800') !important;
     border-color: theme('colors.slate.700') !important;
+  }
+
+  /* React Quill Sepia Mode */
+  .sepia .ql-toolbar {
+    background-color: #d4ccc0;
+    border-color: #c6bcb0;
+  }
+  .sepia .ql-container {
+    background-color: #ede8de;
+    border-color: #c6bcb0;
+    color: #26201a;
   }
 }
 

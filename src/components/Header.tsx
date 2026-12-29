@@ -139,7 +139,7 @@ export default function Header({ onNavigate, onToggleActivity, isActivityOpen, a
   const allNotifications = [...overdue, ...reminders];
 
   return (
-    <header className="h-16 flex items-center justify-between px-6 lg:px-8 bg-slate-50 dark:bg-[#0b1120] sticky top-0 z-40 transition-colors duration-300">
+    <header className="h-16 flex items-center justify-between px-6 lg:px-8 bg-slate-50 dark:bg-[#0f172a] border-b border-slate-200/70 dark:border-slate-800/80 sticky top-0 z-40 transition-colors duration-300">
       <div className="flex items-center gap-4 flex-1">
         <div className="flex flex-col gap-0.5 animate-in fade-in slide-in-from-left-4 duration-500">
           <h1 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight leading-none" translate="no">

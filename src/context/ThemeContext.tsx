@@ -1,9 +1,12 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 
-type Theme = 'light' | 'dark';
+export type Theme = 'light' | 'sepia' | 'dark';
+
+const VALID_THEMES: Theme[] = ['light', 'sepia', 'dark'];
 
 interface ThemeContextType {
   theme: Theme;
+  setTheme: (theme: Theme) => void;
   toggleTheme: () => void;
   sidebarBg: string | null;
   setSidebarBg: (bg: string | null) => void;
@@ -64,13 +67,13 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     localStorage.setItem('sidebar_overlay_opacity', opacity.toString());
   };
 
-  const [theme, setTheme] = useState<Theme>(() => {
+  const [theme, setThemeState] = useState<Theme>(() => {
     // Verificamos se o usuário já definiu um tema manualmente
     const isManual = localStorage.getItem('theme_manual_override') === 'true';
-    const saved = localStorage.getItem('theme');
+    const saved = localStorage.getItem('theme') as Theme | null;
     
-    if (isManual && saved) {
-      return saved as Theme;
+    if (isManual && saved && VALID_THEMES.includes(saved)) {
+      return saved;
     }
     
     // Se não houver override manual, seguimos o relógio
@@ -80,10 +83,12 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   // Efeito para aplicar a classe no HTML e salvar no storage
   useEffect(() => {
     localStorage.setItem('theme', theme);
+    const root = document.documentElement;
+    root.classList.remove('dark', 'sepia');
     if (theme === 'dark') {
-      document.documentElement.classList.add('dark');
-    } else {
-      document.documentElement.classList.remove('dark');
+      root.classList.add('dark');
+    } else if (theme === 'sepia') {
+      root.classList.add('sepia');
     }
   }, [theme]);
 
@@ -94,7 +99,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const isManual = localStorage.getItem('theme_manual_override') === 'true';
       if (!isManual) {
         const autoTheme = getAutoTheme();
-        setTheme(prev => {
+        setThemeState(prev => {
           if (prev !== autoTheme) return autoTheme;
           return prev;
         });
@@ -105,18 +110,25 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return () => clearInterval(interval);
   }, []);
 
+  const setTheme = (newTheme: Theme) => {
+    localStorage.setItem('theme_manual_override', 'true');
+    setThemeState(newTheme);
+  };
+
   const toggleTheme = () => {
-    setTheme(prev => {
-      const newTheme = prev === 'dark' ? 'light' : 'dark';
+    setThemeState(prev => {
+      const idx = VALID_THEMES.indexOf(prev);
+      const nextTheme = VALID_THEMES[(idx + 1) % VALID_THEMES.length];
       // Ao clicar manualmente, ativamos o override para não mudar sozinho com o relógio
       localStorage.setItem('theme_manual_override', 'true');
-      return newTheme;
+      return nextTheme;
     });
   };
 
   return (
     <ThemeContext.Provider value={{ 
       theme, 
+      setTheme,
       toggleTheme, 
       sidebarBg, 
       setSidebarBg, 

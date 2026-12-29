@@ -1,39 +1,73 @@
-import { useState, useEffect } from 'react';
-import { motion } from 'motion/react';
-import { 
-  LayoutGrid, 
-  Settings, 
-  X, 
-  Menu,
+import React, { useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import {
+  LayoutGrid,
+  Settings,
   Sun,
   Moon,
-  ChevronLeft,
-  ChevronRight,
-  Download
+  BookOpen,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Download,
+  LogOut,
+  Search,
+  X,
 } from 'lucide-react';
-import { useTheme } from '../context/ThemeContext';
+import { useTheme, Theme } from '../context/ThemeContext';
+
+interface SidebarItem {
+  id: string;
+  label: string;
+  icon: React.ComponentType<{ size?: number; strokeWidth?: number; className?: string }>;
+  [key: string]: any;
+}
 
 interface SidebarProps {
   isSidebarOpen: boolean;
   setIsSidebarOpen: (open: boolean) => void;
   activeItem: string;
   setActiveItem: (id: string) => void;
-  items: any[];
+  items: SidebarItem[];
 }
 
-export default function Sidebar({ isSidebarOpen, setIsSidebarOpen, activeItem, setActiveItem, items }: SidebarProps) {
-  const { theme, toggleTheme, sidebarBg, sidebarOverlayColor, sidebarOverlayOpacity } = useTheme();
-  const [isInstallable, setIsInstallable] = useState(true);
+interface NavGroupConfig {
+  id: string;
+  label: string;
+  itemIds: string[];
+}
 
-  useEffect(() => {
-    // Sempre mantem true para o botão de instalação ficar sempre visível como ajuda do PWA
-    setIsInstallable(true);
-  }, []);
+const NAV_GROUPS: NavGroupConfig[] = [
+  { id: 'principal', label: 'Principal', itemIds: ['home', 'agenda'] },
+  { id: 'gestao', label: 'Pessoas e Finanças', itemIds: ['cadastro', 'caixa', 'fornecedor', 'financas'] },
+  { id: 'documentos', label: 'Documentos', itemIds: ['credencial', 'cracha', 'carta', 'certificado', 'secretaria', 'envelope'] },
+  { id: 'utilidades', label: 'Utilidades', itemIds: ['selecionar', 'saude'] },
+];
+
+const RESERVED_IDS = new Set(['tema', 'fechar', 'configuracoes']);
+
+function normalizeText(value: string) {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+}
+
+export default function Sidebar({
+  isSidebarOpen,
+  setIsSidebarOpen,
+  activeItem,
+  setActiveItem,
+  items,
+}: SidebarProps) {
+  const { theme, setTheme, toggleTheme, sidebarBg, sidebarOverlayColor, sidebarOverlayOpacity } = useTheme();
+  const [searchQuery, setSearchQuery] = useState('');
+  const [tooltip, setTooltip] = useState<{ label: string; top: number } | null>(null);
+
+  const hasCustomBg = Boolean(sidebarBg);
 
   const handleInstallClick = async () => {
     const promptEvent = (window as any).deferredPrompt;
     if (!promptEvent) {
-      // Abre as instruções personalizadas do PWA
       const { showPwaInstructions } = await import('../lib/alerts');
       showPwaInstructions();
       return;
@@ -41,8 +75,7 @@ export default function Sidebar({ isSidebarOpen, setIsSidebarOpen, activeItem, s
 
     try {
       promptEvent.prompt();
-      const { outcome } = await promptEvent.userChoice;
-      console.log(`PWA install outcome: ${outcome}`);
+      await promptEvent.userChoice;
       (window as any).deferredPrompt = null;
     } catch (err) {
       console.error(err);
@@ -51,184 +84,459 @@ export default function Sidebar({ isSidebarOpen, setIsSidebarOpen, activeItem, s
     }
   };
 
-  // Split items into categories
-  const gestaoItems = items.filter(item => !['tema', 'fechar', 'configuracoes'].includes(item.id));
-  const sessaoItems = items.filter(item => ['tema', 'fechar'].includes(item.id));
+  const handleThemeSelect = (target: Theme) => {
+    setTheme(target);
+  };
 
-  const NavItem = ({ item, isActive }: { item: any, isActive: boolean, key?: any }) => {
+  const groupedItems = useMemo(() => {
+    const navPool = items.filter((item) => !RESERVED_IDS.has(item.id));
+    const query = normalizeText(searchQuery.trim());
+    const matches = (item: SidebarItem) =>
+      !query || normalizeText(item.label).includes(query);
+
+    const assignedIds = new Set<string>();
+    const groups = NAV_GROUPS.map((group) => {
+      const groupItems = group.itemIds
+        .map((id) => navPool.find((item) => item.id === id))
+        .filter((item): item is SidebarItem => Boolean(item))
+        .filter((item) => {
+          assignedIds.add(item.id);
+          return matches(item);
+        });
+      return { id: group.id, label: group.label, items: groupItems };
+    }).filter((group) => group.items.length > 0);
+
+    const extras = navPool.filter((item) => !assignedIds.has(item.id) && matches(item));
+    if (extras.length > 0) {
+      groups.push({ id: 'outros', label: 'Outros', items: extras });
+    }
+
+    return groups;
+  }, [items, searchQuery]);
+
+  const showCloseItem = items.some((item) => item.id === 'fechar');
+
+  const showTooltip = (event: React.MouseEvent<HTMLElement>, label: string) => {
+    if (isSidebarOpen) return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    setTooltip({ label, top: rect.top + rect.height / 2 });
+  };
+
+  const hideTooltip = () => setTooltip(null);
+
+  const asideSurfaceClasses = hasCustomBg
+    ? 'bg-transparent border-white/15 text-slate-100'
+    : 'bg-white dark:bg-[#0f172a] border-slate-200/80 dark:border-slate-800/80 text-slate-700 dark:text-slate-200';
+
+  const dividerClasses = hasCustomBg
+    ? 'border-white/10'
+    : 'border-slate-200/75 dark:border-slate-800/80';
+
+  const sectionLabelClasses = hasCustomBg
+    ? 'text-slate-300/75'
+    : 'text-slate-400 dark:text-slate-500';
+
+  const getItemClasses = (isActive: boolean, variant: 'default' | 'danger' | 'install' = 'default') => {
+    if (variant === 'install') {
+      return hasCustomBg
+        ? 'text-emerald-300 hover:bg-emerald-500/15 hover:text-emerald-200 border border-emerald-400/25'
+        : 'text-emerald-700 dark:text-emerald-400 bg-emerald-50/80 dark:bg-emerald-500/10 hover:bg-emerald-100/80 dark:hover:bg-emerald-500/15 border border-emerald-200/70 dark:border-emerald-500/20';
+    }
+
+    if (variant === 'danger') {
+      if (isActive) {
+        return hasCustomBg
+          ? 'bg-rose-500/20 text-rose-200'
+          : 'bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300';
+      }
+      return hasCustomBg
+        ? 'text-slate-300 hover:text-rose-300 hover:bg-rose-500/15'
+        : 'text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50/80 dark:hover:bg-rose-500/10';
+    }
+
+    if (isActive) {
+      return hasCustomBg
+        ? 'text-white'
+        : 'text-indigo-700 dark:text-indigo-300';
+    }
+
+    return hasCustomBg
+      ? 'text-slate-200/80 hover:text-white hover:bg-white/10'
+      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100/90 dark:hover:bg-slate-800/60';
+  };
+
+  const renderNavButton = (
+    item: SidebarItem,
+    isActive: boolean,
+    onClick: () => void,
+    variant: 'default' | 'danger' = 'default'
+  ) => {
     const Icon = item.icon;
-    const isTheme = item.id === 'tema';
-    const strokeWidth = isActive ? 2 : 1.2;
 
     return (
       <button
         key={item.id}
-        onClick={() => {
-          if (isTheme) toggleTheme();
-          else setActiveItem(item.id);
+        type="button"
+        onClick={onClick}
+        onMouseEnter={(e) => showTooltip(e, item.label)}
+        onMouseLeave={hideTooltip}
+        onFocus={(e) => {
+          if (!isSidebarOpen) {
+            const rect = e.currentTarget.getBoundingClientRect();
+            setTooltip({ label: item.label, top: rect.top + rect.height / 2 });
+          }
         }}
+        onBlur={hideTooltip}
+        aria-current={isActive ? 'page' : undefined}
+        aria-label={!isSidebarOpen ? item.label : undefined}
         className={`
-          relative w-full flex items-center gap-4 px-4 py-2.5 my-[1px] transition-all duration-300 ease-in-out group outline-none border-y border-transparent border-l-[4px]
-          ${isActive 
-            ? 'text-[#00f5ff] bg-gradient-to-r from-[#00f5ff]/20 to-transparent border-r-[1.5px] border-l-[#00f5ff] border-r-[#00f5ff]/40 rounded-sm shadow-[inset_0_0_10px_rgba(0,245,255,0.1)]' 
-            : `border-l-transparent ${theme === 'light' ? 'text-slate-300' : 'text-slate-500'} hover:text-[#00f5ff] hover:bg-white/5 hover:border-l-slate-400 dark:hover:border-l-slate-500/80 rounded-sm`}
+          relative w-full h-9 flex items-center rounded-lg transition-colors duration-150 ease-out
+          outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 group cursor-pointer
+          ${isSidebarOpen ? 'px-2.5 gap-2.5 justify-start' : 'justify-center'}
+          ${getItemClasses(isActive, variant)}
         `}
       >
-        <div className={`
-          shrink-0 transition-all duration-300 
-          ${isActive ? 'drop-shadow-[0_0_8px_rgba(0,245,255,0.6)]' : `opacity-70 group-hover:opacity-100 ${theme === 'light' ? 'text-slate-300' : 'text-slate-500'}`}
-        `}>
-          {isTheme ? (
-            theme === 'dark' ? <Sun size={18} strokeWidth={strokeWidth} /> : <Moon size={18} strokeWidth={strokeWidth} />
-          ) : (
-            <Icon size={18} strokeWidth={strokeWidth} />
-          )}
-        </div>
+        {isActive && variant === 'default' && (
+          <motion.span
+            layoutId="modern-sidebar-active-pill"
+            transition={{ type: 'spring', stiffness: 460, damping: 36 }}
+            className={`absolute inset-0 rounded-lg pointer-events-none ${
+              hasCustomBg
+                ? 'bg-white/18 backdrop-blur-sm ring-1 ring-inset ring-white/20'
+                : 'bg-indigo-50 dark:bg-indigo-500/15 ring-1 ring-inset ring-indigo-500/15 dark:ring-indigo-400/20'
+            }`}
+          />
+        )}
+
+        <Icon
+          size={17}
+          strokeWidth={isActive ? 2.1 : 1.75}
+          className={`relative z-10 shrink-0 transition-transform duration-150 ease-out ${
+            isActive
+              ? hasCustomBg
+                ? 'text-white'
+                : 'text-indigo-600 dark:text-indigo-400'
+              : 'opacity-80 group-hover:opacity-100 group-hover:scale-105'
+          }`}
+        />
 
         {isSidebarOpen && (
-          <motion.span 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className={`
-              text-[10px] uppercase tracking-widest whitespace-nowrap transition-all duration-300
-              ${isActive ? 'font-black' : 'font-medium group-hover:tracking-[0.15em]'}
-            `}
+          <span
+            className={`relative z-10 text-[13px] truncate whitespace-nowrap leading-none ${
+              isActive ? 'font-semibold' : 'font-medium'
+            }`}
             translate="no"
           >
-            {isTheme ? (theme === 'dark' ? 'Tema Claro' : 'Tema Escuro') : item.label}
-          </motion.span>
+            {item.label}
+          </span>
         )}
       </button>
     );
   };
 
   return (
-    <motion.aside 
-      initial={false}
-      animate={{ width: isSidebarOpen ? 240 : 64 }}
-      className={`relative flex flex-col ${sidebarBg ? 'bg-transparent' : 'bg-[#0f1115]'} border-r border-[#1e2329] shrink-0 z-50 overflow-hidden`}
-    >
-      {/* Dynamic Background Image */}
-      {sidebarBg && (
-        <>
-          <div 
-            className="absolute inset-0 z-[-2] bg-cover bg-center bg-no-repeat transition-all duration-700" 
-            style={{ backgroundImage: `url(${sidebarBg})` }} 
-          />
-          <div 
-            className="absolute inset-0 z-[-1] backdrop-blur-[2px] transition-colors duration-500" 
-            style={{ 
-              backgroundColor: sidebarOverlayColor,
-              opacity: sidebarOverlayOpacity
-            }}
-          />
-        </>
-      )}
-
-      {/* Sidebar Toggle */}
-      <button 
-        onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-        className="absolute right-2 top-6 p-1 rounded-md bg-slate-800/30 text-slate-500 hover:text-[#00f5ff] transition-all z-10 border border-[#1e2329]"
+    <>
+      <motion.aside
+        initial={false}
+        animate={{ width: isSidebarOpen ? 256 : 72 }}
+        transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+        aria-label="Navegação principal"
+        className={`relative h-screen flex flex-col border-r shrink-0 z-50 overflow-hidden select-none transition-colors duration-200 ${asideSurfaceClasses}`}
       >
-        {isSidebarOpen ? <ChevronLeft size={14} /> : <ChevronRight size={14} />}
-      </button>
-
-      {/* Logo Section */}
-      <div className="p-6 flex items-center gap-3">
-        <div className="w-8 h-8 bg-[#00f5ff] rounded flex items-center justify-center shrink-0 shadow-[0_0_15px_rgba(0,245,255,0.3)]">
-          <LayoutGrid className="text-[#0f1115] w-4.5 h-4.5" strokeWidth={2.5} />
-        </div>
-        {isSidebarOpen && (
-          <motion.span 
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="font-black text-[13px] tracking-tighter text-white uppercase italic"
-            translate="no"
-          >
-            Church Control System
-          </motion.span>
+        {/* Custom Sidebar Background (preserves Settings.tsx customization) */}
+        {sidebarBg && (
+          <>
+            <div
+              className="absolute inset-0 z-0 bg-cover bg-center bg-no-repeat pointer-events-none"
+              style={{ backgroundImage: `url(${sidebarBg})` }}
+            />
+            <div
+              className="absolute inset-0 z-0 backdrop-blur-[3px] pointer-events-none transition-colors duration-300"
+              style={{
+                backgroundColor: sidebarOverlayColor,
+                opacity: sidebarOverlayOpacity,
+              }}
+            />
+          </>
         )}
-      </div>
 
-      <div className="flex-1 overflow-y-auto scrollbar-hide pt-2 pb-8 px-0 space-y-6">
-        {/* Gestão Section */}
-        <div className="space-y-1">
-          {isSidebarOpen && (
-            <div className="px-5 mb-2 text-[10px] font-black tracking-[0.25em] text-slate-600 uppercase opacity-70">
-              Gestão
-            </div>
-          )}
-          {gestaoItems.map((item) => (
-            <NavItem key={item.id} item={item} isActive={activeItem === item.id} />
-          ))}
-        </div>
-
-        {/* Sessão Section */}
-        <div className="space-y-1">
-          {isSidebarOpen && (
-            <div className="px-5 mb-2 text-[10px] font-black tracking-[0.25em] text-slate-600 uppercase opacity-70">
-              Sessão
-            </div>
-          )}
-          {sessaoItems.map((item) => (
-            <NavItem key={item.id} item={item} isActive={activeItem === item.id} />
-          ))}
-          
+        {/* Brand Header */}
+        <div
+          className={`relative z-10 shrink-0 border-b ${dividerClasses} ${
+            isSidebarOpen
+              ? 'h-16 px-4 flex items-center justify-between gap-2'
+              : 'py-3.5 px-2 flex flex-col items-center gap-2.5'
+          }`}
+        >
           <button
-            onClick={() => setActiveItem('configuracoes')}
-            className={`
-              relative w-full flex items-center gap-4 px-4 py-2.5 my-[1px] transition-all duration-300 ease-in-out group outline-none border-y border-transparent border-l-[4px]
-              ${activeItem === 'configuracoes' 
-                ? 'text-[#00f5ff] bg-gradient-to-r from-[#00f5ff]/20 to-transparent border-r-[1.5px] border-l-[#00f5ff] border-r-[#00f5ff]/40 rounded-sm shadow-[inset_0_0_10px_rgba(0,245,255,0.1)]' 
-                : `border-l-transparent ${theme === 'light' ? 'text-slate-300' : 'text-slate-500'} hover:text-[#00f5ff] hover:bg-white/5 hover:border-l-slate-400 dark:hover:border-l-slate-500/80 rounded-sm`}
-            `}
+            type="button"
+            onClick={() => setActiveItem('home')}
+            onMouseEnter={(e) => showTooltip(e, 'Church Control')}
+            onMouseLeave={hideTooltip}
+            className="flex items-center gap-2.5 min-w-0 outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 rounded-lg cursor-pointer"
           >
-            <div className={`
-              shrink-0 transition-all duration-300 
-              ${activeItem === 'configuracoes' ? 'drop-shadow-[0_0_8px_rgba(0,245,255,0.6)]' : `opacity-70 group-hover:opacity-100 ${theme === 'light' ? 'text-slate-300' : 'text-slate-500'}`}
-            `}>
-              <Settings size={18} strokeWidth={activeItem === 'configuracoes' ? 2 : 1.2} />
+            <div
+              className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-150 hover:scale-[1.03] ${
+                hasCustomBg
+                  ? 'bg-white text-slate-900'
+                  : 'bg-indigo-600 dark:bg-indigo-500 text-white shadow-sm'
+              }`}
+            >
+              <LayoutGrid size={18} strokeWidth={2.2} />
             </div>
+
             {isSidebarOpen && (
-              <motion.span 
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                className={`
-                  text-[10px] uppercase tracking-widest whitespace-nowrap transition-all duration-300
-                  ${activeItem === 'configuracoes' ? 'font-black' : 'font-medium group-hover:tracking-[0.15em]'}
-                `}
+              <span
+                className={`font-display font-bold text-[15px] tracking-tight truncate whitespace-nowrap ${
+                  hasCustomBg ? 'text-white' : 'text-slate-900 dark:text-white'
+                }`}
                 translate="no"
               >
-                Configurações
-              </motion.span>
+                Church Control
+              </span>
             )}
           </button>
 
-          {isInstallable && (
-            <button
-              onClick={handleInstallClick}
-              className={`
-                relative w-full flex items-center gap-4 px-4 py-2.5 my-3 transition-all duration-300 ease-in-out group outline-none border-y border-transparent border-l-[4px] border-l-transparent
-                text-emerald-400 hover:text-[#00f5ff] hover:bg-emerald-500/10 hover:border-l-emerald-500/80 rounded-sm
-              `}
+          <button
+            type="button"
+            onClick={() => {
+              hideTooltip();
+              setIsSidebarOpen(!isSidebarOpen);
+            }}
+            onMouseEnter={(e) =>
+              showTooltip(e, isSidebarOpen ? 'Recolher menu' : 'Expandir menu')
+            }
+            onMouseLeave={hideTooltip}
+            aria-label={isSidebarOpen ? 'Recolher menu lateral' : 'Expandir menu lateral'}
+            className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 cursor-pointer ${
+              hasCustomBg
+                ? 'text-slate-200 hover:text-white hover:bg-white/10'
+                : 'text-slate-400 dark:text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80'
+            }`}
+          >
+            {isSidebarOpen ? <PanelLeftClose size={16} /> : <PanelLeftOpen size={16} />}
+          </button>
+        </div>
+
+        {/* Quick Search Filter (expanded mode) */}
+        {isSidebarOpen && (
+          <div className="relative z-10 px-3 pt-3 pb-1 shrink-0">
+            <div
+              className={`flex items-center gap-2 h-8.5 px-2.5 rounded-lg border transition-colors duration-150 ${
+                hasCustomBg
+                  ? 'bg-white/10 border-white/15 focus-within:border-white/35 text-white'
+                  : 'bg-slate-50 dark:bg-slate-900/70 border-slate-200/80 dark:border-slate-800 focus-within:border-indigo-400 dark:focus-within:border-indigo-500/60 focus-within:bg-white dark:focus-within:bg-slate-900'
+              }`}
             >
-              <div className="shrink-0 transition-all duration-300 drop-shadow-[0_0_8px_rgba(16,185,129,0.4)]">
-                <Download size={18} className="animate-bounce" />
-              </div>
-              {isSidebarOpen && (
-                <motion.span 
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  className="text-[10px] uppercase tracking-widest font-black transition-all duration-300 group-hover:tracking-[0.15em]"
-                  translate="no"
+              <Search
+                size={14}
+                className={`shrink-0 ${
+                  hasCustomBg ? 'text-slate-300' : 'text-slate-400 dark:text-slate-500'
+                }`}
+              />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Buscar módulo..."
+                aria-label="Buscar módulo no menu"
+                className={`w-full bg-transparent text-[12.5px] outline-none ${
+                  hasCustomBg
+                    ? 'text-white placeholder:text-slate-300/70'
+                    : 'text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500'
+                }`}
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  aria-label="Limpar busca"
+                  className={`p-0.5 rounded transition-colors cursor-pointer ${
+                    hasCustomBg
+                      ? 'text-slate-300 hover:text-white'
+                      : 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
+                  }`}
                 >
-                  Instalar App
-                </motion.span>
+                  <X size={13} />
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Scrollable Navigation Groups */}
+        <nav className="relative z-10 flex-1 overflow-y-auto scrollbar-hide px-3 py-3 space-y-5">
+          {groupedItems.length > 0 ? (
+            groupedItems.map((group) => (
+              <div key={group.id} className="space-y-0.5">
+                {isSidebarOpen ? (
+                  <div
+                    className={`px-2.5 pb-1.5 text-[11px] font-semibold tracking-tight ${sectionLabelClasses}`}
+                  >
+                    {group.label}
+                  </div>
+                ) : (
+                  <div
+                    className={`mx-auto my-1.5 w-6 h-px ${
+                      hasCustomBg ? 'bg-white/15' : 'bg-slate-200 dark:bg-slate-800'
+                    }`}
+                  />
+                )}
+                {group.items.map((item) =>
+                  renderNavButton(item, activeItem === item.id, () => setActiveItem(item.id))
+                )}
+              </div>
+            ))
+          ) : (
+            <div className={`px-2.5 py-6 text-center text-[12px] ${sectionLabelClasses}`}>
+              Nenhum módulo encontrado.
+            </div>
+          )}
+          {/* System & Preferences (scrolls with navigation) */}
+          <div className={`pt-4 border-t ${dividerClasses} space-y-1.5`}>
+            {isSidebarOpen && (
+              <div
+                className={`px-2.5 pb-1 text-[11px] font-semibold tracking-tight ${sectionLabelClasses}`}
+              >
+                Sistema
+              </div>
+            )}
+
+            {/* Settings */}
+            {renderNavButton(
+              { id: 'configuracoes', label: 'Configurações', icon: Settings },
+              activeItem === 'configuracoes',
+              () => setActiveItem('configuracoes')
+            )}
+
+            {/* Install App */}
+            <button
+              type="button"
+              onClick={handleInstallClick}
+              onMouseEnter={(e) => showTooltip(e, 'Instalar aplicativo')}
+              onMouseLeave={hideTooltip}
+              aria-label={!isSidebarOpen ? 'Instalar aplicativo' : undefined}
+              className={`w-full h-9 flex items-center rounded-lg transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-emerald-500/60 cursor-pointer ${
+                isSidebarOpen ? 'px-2.5 gap-2.5 justify-start' : 'justify-center'
+              } ${getItemClasses(false, 'install')}`}
+            >
+              <Download size={16} strokeWidth={1.9} className="shrink-0" />
+              {isSidebarOpen && (
+                <span className="text-[13px] font-medium truncate whitespace-nowrap leading-none">
+                  Instalar aplicativo
+                </span>
               )}
             </button>
-          )}
-        </div>
-      </div>
-    </motion.aside>
+
+            {/* Theme Switcher */}
+            {isSidebarOpen ? (
+              <div
+                role="group"
+                aria-label="Tema da interface"
+                className={`grid grid-cols-3 gap-1 p-1 rounded-lg border ${
+                  hasCustomBg
+                    ? 'bg-white/10 border-white/15'
+                    : 'bg-slate-100/90 dark:bg-slate-900 border-slate-200/70 dark:border-slate-800'
+                }`}
+              >
+                {([
+                  { id: 'light', label: 'Claro', icon: Sun },
+                  { id: 'sepia', label: 'Sépia', icon: BookOpen },
+                  { id: 'dark', label: 'Escuro', icon: Moon },
+                ] as const).map(({ id: mode, label, icon: Icon }) => {
+                  const selected = theme === mode;
+                  return (
+                    <button
+                      key={mode}
+                      type="button"
+                      onClick={() => handleThemeSelect(mode)}
+                      aria-pressed={selected}
+                      className={`relative h-7 rounded-md flex items-center justify-center gap-1 px-1 text-[11px] font-medium transition-colors duration-150 cursor-pointer whitespace-nowrap outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 ${
+                        selected
+                          ? hasCustomBg
+                            ? 'text-white'
+                            : mode === 'sepia'
+                              ? 'text-[#26201a]'
+                              : 'text-slate-900 dark:text-white'
+                          : hasCustomBg
+                            ? 'text-slate-300/80 hover:text-white'
+                            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                      }`}
+                    >
+                      {selected && (
+                        <motion.span
+                          layoutId="sidebar-theme-thumb"
+                          transition={{ type: 'spring', stiffness: 500, damping: 38 }}
+                          className={`absolute inset-0 rounded-md pointer-events-none ${
+                            hasCustomBg
+                              ? 'bg-white/20'
+                              : mode === 'sepia'
+                                ? 'bg-[#ede8de] border border-[#b4a99b] shadow-xs'
+                                : 'bg-white dark:bg-slate-800 shadow-xs'
+                          }`}
+                        />
+                      )}
+                      <Icon size={12} strokeWidth={2} className="relative z-10 shrink-0" />
+                      <span className="relative z-10">{label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={toggleTheme}
+                onMouseEnter={(e) =>
+                  showTooltip(
+                    e,
+                    theme === 'light'
+                      ? 'Mudar para Sépia'
+                      : theme === 'sepia'
+                        ? 'Mudar para Escuro'
+                        : 'Mudar para Claro'
+                  )
+                }
+                onMouseLeave={hideTooltip}
+                aria-label="Alternar tema da interface"
+                className={`w-full h-9 rounded-lg flex items-center justify-center transition-colors duration-150 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 ${getItemClasses(false)}`}
+              >
+                {theme === 'dark' ? (
+                  <Moon size={17} strokeWidth={1.75} />
+                ) : theme === 'sepia' ? (
+                  <BookOpen size={17} strokeWidth={1.75} />
+                ) : (
+                  <Sun size={17} strokeWidth={1.75} />
+                )}
+              </button>
+            )}
+
+            {/* Close / Session Item */}
+            {showCloseItem &&
+              renderNavButton(
+                { id: 'fechar', label: 'Fechar', icon: LogOut },
+                activeItem === 'fechar',
+                () => setActiveItem('fechar'),
+                'danger'
+              )}
+          </div>
+        </nav>
+      </motion.aside>
+
+      {/* Fixed-position Tooltip for Collapsed Rail */}
+      <AnimatePresence>
+        {!isSidebarOpen && tooltip && (
+          <motion.div
+            initial={{ opacity: 0, x: -4 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -4 }}
+            transition={{ duration: 0.12 }}
+            style={{ top: tooltip.top, left: 82 }}
+            className="fixed -translate-y-1/2 z-[120] pointer-events-none px-2.5 py-1.5 rounded-lg text-[12px] font-medium whitespace-nowrap bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900 shadow-lg"
+          >
+            {tooltip.label}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
   );
 }

@@ -1575,50 +1575,50 @@ export default function Caixa() {
 
     return [
       { 
-        label: 'SALDO ATUAL EM CAIXA', 
+        label: 'Saldo atual em caixa', 
         value: `R$ ${(balanceUpToPeriod || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`, 
         change: isAll ? `Ano ${selectedYear}` : ptLabel, 
-        hex: balanceUpToPeriod >= 0 ? '#1e1b4b' : '#f43f5e',
+        hex: balanceUpToPeriod >= 0 ? '#4f46e5' : '#e11d48',
         raw: balanceUpToPeriod,
         totalGlobal: absoluteGlobalBalance || 0, 
         netMonth: netPeriod || 0
       },
       { 
-        label: 'SALDO GLOBAL ACUMULADO', 
+        label: 'Saldo global acumulado', 
         value: `R$ ${(absoluteGlobalBalance || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`, 
-        change: 'TOTAL HISTÓRICO', 
-        hex: absoluteGlobalBalance >= 0 ? '#1e1b4b' : '#f43f5e',
+        change: 'Histórico total', 
+        hex: absoluteGlobalBalance >= 0 ? '#64748b' : '#e11d48',
       },
       { 
-        label: isAll ? `SUPERÁVIT ANUAL 20${ySuffix}` : 'SUPERÁVIT DO PERÍODO', 
+        label: isAll ? `Superávit anual ${selectedYear}` : 'Superávit do período', 
         value: `R$ ${netPeriod.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`, 
         change: netPeriod >= 0 ? 'Positivo' : 'Déficit', 
-        hex: netPeriod >= 0 ? '#10b981' : '#f43f5e',
+        hex: netPeriod >= 0 ? '#059669' : '#e11d48',
         raw: netPeriod
       },
       { 
-        label: `ARRECADAÇÃO (D+O)`, 
+        label: 'Arrecadação (D+O)', 
         value: `R$ ${totalArrecadacao.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`, 
-        change: 'Entrada Efetiva', 
-        hex: '#06b6d4' 
+        change: 'Entrada efetiva', 
+        hex: '#0891b2' 
       },
       { 
-        label: `CUSTO FIXO PAGO`, 
+        label: 'Custo fixo pago', 
         value: `R$ ${totalFixas.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`, 
         change: 'Manutenção', 
-        hex: '#f43f5e' 
+        hex: '#e11d48' 
       },
       { 
-        label: isAll ? `PENDÊNCIAS (ANO 20${ySuffix})` : `PENDÊNCIAS (${ptLabel})`, 
+        label: isAll ? `Pendências (${selectedYear})` : `Pendências (${ptLabel})`, 
         value: `R$ ${exitsCurrentPeriod.filter(t => t.status === 'Pendente').reduce((acc, t) => acc + (Number(t.value) || 0), 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`, 
-        change: 'A Pagar', 
-        hex: '#f59e0b' 
+        change: 'A pagar', 
+        hex: '#d97706' 
       },
       { 
-        label: isAll ? `PREVISÃO (ANO 20${ySuffix})` : `PREVISÃO (${ptLabel})`, 
+        label: isAll ? `Previsão (${selectedYear})` : `Previsão (${ptLabel})`, 
         value: `R$ ${entriesCurrentPeriod.filter(t => t.status === 'Pendente').reduce((acc, t) => acc + (Number(t.value) || 0), 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`, 
-        change: 'A Receber', 
-        hex: '#8b5cf6' 
+        change: 'A receber', 
+        hex: '#7c3aed' 
       }
     ];
   }, [listaTransacoes, activeMonth, selectedYear]);
@@ -1670,42 +1670,42 @@ export default function Caixa() {
   }, [listaTransacoes]);
 
   return (
-    <div className="h-full flex flex-col pt-4 overflow-hidden bg-[#f8faff] dark:bg-slate-950">
+    <div className="h-full flex flex-col overflow-hidden bg-slate-50/70 dark:bg-slate-950">
       {/* Tabs Header */}
-      <div className="px-8 border-b border-slate-100 dark:border-slate-800/30 flex items-center justify-between bg-white dark:bg-slate-900 shadow-sm relative">
-        <div className="flex gap-8 overflow-x-auto scrollbar-hide py-1">
+      <div className="px-6 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between bg-white dark:bg-slate-900 relative shrink-0">
+        <div className="flex gap-6 overflow-x-auto scrollbar-hide">
           {[
-            { id: 'geral', label: 'VISÃO GERAL', icon: LayoutDashboard },
-            { id: 'transacoes', label: 'ENTRADAS / SAÍDAS', icon: ArrowRightLeft },
-            { id: 'vencimentos', label: 'VENCIMENTOS', icon: Clock },
-            { id: 'relatorios', label: 'RELATÓRIOS', icon: FileText },
+            { id: 'geral', label: 'Visão Geral', icon: LayoutDashboard },
+            { id: 'transacoes', label: 'Entradas / Saídas', icon: ArrowRightLeft },
+            { id: 'vencimentos', label: 'Vencimentos', icon: Clock },
+            { id: 'relatorios', label: 'Relatórios', icon: FileText },
           ].map((tab) => (
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 py-4 text-xs font-bold transition-all relative ${
+              className={`flex items-center gap-2 py-3.5 text-xs font-semibold transition-colors relative whitespace-nowrap shrink-0 cursor-pointer ${
                 activeTab === tab.id 
                   ? 'text-indigo-600 dark:text-indigo-400' 
-                  : 'text-slate-400 hover:text-slate-600 dark:text-slate-500'
+                  : 'text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200'
               }`}
             >
-              <tab.icon className="w-4 h-4" />
+              <tab.icon className="w-3.5 h-3.5" />
               {tab.label}
               {activeTab === tab.id && (
                 <motion.div 
                   layoutId="activeTab" 
-                  className="absolute bottom-0 left-0 right-0 h-0.5 bg-indigo-600 dark:bg-indigo-400" 
+                  className="absolute bottom-0 left-0 right-0 h-0.5 bg-indigo-600 dark:bg-indigo-400 rounded-full" 
                 />
               )}
             </button>
           ))}
         </div>
         
-        {/* Discret Action: Clear all data */}
-        <div className="flex items-center opacity-30 hover:opacity-100 transition-opacity">
+        {/* Clear all data */}
+        <div className="flex items-center pl-4 shrink-0">
           <button 
             onClick={handleClearAllDatabase}
-            className="p-2 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors"
+            className="p-2 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-400 hover:text-rose-600 hover:border-rose-200 hover:bg-rose-50 dark:hover:bg-rose-500/10 dark:hover:border-rose-500/30 transition-colors cursor-pointer"
             title="Apagar todos os dados do caixa"
           >
             <Trash2 className="w-3.5 h-3.5" />
@@ -1713,55 +1713,73 @@ export default function Caixa() {
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto overflow-x-hidden p-6 space-y-6 scrollbar-hide">
+      <div className="flex-1 overflow-y-auto overflow-x-hidden p-5 sm:p-6 space-y-5">
         {/* Month & Year Filter Area */}
-        <div className="flex items-center gap-2 bg-white dark:bg-slate-900/50 p-1.5 rounded-xl shadow-sm border border-slate-100 dark:border-slate-800">
-          <div className="flex-1 flex gap-1 px-1 overflow-x-auto scrollbar-hide">
-            {dynamicMonths.map((m) => (
-              <button
-                key={m.id}
-                onClick={() => {
-                  setActiveMonth(m.id);
-                  if (m.id.startsWith('all')) {
-                    setChartFilter('anual');
-                  } else {
-                    setChartFilter('mensal');
-                  }
-                }}
-                className={`flex-1 flex flex-col items-center justify-center py-2.5 px-3 rounded-xl transition-all gap-0.5 relative min-w-[70px] border-l-[3px] ${
-                  activeMonth === m.id
-                    ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-200 dark:shadow-none border-indigo-400'
-                    : 'bg-transparent text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-slate-200'
-                }`}
-                style={{ 
-                  borderLeftColor: activeMonth === m.id 
-                    ? undefined 
-                    : m.status === 'paid' ? '#10b981' : m.status === 'debt' ? '#f43f5e' : '#e2e8f0' 
-                }}
-              >
-                <span className="text-[9px] font-black tracking-tighter uppercase whitespace-nowrap">
-                  {m.id.startsWith('all') ? 'ANO INTEIRO' : m.label.split(' ')[0]}
-                </span>
-                <span className={`text-[10px] font-bold ${activeMonth === m.id ? 'text-indigo-100' : 'text-slate-400'}`}>
-                  {m.value}
-                </span>
-                {m.status === 'paid' && !(activeMonth === m.id) && (
-                  <div className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-emerald-400 border border-white dark:border-slate-900" />
-                )}
-                {m.status === 'debt' && !(activeMonth === m.id) && (
-                  <div className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-rose-400 border border-white dark:border-slate-900" />
-                )}
-              </button>
-            ))}
+        <div className="flex items-center gap-2 bg-white dark:bg-slate-900 p-1.5 rounded-xl border border-slate-200/80 dark:border-slate-800">
+          <div className="flex-1 flex items-center gap-1 overflow-x-auto scrollbar-hide">
+            {dynamicMonths.map((m) => {
+              const isSelected = activeMonth === m.id;
+              return (
+                <button
+                  key={m.id}
+                  onClick={() => {
+                    setActiveMonth(m.id);
+                    if (m.id.startsWith('all')) {
+                      setChartFilter('anual');
+                    } else {
+                      setChartFilter('mensal');
+                    }
+                  }}
+                  className={`relative overflow-hidden flex-1 flex flex-col items-center justify-center py-2 px-2.5 rounded-lg transition-colors gap-0.5 min-w-[76px] whitespace-nowrap cursor-pointer border ${
+                    isSelected
+                      ? 'bg-indigo-600 border-indigo-500 text-white shadow-sm'
+                      : m.status === 'paid'
+                        ? 'bg-emerald-50/40 dark:bg-emerald-500/5 border-emerald-200/70 dark:border-emerald-500/25 text-slate-700 dark:text-slate-300 hover:bg-emerald-50 dark:hover:bg-emerald-500/10'
+                        : m.status === 'debt'
+                          ? 'bg-rose-50/40 dark:bg-rose-500/5 border-rose-200/70 dark:border-rose-500/25 text-slate-700 dark:text-slate-300 hover:bg-rose-50 dark:hover:bg-rose-500/10'
+                          : 'bg-transparent border-transparent text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-slate-100'
+                  }`}
+                >
+                  {!isSelected && (m.status === 'paid' || m.status === 'debt') && (
+                    <span
+                      aria-hidden="true"
+                      className={`absolute inset-y-1.5 left-0 w-[3px] rounded-r-full ${
+                        m.status === 'paid' ? 'bg-emerald-500' : 'bg-rose-500'
+                      }`}
+                    />
+                  )}
+                  <span className={`text-[10px] font-semibold tracking-wide whitespace-nowrap ${
+                    isSelected ? 'text-indigo-100' : 'text-slate-500 dark:text-slate-400'
+                  }`}>
+                    {m.id.startsWith('all') ? 'ANO INTEIRO' : m.label.split(' ')[0]}
+                  </span>
+                  <span className={`text-[11px] font-semibold tabular-nums whitespace-nowrap ${
+                    isSelected
+                      ? 'text-white'
+                      : m.status === 'paid'
+                        ? 'text-emerald-600 dark:text-emerald-400'
+                        : m.status === 'debt'
+                          ? 'text-rose-600 dark:text-rose-400'
+                          : 'text-slate-400 dark:text-slate-500'
+                  }`}>
+                    {m.value}
+                  </span>
+                </button>
+              );
+            })}
           </div>
 
-          <div className="relative">
+          <div className="relative shrink-0 pl-1.5 border-l border-slate-200 dark:border-slate-800">
             <button 
               onClick={() => setIsYearPickerOpen(!isYearPickerOpen)}
-              className={`p-3 rounded-xl border border-slate-200 dark:border-slate-700 border-l-[3px] transition-all flex flex-col items-center gap-1 min-w-[70px] ${isYearPickerOpen ? 'bg-indigo-50 border-indigo-200 text-indigo-600 border-l-indigo-500' : 'bg-slate-50 dark:bg-slate-800 text-slate-500 border-l-slate-300 dark:border-l-slate-600'}`}
+              className={`py-2 px-3 rounded-lg border transition-colors flex flex-col items-center justify-center gap-0.5 min-w-[68px] cursor-pointer ${
+                isYearPickerOpen 
+                  ? 'bg-indigo-50 dark:bg-indigo-500/10 border-indigo-200 dark:border-indigo-500/30 text-indigo-600 dark:text-indigo-400' 
+                  : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
+              }`}
             >
-              <Filter className="w-4 h-4" />
-              <span className="text-[10px] font-black">{selectedYear}</span>
+              <Filter className="w-3.5 h-3.5" />
+              <span className="text-[11px] font-semibold tabular-nums">{selectedYear}</span>
             </button>
 
             <AnimatePresence>
@@ -1769,13 +1787,13 @@ export default function Caixa() {
                 <>
                   <div className="fixed inset-0 z-40" onClick={() => setIsYearPickerOpen(false)} />
                   <motion.div
-                    initial={{ opacity: 0, y: 10, scale: 0.95 }}
+                    initial={{ opacity: 0, y: 8, scale: 0.96 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 5, scale: 0.95 }}
-                    className="absolute right-0 mt-2 w-32 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl z-50 overflow-hidden"
+                    exit={{ opacity: 0, y: 4, scale: 0.96 }}
+                    className="absolute right-0 mt-2 w-32 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl z-50 overflow-hidden"
                   >
-                    <div className="p-2 border-b border-slate-100 dark:border-slate-800/50 bg-slate-50/50 dark:bg-slate-800/20 text-center">
-                      <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Selecionar Ano</span>
+                    <div className="p-2 border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-center">
+                      <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">Selecionar ano</span>
                     </div>
                     <div 
                       className="max-h-[220px] overflow-y-auto scrollbar-hide py-1"
@@ -1788,9 +1806,9 @@ export default function Caixa() {
                             setSelectedYear(year);
                             setIsYearPickerOpen(false);
                           }}
-                          className={`w-full py-2.5 px-4 text-xs font-bold transition-colors text-center ${
+                          className={`w-full py-2 px-4 text-xs font-semibold tabular-nums transition-colors text-center cursor-pointer ${
                             selectedYear === year 
-                              ? 'bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600' 
+                              ? 'bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400' 
                               : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
                           }`}
                         >
@@ -1806,67 +1824,113 @@ export default function Caixa() {
         </div>
 
         {activeTab === 'geral' ? (
-          <div className="space-y-8">
-            {/* Summary Cards */}
-            <div className="flex overflow-x-auto snap-x snap-mandatory gap-4 pb-4 w-full scrollbar-hide">
-              {cardsData.map((card, i) => (
-                <div key={i} className={`min-w-[220px] sm:min-w-[0px] sm:flex-1 shrink-0 snap-start bg-white dark:bg-slate-900 p-4 rounded-xl border-l-[3px] shadow-sm flex flex-col justify-between h-[85px] transition-all hover:shadow-md cursor-default`} style={{ borderLeftColor: card.hex }}>
-                  <div className="flex items-center justify-between mb-0.5">
-                    <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest leading-tight">{card.label}</span>
-                    <span 
-                      className="text-[9px] font-black rounded-full px-1.5 py-0.5"
-                      style={{ 
-                        color: card.hex, 
-                        backgroundColor: `${card.hex}15`
-                      }}
-                    >
-                      {card.change}
-                    </span>
+          <div className="space-y-5">
+            {/* Summary KPI Cards — Balanced 4 + 3 Grid with crisp lateral color bars */}
+            <div className="space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+                {cardsData.slice(0, 4).map((card, i) => (
+                  <div
+                    key={i}
+                    className="relative overflow-hidden bg-white dark:bg-slate-900 pl-5 pr-4 py-3.5 rounded-xl border flex flex-col justify-between gap-2 min-w-0 shadow-xs"
+                    style={{
+                      borderColor: `${card.hex}66`,
+                      backgroundImage: `linear-gradient(90deg, ${card.hex}20 0%, transparent 50%)`,
+                    }}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-y-0 left-0 w-1"
+                      style={{ backgroundColor: card.hex }}
+                    />
+                    <div className="flex items-center justify-between gap-2 min-w-0">
+                      <span className="text-xs font-medium text-slate-600 dark:text-slate-300 truncate">
+                        {card.label}
+                      </span>
+                      <span
+                        className="text-[11px] font-semibold whitespace-nowrap shrink-0"
+                        style={{ color: card.hex }}
+                      >
+                        {card.change}
+                      </span>
+                    </div>
+                    <h3 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight tabular-nums leading-none whitespace-nowrap">
+                      {card.value}
+                    </h3>
                   </div>
-                  <h3 className="text-lg font-black text-slate-900 dark:text-white leading-none">
-                    {card.value}
-                  </h3>
-                </div>
-              ))}
+                ))}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                {cardsData.slice(4).map((card, i) => (
+                  <div
+                    key={i}
+                    className="relative overflow-hidden bg-white dark:bg-slate-900 pl-5 pr-4 py-3.5 rounded-xl border flex flex-col justify-between gap-2 min-w-0 shadow-xs"
+                    style={{
+                      borderColor: `${card.hex}66`,
+                      backgroundImage: `linear-gradient(90deg, ${card.hex}20 0%, transparent 50%)`,
+                    }}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-y-0 left-0 w-1"
+                      style={{ backgroundColor: card.hex }}
+                    />
+                    <div className="flex items-center justify-between gap-2 min-w-0">
+                      <span className="text-xs font-medium text-slate-600 dark:text-slate-300 truncate">
+                        {card.label}
+                      </span>
+                      <span
+                        className="text-[11px] font-semibold whitespace-nowrap shrink-0"
+                        style={{ color: card.hex }}
+                      >
+                        {card.change}
+                      </span>
+                    </div>
+                    <h3 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight tabular-nums leading-none whitespace-nowrap">
+                      {card.value}
+                    </h3>
+                  </div>
+                ))}
+              </div>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
               {/* Side Column (Left Column) */}
-              <div className="lg:col-span-3 space-y-6">
+              <div className="lg:col-span-3 flex flex-col gap-5">
                 
                 {/* Due Warnings Widget */}
                 {(dueWarnings.overdueCount > 0 || dueWarnings.soonCount > 0) && (
                   <div 
                     onClick={() => setActiveTab('vencimentos')}
-                    className={`bg-white dark:bg-slate-900 rounded-2xl p-5 shadow-sm border space-y-4 cursor-pointer hover:shadow-md transition-all ${
+                    className={`bg-white dark:bg-slate-900 rounded-xl p-4 border space-y-3 cursor-pointer transition-colors ${
                       dueWarnings.overdueCount > 0 
-                        ? 'border-rose-200 dark:border-rose-900/50' 
-                        : 'border-amber-200 dark:border-amber-900/50'
+                        ? 'border-rose-200 dark:border-rose-900/50 hover:border-rose-300' 
+                        : 'border-amber-200 dark:border-amber-900/50 hover:border-amber-300'
                     }`}
                   >
                     <div className="flex items-center gap-3">
-                      <div className={`p-2.5 rounded-full ${dueWarnings.overdueCount > 0 ? 'bg-rose-100 dark:bg-rose-500/20 text-rose-600' : 'bg-amber-100 dark:bg-amber-500/20 text-amber-600'}`}>
-                        {dueWarnings.overdueCount > 0 ? <AlertTriangle className="w-5 h-5" /> : <Clock className="w-5 h-5" />}
+                      <div className={`p-2 rounded-lg shrink-0 ${dueWarnings.overdueCount > 0 ? 'bg-rose-50 dark:bg-rose-500/15 text-rose-600 dark:text-rose-400' : 'bg-amber-50 dark:bg-amber-500/15 text-amber-600 dark:text-amber-400'}`}>
+                        {dueWarnings.overdueCount > 0 ? <AlertTriangle className="w-4 h-4" /> : <Clock className="w-4 h-4" />}
                       </div>
-                      <div>
-                        <h4 className="text-sm font-black text-slate-800 dark:text-slate-100">
-                          {dueWarnings.overdueCount > 0 ? 'Contas Atrasadas!' : 'Vencimentos Próximos'}
+                      <div className="min-w-0">
+                        <h4 className="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">
+                          {dueWarnings.overdueCount > 0 ? 'Contas atrasadas' : 'Vencimentos próximos'}
                         </h4>
-                        <p className="text-[10px] font-bold text-slate-500">Atenção aos pagamentos</p>
+                        <p className="text-xs text-slate-500 dark:text-slate-400">Atenção aos pagamentos</p>
                       </div>
                     </div>
                     
-                    <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
+                    <div className="pt-3 border-t border-slate-100 dark:border-slate-800 space-y-1.5">
                       {dueWarnings.overdueCount > 0 && (
-                        <div className="flex justify-between items-center text-xs">
-                          <span className="font-bold text-rose-600">{dueWarnings.overdueCount} Vencido{dueWarnings.overdueCount > 1 ? 's' : ''}</span>
-                          <span className="font-black text-rose-600">R$ {dueWarnings.overdueValue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
+                        <div className="flex justify-between items-center text-xs gap-2">
+                          <span className="font-medium text-rose-600 dark:text-rose-400">{dueWarnings.overdueCount} vencido{dueWarnings.overdueCount > 1 ? 's' : ''}</span>
+                          <span className="font-semibold text-rose-600 dark:text-rose-400 tabular-nums whitespace-nowrap">R$ {dueWarnings.overdueValue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
                         </div>
                       )}
                       {dueWarnings.soonCount > 0 && (
-                        <div className="flex justify-between items-center text-xs">
-                          <span className="font-bold text-amber-600">Vence em 7 dias ({dueWarnings.soonCount})</span>
-                          <span className="font-black text-amber-600">R$ {dueWarnings.soonValue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
+                        <div className="flex justify-between items-center text-xs gap-2">
+                          <span className="font-medium text-amber-600 dark:text-amber-400">Vence em 7 dias ({dueWarnings.soonCount})</span>
+                          <span className="font-semibold text-amber-600 dark:text-amber-400 tabular-nums whitespace-nowrap">R$ {dueWarnings.soonValue.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
                         </div>
                       )}
                     </div>
@@ -1874,61 +1938,60 @@ export default function Caixa() {
                 )}
 
                 {/* Info Section */}
-                <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-sm border border-slate-100 dark:border-slate-800 space-y-6">
-                  <div className="flex justify-between items-start">
-                    <div>
-                      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Saldo Acumulativo (Global)</p>
-                      <h4 className="text-2xl font-black text-slate-800 dark:text-slate-100">
-                        R$ {cardsData[0] ? ((cardsData[0] as any).totalGlobal || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : '0,00'}
-                      </h4>
-                      <div className="mt-2 flex items-center gap-2">
-                         <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Movimento do Mês:</span>
-                         <span className={`text-xs font-black ${cardsData[0] && ((cardsData[0] as any).netMonth || 0) >= 0 ? 'text-emerald-500' : 'text-rose-500'}`}>
-                           R$ {cardsData[0] ? ((cardsData[0] as any).netMonth || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : '0,00'}
-                         </span>
-                      </div>
-                    </div>
-                    <div className="flex flex-col items-end">
-                      <span className="text-[9px] font-black text-indigo-500 bg-indigo-50 dark:bg-indigo-500/10 px-2 py-0.5 rounded-full mb-2 uppercase tracking-tighter">
+                <div className="bg-white dark:bg-slate-900 rounded-xl p-5 border border-slate-200/90 dark:border-slate-700/80 flex flex-col justify-between gap-5 flex-1">
+                  <div className="space-y-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-xs font-medium text-slate-500 dark:text-slate-400 leading-snug">
+                        Saldo acumulativo global
+                      </p>
+                      <span className="text-[11px] font-mono font-semibold text-indigo-600 dark:text-indigo-400 whitespace-nowrap shrink-0">
                         {activeMonth.toUpperCase().replace('-', '/')}
                       </span>
-                      <div className="flex items-center text-slate-400 font-bold text-[10px] gap-1">
-                         <Clock className="w-3 h-3" /> Movimento
+                    </div>
+
+                    <h4 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight tabular-nums whitespace-nowrap">
+                      R$ {cardsData[0] ? ((cardsData[0] as any).totalGlobal || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : '0,00'}
+                    </h4>
+
+                    <div className="flex items-center justify-between gap-2 pt-3 border-t border-slate-100 dark:border-slate-800 text-xs">
+                      <span className="text-slate-500 dark:text-slate-400 whitespace-nowrap">Movimento do período</span>
+                      <span className={`font-semibold tabular-nums whitespace-nowrap ${cardsData[0] && ((cardsData[0] as any).netMonth || 0) >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}`}>
+                        R$ {cardsData[0] ? ((cardsData[0] as any).netMonth || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : '0,00'}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3 pt-3 border-t border-slate-100 dark:border-slate-800">
+                      <div>
+                        <p className="text-[11px] text-slate-400 dark:text-slate-500 mb-0.5">Moeda</p>
+                        <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">BRL / Real</p>
+                      </div>
+                      <div>
+                        <p className="text-[11px] text-slate-400 dark:text-slate-500 mb-0.5">Status</p>
+                        <p className="text-xs font-semibold text-amber-600 dark:text-amber-400">Aberta</p>
                       </div>
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-4 pt-4 border-t border-slate-50 dark:border-slate-800">
-                    <div>
-                      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Moeda</p>
-                      <p className="text-xs font-bold text-slate-700 dark:text-slate-300">BRL / REAL</p>
-                    </div>
-                    <div>
-                      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1">Status</p>
-                      <p className="text-xs font-bold text-amber-500 uppercase">Aberta</p>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col gap-2.5">
+                  <div className="flex flex-col gap-2 pt-2">
                     <button 
                       onClick={() => openNewModal('entrada')}
-                      className="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2 transition-all shadow-sm text-[10px] uppercase tracking-widest"
+                      className="w-full h-10 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-lg flex items-center justify-center gap-2 transition-colors text-xs whitespace-nowrap cursor-pointer"
                     >
-                      <ArrowDownLeft className="w-3.5 h-3.5" />
+                      <ArrowDownLeft className="w-4 h-4" />
                       <span translate="no">Entrada</span>
                     </button>
                     <button 
                       onClick={() => openNewModal('saida')}
-                      className="w-full bg-rose-500 hover:bg-rose-600 text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2 transition-all shadow-sm text-[10px] uppercase tracking-widest"
+                      className="w-full h-10 bg-rose-600 hover:bg-rose-500 text-white font-semibold rounded-lg flex items-center justify-center gap-2 transition-colors text-xs whitespace-nowrap cursor-pointer"
                     >
-                      <ArrowUpRight className="w-3.5 h-3.5" />
+                      <ArrowUpRight className="w-4 h-4" />
                       <span translate="no">Saída</span>
                     </button>
                     <button 
                       onClick={() => openNewModal('transferencia')}
-                      className="w-full bg-cyan-500 hover:bg-cyan-600 text-white font-bold py-3 rounded-xl flex items-center justify-center gap-2 transition-all shadow-sm text-[10px] uppercase tracking-widest"
+                      className="w-full h-10 bg-blue-600 hover:bg-blue-500 text-white font-semibold rounded-lg flex items-center justify-center gap-2 transition-colors text-xs whitespace-nowrap cursor-pointer"
                     >
-                      <ArrowRightLeft className="w-3.5 h-3.5" />
+                      <ArrowRightLeft className="w-4 h-4" />
                       <span translate="no">Transferência</span>
                     </button>
                   </div>
@@ -1936,96 +1999,118 @@ export default function Caixa() {
               </div>
 
               {/* Main Dashboard (Right Column) */}
-              <div className="lg:col-span-9 space-y-8 flex flex-col">
+              <div className="lg:col-span-9 flex flex-col">
                 {/* Fluxo de Caixa Chart */}
-                <div className="bg-white dark:bg-slate-900 p-8 rounded-3xl border border-slate-100 dark:border-slate-800 shadow-xl dark:shadow-[0_20px_60px_-10px_rgba(0,0,0,0.7)] relative w-full h-[400px] flex flex-col group overflow-hidden">
-                  {/* Digital Decoration Elements */}
-                  <div className="absolute top-0 right-0 w-64 h-64 bg-indigo-500/5 blur-[100px] rounded-full -translate-y-1/2 translate-x-1/2 pointer-events-none" />
-                  <div className="absolute bottom-0 left-0 w-64 h-64 bg-amber-500/5 blur-[100px] rounded-full translate-y-1/2 -translate-x-1/2 pointer-events-none" />
-                  
-                  <div className="relative z-20 flex items-center justify-between mb-10">
+                <div className="bg-white dark:bg-slate-900 p-5 sm:p-6 rounded-xl border border-slate-200/90 dark:border-slate-700/80 flex flex-col flex-1 min-h-[380px]">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                     <div>
-                      <h3 className="text-lg font-black text-slate-800 dark:text-slate-100 underline decoration-indigo-500/50 decoration-4 underline-offset-4 uppercase tracking-tighter">Fluxo de Dinheiro</h3>
-                      <p className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Análise de Performance e Saldo</p>
+                      <h3 className="text-base font-semibold text-slate-900 dark:text-white tracking-tight">Fluxo de Dinheiro</h3>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Análise de performance e saldo</p>
                     </div>
-                    <div className="flex bg-slate-50 dark:bg-slate-800/80 p-1.5 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-inner">
+                    <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-lg self-start sm:self-auto">
                       <button 
                         onClick={() => setChartFilter('mensal')}
-                        className={`px-5 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${chartFilter === 'mensal' ? 'bg-white dark:bg-slate-700 text-indigo-600 shadow-lg' : 'text-slate-400 hover:text-slate-600'}`}
+                        className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                          chartFilter === 'mensal' 
+                            ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm' 
+                            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                        }`}
                       >
                         Mensal
                       </button>
                       <button 
                         onClick={() => setChartFilter('anual')}
-                        className={`px-5 py-2 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${chartFilter === 'anual' ? 'bg-white dark:bg-slate-700 text-indigo-600 shadow-lg' : 'text-slate-400 hover:text-slate-600'}`}
+                        className={`px-3.5 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap cursor-pointer ${
+                          chartFilter === 'anual' 
+                            ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm' 
+                            : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                        }`}
                       >
                         Anual
                       </button>
                     </div>
                   </div>
+
+                  {/* Subtle inline legend */}
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mb-4 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="w-2.5 h-0.5 rounded-full bg-indigo-600" />
+                      Entrada
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="w-2.5 h-0.5 rounded-full bg-rose-500" />
+                      Saída
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="w-2.5 h-0.5 rounded-full bg-emerald-500" />
+                      A receber
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="w-2.5 h-0.5 rounded-full bg-amber-500" />
+                      A pagar
+                    </span>
+                  </div>
                   
-                  <div className="flex-1 relative z-10 -ml-4">
+                  <div className="flex-1 min-h-[260px]">
                     <ResponsiveContainer width="100%" height="100%" key={chartFilter}>
-                      <AreaChart data={displayData} margin={{ top: 10, right: 10, left: 10, bottom: 0 }}>
+                      <AreaChart data={displayData} margin={{ top: 8, right: 12, left: 0, bottom: 4 }}>
                         <defs>
                           <linearGradient id="colorEntrada" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="#1e3a8a" stopOpacity={0.3}/>
-                            <stop offset="95%" stopColor="#1e3a8a" stopOpacity={0}/>
+                            <stop offset="5%" stopColor="#4f46e5" stopOpacity={0.2}/>
+                            <stop offset="95%" stopColor="#4f46e5" stopOpacity={0}/>
                           </linearGradient>
                           <linearGradient id="colorSaida" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="#f43f5e" stopOpacity={0.3}/>
+                            <stop offset="5%" stopColor="#f43f5e" stopOpacity={0.18}/>
                             <stop offset="95%" stopColor="#f43f5e" stopOpacity={0}/>
                           </linearGradient>
                           <linearGradient id="colorAReceber" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="#10b981" stopOpacity={0.3}/>
+                            <stop offset="5%" stopColor="#10b981" stopOpacity={0.15}/>
                             <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
                           </linearGradient>
                           <linearGradient id="colorAPagar" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.3}/>
+                            <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.15}/>
                             <stop offset="95%" stopColor="#f59e0b" stopOpacity={0}/>
                           </linearGradient>
-                          <filter id="shadow" height="200%">
-                            <feGaussianBlur in="SourceAlpha" stdDeviation="4" />
-                            <feOffset dx="0" dy="6" result="offsetblur" />
-                            <feComponentTransfer>
-                              <feFuncA type="linear" slope="0.5" />
-                            </feComponentTransfer>
-                            <feMerge>
-                              <feMergeNode />
-                              <feMergeNode in="SourceGraphic" />
-                            </feMerge>
-                          </filter>
                         </defs>
+                        <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#94a3b8" strokeOpacity={0.18} />
                         <XAxis 
-                          dataKey={chartFilter === 'mensal' ? 'day' : 'name'} 
+                          dataKey="name" 
                           axisLine={false} 
                           tickLine={false} 
-                          tick={{ fontSize: 10, fill: '#94a3b8', fontWeight: 800 }} 
-                          dy={15}
-                          interval={0}
-                          padding={{ left: 25, right: 25 }}
+                          tick={{ fontSize: 11, fill: '#94a3b8', fontWeight: 500 }} 
+                          dy={8}
+                          interval={chartFilter === 'mensal' ? 2 : 0}
+                          padding={{ left: 10, right: 10 }}
                         />
-                        <YAxis hide />
+                        <YAxis 
+                          axisLine={false}
+                          tickLine={false}
+                          tick={{ fontSize: 10, fill: '#94a3b8' }}
+                          width={52}
+                          tickFormatter={(v) => `R$ ${v}`}
+                        />
                         <Tooltip 
-                          cursor={{ stroke: '#1e3a8a', strokeWidth: 1, opacity: 0.3 }}
+                          cursor={{ stroke: '#4f46e5', strokeWidth: 1, strokeOpacity: 0.35 }}
                           content={({ active, payload, label }) => {
                             if (active && payload && payload.length) {
                               return (
-                                <div className="bg-white/90 dark:bg-slate-900/90 backdrop-blur-xl border border-slate-100 dark:border-slate-800 p-4 rounded-3xl shadow-2xl scale-110 transition-transform">
-                                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Período {label}</p>
-                                  <div className="space-y-1">
+                                <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 p-3 rounded-xl shadow-lg">
+                                  <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-2">
+                                    {chartFilter === 'mensal' ? `Dia ${label}` : label}
+                                  </p>
+                                  <div className="space-y-1.5">
                                     {payload.map((entry: any, index: number) => (
-                                      <div key={index} className="flex items-center justify-between gap-8 py-1 first:pt-0 last:pb-0 border-b border-slate-100 dark:border-slate-800 last:border-0">
+                                      <div key={index} className="flex items-center justify-between gap-6">
                                         <div className="flex items-center gap-2">
-                                          <div className="w-2 h-2 rounded-full" style={{ backgroundColor: entry.color }} />
-                                          <span className="text-[9px] font-black text-slate-400 uppercase tracking-tighter">{entry.name}</span>
+                                          <span className="w-2 h-2 rounded-full" style={{ backgroundColor: entry.color }} />
+                                          <span className="text-xs text-slate-600 dark:text-slate-300">{entry.name}</span>
                                         </div>
-                                        <span className={`text-[11px] font-black tabular-nums ${
-                                          entry.name === 'Entrada' ? 'text-blue-900 dark:text-blue-200' : 
-                                          entry.name === 'Saída' ? 'text-rose-500 dark:text-rose-400' :
-                                          entry.name === 'A Receber' ? 'text-emerald-500' : 'text-amber-500'
+                                        <span className={`text-xs font-semibold tabular-nums ${
+                                          entry.name === 'Entrada' ? 'text-indigo-600 dark:text-indigo-400' : 
+                                          entry.name === 'Saída' ? 'text-rose-600 dark:text-rose-400' :
+                                          entry.name === 'A Receber' ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'
                                         }`}>
-                                          {entry.value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
+                                          {Number(entry.value).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}
                                         </span>
                                       </div>
                                     ))}
@@ -2040,27 +2125,25 @@ export default function Caixa() {
                           name="Entrada"
                           type="monotone" 
                           dataKey="entrada" 
-                          stroke="#1e3a8a" 
-                          strokeWidth={3} 
+                          stroke="#4f46e5" 
+                          strokeWidth={2.5} 
                           fillOpacity={1} 
                           fill="url(#colorEntrada)" 
                           dot={false}
-                          activeDot={{ r: 6, fill: '#1e3a8a', stroke: '#fff', strokeWidth: 2 }}
-                          filter="url(#shadow)"
-                          animationDuration={2000}
+                          activeDot={{ r: 5, fill: '#4f46e5', stroke: '#fff', strokeWidth: 2 }}
+                          animationDuration={600}
                         />
                         <Area 
                           name="Saída"
                           type="monotone" 
                           dataKey="saida" 
                           stroke="#f43f5e" 
-                          strokeWidth={3} 
+                          strokeWidth={2.5} 
                           fillOpacity={1} 
                           fill="url(#colorSaida)" 
                           dot={false}
-                          activeDot={{ r: 6, fill: '#f43f5e', stroke: '#fff', strokeWidth: 2 }}
-                          filter="url(#shadow)"
-                          animationDuration={2000}
+                          activeDot={{ r: 5, fill: '#f43f5e', stroke: '#fff', strokeWidth: 2 }}
+                          animationDuration={600}
                         />
                         <Area 
                           name="A Receber"
@@ -2068,12 +2151,12 @@ export default function Caixa() {
                           dataKey="aReceber" 
                           stroke="#10b981" 
                           strokeWidth={2} 
-                          strokeDasharray="5 5"
+                          strokeDasharray="4 4"
                           fillOpacity={1} 
                           fill="url(#colorAReceber)" 
                           dot={false}
                           activeDot={{ r: 4, fill: '#10b981', stroke: '#fff', strokeWidth: 2 }}
-                          animationDuration={2000}
+                          animationDuration={600}
                         />
                         <Area 
                           name="A Pagar"
@@ -2081,110 +2164,123 @@ export default function Caixa() {
                           dataKey="aPagar" 
                           stroke="#f59e0b" 
                           strokeWidth={2} 
-                          strokeDasharray="5 5"
+                          strokeDasharray="4 4"
                           fillOpacity={1} 
                           fill="url(#colorAPagar)" 
                           dot={false}
                           activeDot={{ r: 4, fill: '#f59e0b', stroke: '#fff', strokeWidth: 2 }}
-                          animationDuration={2000}
+                          animationDuration={600}
                         />
                       </AreaChart>
                     </ResponsiveContainer>
                   </div>
                 </div>
+              </div>
+            </div>
 
-                {/* Bottom Widgets */}
-                <div className="grid grid-cols-1 md:grid-cols-12 gap-8">
-                  {/* Despesas Donut */}
-                  <div className="md:col-span-4 bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm">
-                    <div className="flex items-center justify-between mb-6">
-                      <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200 uppercase tracking-widest">Saídas p/ Depto</h3>
-                      <div className="bg-slate-50 dark:bg-slate-800 text-[10px] font-bold text-slate-500 px-2 py-1 rounded border-none outline-none">
-                        {dynamicMonths.find(m => m.id === activeMonth)?.label || 'PERÍODO'}
-                      </div>
-                    </div>
-                    <div className="h-48 flex items-center justify-center relative">
-                      <ResponsiveContainer width="100%" height="100%">
-                        <PieChart>
-                          <Pie
-                            data={dynamicPieData}
-                            cx="50%"
-                            cy="50%"
-                            innerRadius={55}
-                            outerRadius={70}
-                            paddingAngle={5}
-                            dataKey="value"
-                          >
-                            {dynamicPieData.map((entry, index) => (
-                              <Cell key={`cell-${index}`} fill={entry.color} />
-                            ))}
-                          </Pie>
-                        </PieChart>
-                      </ResponsiveContainer>
-                      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                        <div className="w-12 h-12 rounded-full border-8 border-indigo-100 dark:border-slate-800"></div>
-                      </div>
-                    </div>
-                    <div className="mt-4 space-y-3">
-                      {dynamicPieData.map((item, i) => (
-                        <div key={i} className="flex items-center justify-between">
-                          <div className="flex items-center gap-2">
-                            <div className="w-2 h-2 rounded-full" style={{ backgroundColor: item.color }}></div>
-                            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{item.name}</span>
-                          </div>
-                          <span className="text-[10px] font-bold text-slate-700 dark:text-slate-300">R$ {item.value.toFixed(2).replace('.', ',')}</span>
-                        </div>
-                      ))}
-                      <div className="h-px bg-slate-50 dark:bg-slate-800 w-full"></div>
-                    </div>
-                  </div>
-
-                  {/* Histórico Segment */}
-                  <div className="md:col-span-8 bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-sm flex flex-col">
-                    <div className="flex items-center justify-between mb-6">
-                      <h3 className="text-sm font-bold text-slate-800 dark:text-slate-200 uppercase tracking-widest">Histórico</h3>
-                      <button 
-                        onClick={() => setActiveTab('transacoes')}
-                        className="text-[10px] font-bold text-indigo-500 hover:text-indigo-600 uppercase tracking-widest transition-colors"
+            {/* Bottom Widgets */}
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-5">
+              {/* Despesas Donut */}
+              <div className="md:col-span-4 bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200/80 dark:border-slate-800 flex flex-col">
+                <div className="flex items-center justify-between gap-2 mb-4">
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Saídas por departamento</h3>
+                  <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 whitespace-nowrap shrink-0">
+                    {dynamicMonths.find(m => m.id === activeMonth)?.label || 'Período'}
+                  </span>
+                </div>
+                <div className="h-44 flex items-center justify-center relative">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={dynamicPieData}
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={52}
+                        outerRadius={68}
+                        paddingAngle={3}
+                        dataKey="value"
                       >
-                        Ver Tudo
-                      </button>
+                        {dynamicPieData.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={entry.color} />
+                        ))}
+                      </Pie>
+                      <Tooltip
+                        formatter={(value: any) =>
+                          Number(value).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
+                        }
+                      />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 space-y-2">
+                  {dynamicPieData.map((item, i) => (
+                    <div key={i} className="flex items-center justify-between gap-2 text-xs">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
+                        <span className="text-slate-600 dark:text-slate-300 truncate">{item.name}</span>
+                      </div>
+                      <span className="font-semibold text-slate-800 dark:text-slate-200 tabular-nums whitespace-nowrap">
+                        R$ {item.value.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                      </span>
                     </div>
-                    <div className="space-y-4 flex-1">
-                      {loading ? (
-                        <div className="h-full flex items-center justify-center py-12">
-                          <Loader2 className="w-8 h-8 text-indigo-500 animate-spin" />
-                        </div>
-                      ) : (
-                        filteredTransactionsByMonth.slice(0, 5).map((t) => (
-                          <div key={t.id} className="flex items-center justify-between p-3 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors group">
-                            <div className="flex items-center gap-4">
-                              <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-500/10 flex items-center justify-center text-indigo-500 font-bold text-lg">
-                                $
-                              </div>
-                              <div>
-                                <p className="text-xs font-bold text-slate-800 dark:text-slate-100">{t.desc}</p>
-                                <div className="flex items-center gap-2 mt-1">
-                                  <span className="text-[9px] font-bold text-slate-400">{t.date}</span>
-                                  <span className="text-[9px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-500 px-1.5 py-0.5 rounded uppercase tracking-wider">{t.type === 'entrada' ? 'ENTRADA' : 'SAÍDA'}</span>
-                                </div>
-                              </div>
-                            </div>
-                            <div className="text-right">
-                              <p className={`text-xs font-black ${t.type === 'entrada' ? 'text-emerald-500' : 'text-rose-500'}`}>R$ {t.value.toFixed(2).replace('.', ',')}</p>
-                              <p className="text-[9px] font-bold text-slate-300 dark:text-slate-600 uppercase mt-1 group-hover:text-indigo-400 transition-colors">via {t.shop}</p>
+                  ))}
+                </div>
+              </div>
+
+              {/* Histórico Segment */}
+              <div className="md:col-span-8 bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200/80 dark:border-slate-800 flex flex-col">
+                <div className="flex items-center justify-between gap-2 mb-4">
+                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white">Histórico recente</h3>
+                  <button 
+                    onClick={() => setActiveTab('transacoes')}
+                    className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 transition-colors cursor-pointer"
+                  >
+                    Ver tudo
+                  </button>
+                </div>
+                <div className="divide-y divide-slate-100 dark:divide-slate-800 flex-1">
+                  {loading ? (
+                    <div className="h-full flex items-center justify-center py-12">
+                      <Loader2 className="w-7 h-7 text-indigo-500 animate-spin" />
+                    </div>
+                  ) : (
+                    filteredTransactionsByMonth.slice(0, 5).map((t) => (
+                      <div key={t.id} className="flex items-center justify-between gap-4 py-3 first:pt-1 last:pb-1">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <div className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${
+                            t.type === 'entrada' 
+                              ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' 
+                              : 'bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400'
+                          }`}>
+                            {t.type === 'entrada' ? <ArrowDownLeft className="w-4 h-4" /> : <ArrowUpRight className="w-4 h-4" />}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-sm font-medium text-slate-800 dark:text-slate-100 truncate">{t.desc}</p>
+                            <div className="flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+                              <span className="tabular-nums">{safeFormatDate(t.date)}</span>
+                              <span aria-hidden="true">·</span>
+                              <span>{t.type === 'entrada' ? 'Entrada' : 'Saída'}</span>
+                              <span aria-hidden="true">·</span>
+                              <span>{t.shop}</span>
                             </div>
                           </div>
-                        ))
-                      )}
-                      {!loading && filteredTransactionsByMonth.length === 0 && (
-                        <div className="h-full flex flex-col items-center justify-center text-slate-300 py-12">
-                          <Receipt className="w-12 h-12 mb-3 opacity-20" />
-                          <p className="text-xs font-bold opacity-40">Nenhuma transação este mês</p>
                         </div>
-                      )}
+                        <div className="text-right shrink-0">
+                          <p className={`text-sm font-semibold tabular-nums whitespace-nowrap ${
+                            t.type === 'entrada' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'
+                          }`}>
+                            {t.type === 'entrada' ? '+' : '-'} R$ {Number(t.value).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                          </p>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                  {!loading && filteredTransactionsByMonth.length === 0 && (
+                    <div className="h-full flex flex-col items-center justify-center text-slate-400 py-10">
+                      <Receipt className="w-10 h-10 mb-2 opacity-30" />
+                      <p className="text-xs font-medium">Nenhuma transação neste período</p>
                     </div>
-                  </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -2350,7 +2446,7 @@ export default function Caixa() {
                                 .filter(it => it.groupId === t.groupId && it.id !== t.id)
                                 .sort((a, b) => a.currentInstallment - b.currentInstallment)
                                 .map(subT => (
-                                  <tr key={subT.id} className="bg-slate-50/30 dark:bg-slate-800/10 border-l-4 border-l-indigo-400 hover:bg-slate-50 dark:hover:bg-slate-800/30 transition-colors group">
+                                  <tr key={subT.id} className="bg-indigo-50/40 dark:bg-indigo-500/5 hover:bg-indigo-50/70 dark:hover:bg-indigo-500/10 transition-colors group">
                                     <td className="px-8 py-1.5 whitespace-nowrap text-[11px] font-bold text-slate-400 italic pl-12 group-hover:text-slate-600 dark:group-hover:text-slate-300 transition-colors">
                                       {safeFormatDate(subT.date)}
                                     </td>
@@ -2811,10 +2907,10 @@ export default function Caixa() {
         ) : null}
       </div>
 
-      {/* Transaction Modal */}
+      {/* Transaction Modal — Compact */}
       <AnimatePresence>
         {isModalOpen && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-[100] flex items-center justify-center p-3">
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -2823,418 +2919,405 @@ export default function Caixa() {
               className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"
             />
             <motion.div
-              initial={{ opacity: 0, scale: 0.9, y: 20 }}
+              initial={{ opacity: 0, scale: 0.96, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.9, y: 20 }}
-              className="relative w-full max-w-[480px] bg-white dark:bg-slate-950 rounded-xl shadow-2xl overflow-hidden border border-slate-200 dark:border-slate-800"
+              exit={{ opacity: 0, scale: 0.96, y: 12 }}
+              className="relative w-full max-w-[420px] bg-white dark:bg-slate-900 rounded-2xl shadow-2xl overflow-hidden border border-slate-200 dark:border-slate-700/80"
             >
-              {/* Dynamic Header - Soft Tones */}
-              <div className={`px-8 pt-8 pb-10 relative overflow-hidden transition-colors duration-500 ${
-                modalType === 'entrada' ? 'bg-emerald-100 dark:bg-emerald-500/40' : 
-                modalType === 'saida' ? 'bg-rose-100 dark:bg-rose-500/40' : 
-                'bg-indigo-100 dark:bg-indigo-500/40'
+              {/* Compact Dynamic Header */}
+              <div className={`px-4 py-3 border-b flex items-center justify-between gap-3 ${
+                modalType === 'entrada'
+                  ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-100 dark:border-emerald-500/20'
+                  : modalType === 'saida'
+                    ? 'bg-rose-50 dark:bg-rose-500/15 border-rose-100 dark:border-rose-500/20'
+                    : 'bg-blue-50 dark:bg-blue-500/15 border-blue-100 dark:border-blue-500/20'
               }`}>
-                <div className="relative z-10 flex flex-col gap-4">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className={`w-10 h-7 rounded-md flex items-center justify-center shadow-lg transition-all duration-500 ${
-                        modalType === 'entrada' ? 'bg-emerald-500' : 
-                        modalType === 'saida' ? 'bg-rose-500' : 'bg-indigo-500'
-                      }`}>
-                        <div className="w-4 h-3 border border-white/20 rounded-sm" />
-                      </div>
-                      <div className="flex gap-0.5">
-                        <div className={`w-0.5 h-3 rounded-full transition-colors ${
-                          modalType === 'entrada' ? 'bg-emerald-400 opacity-70' : 
-                          modalType === 'saida' ? 'bg-rose-400 opacity-70' : 'bg-indigo-400 opacity-70'
-                        }`} />
-                        <div className={`w-0.5 h-3 rounded-full transition-colors ${
-                          modalType === 'entrada' ? 'bg-emerald-400 opacity-90' : 
-                          modalType === 'saida' ? 'bg-rose-400 opacity-90' : 'bg-indigo-400 opacity-90'
-                        }`} />
-                        <div className={`w-0.5 h-3 rounded-full transition-colors ${
-                          modalType === 'entrada' ? 'bg-emerald-400' : 
-                          modalType === 'saida' ? 'bg-rose-400' : 'bg-indigo-400'
-                        }`} />
-                      </div>
-                    </div>
-                  </div>
-                  
-                  <h3 className={`text-3xl font-black tracking-tight mt-2 ${
-                    modalType === 'entrada' ? 'text-emerald-900 dark:text-emerald-100' : 
-                    modalType === 'saida' ? 'text-rose-900 dark:text-rose-100' : 
-                    'text-indigo-900 dark:text-indigo-100'
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-white ${
+                    modalType === 'entrada'
+                      ? 'bg-emerald-600'
+                      : modalType === 'saida'
+                        ? 'bg-rose-600'
+                        : 'bg-blue-600'
                   }`}>
-                    {modalType === 'entrada' ? 'Novo Recebimento' : 
-                     modalType === 'saida' ? 'Novo Pagamento' : 
-                     'Nova Transferência'}
-                  </h3>
+                    {modalType === 'entrada' ? (
+                      <ArrowDownLeft className="w-4 h-4" />
+                    ) : modalType === 'saida' ? (
+                      <ArrowUpRight className="w-4 h-4" />
+                    ) : (
+                      <ArrowRightLeft className="w-4 h-4" />
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className={`text-sm font-bold leading-tight truncate ${
+                      modalType === 'entrada'
+                        ? 'text-emerald-900 dark:text-emerald-100'
+                        : modalType === 'saida'
+                          ? 'text-rose-900 dark:text-rose-100'
+                          : 'text-blue-900 dark:text-blue-100'
+                    }`}>
+                      {modalType === 'entrada'
+                        ? 'Novo Recebimento'
+                        : modalType === 'saida'
+                          ? 'Novo Pagamento'
+                          : 'Nova Transferência'}
+                    </h3>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      {editingId ? 'Editar lançamento' : 'Preencha os dados da movimentação'}
+                    </p>
+                  </div>
                 </div>
 
-                {/* Representative Corner Icon */}
-                <div className="absolute top-6 right-6 opacity-30">
-                  {modalType === 'entrada' ? (
-                    <ArrowDownLeft className={`w-16 h-16 ${modalType === 'entrada' ? 'text-emerald-500' : ''}`} />
-                  ) : modalType === 'saida' ? (
-                    <ArrowUpRight className={`w-16 h-16 ${modalType === 'saida' ? 'text-rose-500' : ''}`} />
-                  ) : (
-                    <ArrowRightLeft className={`w-16 h-16 ${modalType === 'transferencia' ? 'text-cyan-500' : ''}`} />
-                  )}
-                </div>
-                
-                <button 
+                <button
                   onClick={() => {
                     setIsModalOpen(false);
                     setConfirmStep('none');
                     setPendingData(null);
                   }}
-                  className="absolute top-2 right-2 p-2 text-slate-400 hover:text-slate-600 transition-colors z-30"
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-white/60 dark:hover:bg-slate-800/60 transition-colors cursor-pointer shrink-0"
                 >
                   <X className="w-4 h-4" />
                 </button>
-
-                {/* Dynamic Glow */}
-                <div className={`absolute -bottom-16 -right-16 w-48 h-48 rounded-full blur-3xl opacity-50 pointer-events-none transition-all duration-700 ${
-                  modalType === 'entrada' ? 'bg-emerald-500' : 
-                  modalType === 'saida' ? 'bg-rose-500' : 'bg-cyan-500'
-                }`} />
               </div>
 
-              {/* Form Body */}
-              <div className="px-8 pb-8 -mt-6 relative z-20">
-                <div className="bg-white dark:bg-slate-900 rounded-xl shadow-xl shadow-slate-200/50 dark:shadow-none p-5 space-y-5 border border-slate-200 dark:border-slate-800">
-                  <AnimatePresence mode="wait">
-                    {confirmStep === 'none' ? (
-                      <motion.div 
-                        key="form"
-                        initial={{ opacity: 0, x: -10 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0, x: 10 }}
-                        className="grid grid-cols-2 gap-4"
-                      >
-                        {/* Data */}
-                        <div className="col-span-1">
-                          <label className="block text-[9px] font-black text-slate-600 dark:text-slate-400 uppercase tracking-widest mb-1 ml-1">Data</label>
-                          <input 
-                            id="modal-date-input"
-                            type="date" 
-                            defaultValue={pendingData?.date || (editingId ? '' : new Date().toISOString().split('T')[0])}
-                            onChange={(e) => {
-                              const date = e.target.value;
-                              const paymentInput = document.getElementById('modal-payment-input') as HTMLSelectElement;
-                              if (paymentInput && paymentInput.value && !editingId) {
-                                const newDate = adjustDateByBillingConfig(date, paymentInput.value);
-                                if (newDate !== date) {
-                                  e.target.value = newDate;
-                                }
+              {/* Compact Form Body */}
+              <div className="p-4">
+                <AnimatePresence mode="wait">
+                  {confirmStep === 'none' ? (
+                    <motion.div
+                      key="form"
+                      initial={{ opacity: 0, x: -8 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      exit={{ opacity: 0, x: 8 }}
+                      className="grid grid-cols-2 gap-2.5"
+                    >
+                      {/* Data */}
+                      <div className="col-span-1">
+                        <label className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Data</label>
+                        <input
+                          id="modal-date-input"
+                          type="date"
+                          defaultValue={pendingData?.date || (editingId ? '' : new Date().toISOString().split('T')[0])}
+                          onChange={(e) => {
+                            const date = e.target.value;
+                            const paymentInput = document.getElementById('modal-payment-input') as HTMLSelectElement;
+                            if (paymentInput && paymentInput.value && !editingId) {
+                              const newDate = adjustDateByBillingConfig(date, paymentInput.value);
+                              if (newDate !== date) {
+                                e.target.value = newDate;
                               }
-                            }}
-                            className="w-full h-[26px] bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-600 rounded-lg px-4 text-xs font-bold text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
-                          />
-                        </div>
-
-                        {/* Nat. Operação */}
-                        <div className="col-span-1">
-                          <label className="block text-[9px] font-black text-slate-600 dark:text-slate-400 uppercase tracking-widest mb-1 ml-1">Nat. Operação</label>
-                          <select 
-                            id="modal-nature-input"
-                            value={modalNature}
-                            onChange={(e) => setModalNature(e.target.value)}
-                            className="w-full h-[26px] bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-600 rounded-lg px-4 text-xs font-bold text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all appearance-none cursor-pointer"
-                          >
-                            {modalType === 'entrada' ? (
-                              <>
-                                <option>Dízimos</option>
-                                <option>Ofertas</option>
-                                <option>Doações</option>
-                                <option>Campanha</option>
-                                <option>Eventos</option>
-                                <option>Missões</option>
-                              </>
-                            ) : modalType === 'saida' ? (
-                              <>
-                                <option>Manutenção</option>
-                                <option>Contas Fixas</option>
-                                <option>Ação Social</option>
-                                <option>Eventos</option>
-                                <option>Missões</option>
-                                <option>Patrimônio</option>
-                              </>
-                            ) : (
-                              <option>Transferência</option>
-                            )}
-                            <option>Outros</option>
-                          </select>
-                        </div>
-
-                        {/* Centro de Custo */}
-                        <div className="col-span-1">
-                          <label className="block text-[9px] font-black text-slate-600 dark:text-slate-400 uppercase tracking-widest mb-1 ml-1">Centro de Custo</label>
-                          <input 
-                            id="modal-center-input"
-                            type="text"
-                            list="recent-centers"
-                            defaultValue={pendingData?.center || ''}
-                            placeholder="Ex: Templo, Missões..."
-                            className="w-full h-[26px] bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-600 rounded-lg px-4 text-xs font-bold text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all placeholder:text-slate-300 dark:placeholder:text-slate-600"
-                          />
-                          <datalist id="recent-centers">
-                            {historicoCentros.map(c => <option key={c} value={c} />)}
-                          </datalist>
-                        </div>
-
-                        {/* Status */}
-                        <div className="col-span-1">
-                          <label className="block text-[9px] font-black text-slate-600 dark:text-slate-400 uppercase tracking-widest mb-1 ml-1">Status</label>
-                          <select 
-                            id="modal-status-input"
-                            defaultValue={pendingData?.status || ''}
-                            className="w-full h-[26px] bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-600 rounded-lg px-4 text-xs font-bold text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all appearance-none cursor-pointer"
-                          >
-                            <option>Recebido</option>
-                            <option>Pago</option>
-                            <option>Pendente</option>
-                          </select>
-                        </div>
-
-                        {/* Nome (Membro / Contribuinte) */}
-                        <div className="col-span-2">
-                          <label className="block text-[9px] font-black text-slate-600 dark:text-slate-400 uppercase tracking-widest mb-1 ml-1">Membro / Contribuinte</label>
-                          <input 
-                            id="modal-name-input"
-                            type="text" 
-                            list="recent-names"
-                            defaultValue={pendingData?.name || ''}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              if (modalType === 'saida') {
-                                const matched = fornecedoresMapeados.find(f => f.name === val);
-                                if (matched && matched.fornece) {
-                                  const descInput = document.getElementById('modal-description-input') as HTMLInputElement;
-                                  if (descInput && !descInput.value) {
-                                    descInput.value = matched.fornece;
-                                  }
-                                }
-                              }
-                            }}
-                            placeholder={modalType === 'entrada' ? 'Nome do membro ou doador...' : 'Nome do favorecido ou fornecedor...'}
-                            className="w-full h-[26px] bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-600 rounded-lg px-4 text-xs font-bold text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all placeholder:text-slate-300 dark:placeholder:text-slate-600"
-                          />
-                          <datalist id="recent-names">
-                            {Array.from(new Set(
-                              modalNature === 'Campanha'
-                                ? membrosCadastrados 
-                                : [
-                                    ...historicoNomes,
-                                    ...(modalType === 'saida' ? fornecedores : membrosCadastrados)
-                                  ]
-                            )).map(n => <option key={n} value={n} />)}
-                          </datalist>
-                        </div>
-
-                        {/* Descrição / Histórico */}
-                        <div className="col-span-2">
-                          <label className="block text-[9px] font-black text-slate-600 dark:text-slate-400 uppercase tracking-widest mb-1 ml-1">Descrição / Histórico</label>
-                          <input 
-                            id="modal-description-input"
-                            type="text"
-                            defaultValue={pendingData?.description || ''}
-                            placeholder="Detalhes adicionais do lançamento..."
-                            className="w-full h-[26px] bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-600 rounded-lg px-4 text-xs font-bold text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all placeholder:text-slate-300 dark:placeholder:text-slate-600"
-                          />
-                        </div>
-
-                        {/* Nome (Membro / Contribuinte) */}
-                        <div className="col-span-1">
-                          <label className="block text-[9px] font-black text-slate-600 dark:text-slate-400 uppercase tracking-widest mb-1 ml-1">Valor R$</label>
-                          <input 
-                            id="modal-value-input"
-                            type="text" 
-                            placeholder="0,00"
-                            defaultValue={pendingData?.valor || ''}
-                            onChange={(e) => {
-                              let value = e.target.value.replace(/\D/g, "");
-                              value = (Number(value) / 100).toLocaleString('pt-BR', {
-                                minimumFractionDigits: 2,
-                                maximumFractionDigits: 2
-                              });
-                              e.target.value = value;
-                            }}
-                            className="w-full h-[26px] bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-600 rounded-lg px-4 text-xs font-bold text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all placeholder:text-slate-300"
-                          />
-                        </div>
-
-                        {/* Nº de Parcelas */}
-                        <div className="col-span-1">
-                          <label className="block text-[9px] font-black text-slate-600 dark:text-slate-400 uppercase tracking-widest mb-1 ml-1">Parcelamento</label>
-                          <input 
-                            type="number" 
-                            value={numParcelas}
-                            onChange={(e) => setNumParcelas(parseInt(e.target.value) || 1)}
-                            min={1}
-                            disabled={!!editingId}
-                            className="w-full h-[26px] bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-600 rounded-lg px-4 text-xs font-bold text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all disabled:opacity-50"
-                          />
-                        </div>
-
-                        {/* Forma de Pagamento */}
-                        <div className="col-span-2">
-                          <label className="block text-[9px] font-black text-slate-600 dark:text-slate-400 uppercase tracking-widest mb-1 ml-1">Forma de Pagamento</label>
-                          <select 
-                            id="modal-payment-input"
-                            defaultValue={pendingData?.payment || ''}
-                            onChange={(e) => {
-                              const method = e.target.value;
-                              const dateInput = document.getElementById('modal-date-input') as HTMLInputElement;
-                              if (dateInput && method && !editingId) {
-                                const newDate = adjustDateByBillingConfig(dateInput.value, method);
-                                if (newDate !== dateInput.value) {
-                                  dateInput.value = newDate;
-                                }
-                              }
-                            }}
-                            className="w-full h-[26px] bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-600 rounded-lg px-4 text-xs font-bold text-slate-700 dark:text-slate-200 outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all appearance-none cursor-pointer"
-                          >
-                            {numParcelas <= 1 && (
-                              <>
-                                <option>Dinheiro</option>
-                                <option>Cartão Débito</option>
-                                <option>Carteira</option>
-                              </>
-                            )}
-                            <option>Pix</option>
-                            <option>Carnê</option>
-                            <option>Banco</option>
-                            <option>Boleto</option>
-                            <option>Cartão de Crédito</option>
-                          </select>
-                        </div>
-
-                         <button 
-                          onClick={() => {
-                            const dateInput = (document.getElementById('modal-date-input') as HTMLInputElement)?.value;
-                            const natureInput = (document.getElementById('modal-nature-input') as HTMLSelectElement)?.value;
-                            const centerInput = (document.getElementById('modal-center-input') as HTMLInputElement)?.value;
-                            const statusInput = (document.getElementById('modal-status-input') as HTMLSelectElement)?.value;
-                            const nomeInput = (document.getElementById('modal-name-input') as HTMLInputElement)?.value;
-                            const descriptionInput = (document.getElementById('modal-description-input') as HTMLInputElement)?.value;
-                            const valorInput = (document.getElementById('modal-value-input') as HTMLInputElement)?.value;
-                            const paymentInput = (document.getElementById('modal-payment-input') as HTMLSelectElement)?.value;
-
-                            if (!dateInput || !nomeInput || !valorInput) {
-                              showError('Preencha os campos obrigatórios (Data, Nome e Valor)!');
-                              return;
                             }
-
-                            setPendingData({
-                              date: dateInput,
-                              nature: natureInput,
-                              center: centerInput,
-                              status: statusInput,
-                              name: nomeInput,
-                              description: descriptionInput,
-                              valor: valorInput,
-                              payment: paymentInput
-                            });
-                            setConfirmStep('ask');
                           }}
-                          className={`col-span-2 w-full mt-3 bg-indigo-600 hover:bg-indigo-700 text-white font-black text-[10px] uppercase tracking-widest rounded-lg shadow-sm transition-all active:scale-[0.98] h-8 flex items-center justify-center`}
+                          className="w-full h-8 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 text-xs font-medium text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 transition-all"
+                        />
+                      </div>
+
+                      {/* Nat. Operação */}
+                      <div className="col-span-1">
+                        <label className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Nat. Operação</label>
+                        <select
+                          id="modal-nature-input"
+                          value={modalNature}
+                          onChange={(e) => setModalNature(e.target.value)}
+                          className="w-full h-8 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 text-xs font-medium text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 transition-all cursor-pointer"
                         >
-                          Confirmar Lançamento
-                        </button>
-                      </motion.div>
-                    ) : confirmStep === 'ask' ? (
-                      <motion.div 
-                        key="ask"
-                        initial={{ opacity: 0, scale: 0.95 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        exit={{ opacity: 0, scale: 1.05 }}
-                        className={`p-6 rounded-2xl border text-center space-y-6 transition-colors duration-200 ${
-                          editingId 
-                            ? "bg-blue-50/50 dark:bg-blue-500/5 border-blue-100/50 dark:border-blue-500/10" 
-                            : "bg-emerald-50/50 dark:bg-emerald-500/5 border-emerald-100/50 dark:border-emerald-500/10"
+                          {modalType === 'entrada' ? (
+                            <>
+                              <option>Dízimos</option>
+                              <option>Ofertas</option>
+                              <option>Doações</option>
+                              <option>Campanha</option>
+                              <option>Eventos</option>
+                              <option>Missões</option>
+                            </>
+                          ) : modalType === 'saida' ? (
+                            <>
+                              <option>Manutenção</option>
+                              <option>Contas Fixas</option>
+                              <option>Ação Social</option>
+                              <option>Eventos</option>
+                              <option>Missões</option>
+                              <option>Patrimônio</option>
+                            </>
+                          ) : (
+                            <option>Transferência</option>
+                          )}
+                          <option>Outros</option>
+                        </select>
+                      </div>
+
+                      {/* Centro de Custo */}
+                      <div className="col-span-1">
+                        <label className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Centro de Custo</label>
+                        <input
+                          id="modal-center-input"
+                          type="text"
+                          list="recent-centers"
+                          defaultValue={pendingData?.center || ''}
+                          placeholder="Ex: Templo, Missões..."
+                          className="w-full h-8 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 text-xs font-medium text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                        />
+                        <datalist id="recent-centers">
+                          {historicoCentros.map(c => <option key={c} value={c} />)}
+                        </datalist>
+                      </div>
+
+                      {/* Status */}
+                      <div className="col-span-1">
+                        <label className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Status</label>
+                        <select
+                          id="modal-status-input"
+                          defaultValue={pendingData?.status || ''}
+                          className="w-full h-8 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 text-xs font-medium text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 transition-all cursor-pointer"
+                        >
+                          <option>Recebido</option>
+                          <option>Pago</option>
+                          <option>Pendente</option>
+                        </select>
+                      </div>
+
+                      {/* Nome (Membro / Contribuinte) */}
+                      <div className="col-span-2">
+                        <label className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Membro / Contribuinte</label>
+                        <input
+                          id="modal-name-input"
+                          type="text"
+                          list="recent-names"
+                          defaultValue={pendingData?.name || ''}
+                          onChange={(e) => {
+                            const val = e.target.value;
+                            if (modalType === 'saida') {
+                              const matched = fornecedoresMapeados.find(f => f.name === val);
+                              if (matched && matched.fornece) {
+                                const descInput = document.getElementById('modal-description-input') as HTMLInputElement;
+                                if (descInput && !descInput.value) {
+                                  descInput.value = matched.fornece;
+                                }
+                              }
+                            }
+                          }}
+                          placeholder={modalType === 'entrada' ? 'Nome do membro ou doador...' : 'Nome do favorecido ou fornecedor...'}
+                          className="w-full h-8 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 text-xs font-medium text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                        />
+                        <datalist id="recent-names">
+                          {Array.from(new Set(
+                            modalNature === 'Campanha'
+                              ? membrosCadastrados
+                              : [
+                                  ...historicoNomes,
+                                  ...(modalType === 'saida' ? fornecedores : membrosCadastrados)
+                                ]
+                          )).map(n => <option key={n} value={n} />)}
+                        </datalist>
+                      </div>
+
+                      {/* Descrição / Histórico */}
+                      <div className="col-span-2">
+                        <label className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Descrição / Histórico</label>
+                        <input
+                          id="modal-description-input"
+                          type="text"
+                          defaultValue={pendingData?.description || ''}
+                          placeholder="Detalhes adicionais..."
+                          className="w-full h-8 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 text-xs font-medium text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500"
+                        />
+                      </div>
+
+                      {/* Valor R$ */}
+                      <div className="col-span-1">
+                        <label className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Valor R$</label>
+                        <input
+                          id="modal-value-input"
+                          type="text"
+                          placeholder="0,00"
+                          defaultValue={pendingData?.valor || ''}
+                          onChange={(e) => {
+                            let value = e.target.value.replace(/\D/g, "");
+                            value = (Number(value) / 100).toLocaleString('pt-BR', {
+                              minimumFractionDigits: 2,
+                              maximumFractionDigits: 2
+                            });
+                            e.target.value = value;
+                          }}
+                          className="w-full h-8 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 text-xs font-semibold tabular-nums text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 transition-all placeholder:text-slate-400"
+                        />
+                      </div>
+
+                      {/* Nº de Parcelas */}
+                      <div className="col-span-1">
+                        <label className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Parcelamento</label>
+                        <input
+                          type="number"
+                          value={numParcelas}
+                          onChange={(e) => setNumParcelas(parseInt(e.target.value) || 1)}
+                          min={1}
+                          disabled={!!editingId}
+                          className="w-full h-8 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 text-xs font-medium tabular-nums text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 transition-all disabled:opacity-50"
+                        />
+                      </div>
+
+                      {/* Forma de Pagamento */}
+                      <div className="col-span-2">
+                        <label className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Forma de Pagamento</label>
+                        <select
+                          id="modal-payment-input"
+                          defaultValue={pendingData?.payment || ''}
+                          onChange={(e) => {
+                            const method = e.target.value;
+                            const dateInput = document.getElementById('modal-date-input') as HTMLInputElement;
+                            if (dateInput && method && !editingId) {
+                              const newDate = adjustDateByBillingConfig(dateInput.value, method);
+                              if (newDate !== dateInput.value) {
+                                dateInput.value = newDate;
+                              }
+                            }
+                          }}
+                          className="w-full h-8 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 text-xs font-medium text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 transition-all cursor-pointer"
+                        >
+                          {numParcelas <= 1 && (
+                            <>
+                              <option>Dinheiro</option>
+                              <option>Cartão Débito</option>
+                              <option>Carteira</option>
+                            </>
+                          )}
+                          <option>Pix</option>
+                          <option>Carnê</option>
+                          <option>Banco</option>
+                          <option>Boleto</option>
+                          <option>Cartão de Crédito</option>
+                        </select>
+                      </div>
+
+                      <button
+                        onClick={() => {
+                          const dateInput = (document.getElementById('modal-date-input') as HTMLInputElement)?.value;
+                          const natureInput = (document.getElementById('modal-nature-input') as HTMLSelectElement)?.value;
+                          const centerInput = (document.getElementById('modal-center-input') as HTMLInputElement)?.value;
+                          const statusInput = (document.getElementById('modal-status-input') as HTMLSelectElement)?.value;
+                          const nomeInput = (document.getElementById('modal-name-input') as HTMLInputElement)?.value;
+                          const descriptionInput = (document.getElementById('modal-description-input') as HTMLInputElement)?.value;
+                          const valorInput = (document.getElementById('modal-value-input') as HTMLInputElement)?.value;
+                          const paymentInput = (document.getElementById('modal-payment-input') as HTMLSelectElement)?.value;
+
+                          if (!dateInput || !nomeInput || !valorInput) {
+                            showError('Preencha os campos obrigatórios (Data, Nome e Valor)!');
+                            return;
+                          }
+
+                          setPendingData({
+                            date: dateInput,
+                            nature: natureInput,
+                            center: centerInput,
+                            status: statusInput,
+                            name: nomeInput,
+                            description: descriptionInput,
+                            valor: valorInput,
+                            payment: paymentInput
+                          });
+                          setConfirmStep('ask');
+                        }}
+                        className={`col-span-2 w-full mt-1.5 text-white font-semibold text-xs rounded-lg shadow-sm transition-colors h-9 flex items-center justify-center cursor-pointer ${
+                          modalType === 'entrada'
+                            ? 'bg-emerald-600 hover:bg-emerald-500'
+                            : modalType === 'saida'
+                              ? 'bg-rose-600 hover:bg-rose-500'
+                              : 'bg-blue-600 hover:bg-blue-500'
                         }`}
                       >
-                        <div className="space-y-2">
-                          <p className={`text-sm font-black uppercase tracking-widest ${
-                            editingId ? "text-blue-500" : "text-emerald-500"
-                          }`}>
-                            {editingId && isEditingPayment && listaTransacoes.find(it => it.id === editingId)?.groupId 
-                              ? 'Como deseja realizar a quitação?' 
-                              : (isEditingPayment ? 'Confirmar Pagamento?' : 'Confirmar este lançamento?')}
-                          </p>
-                          <p className="text-[10px] font-bold text-slate-400 uppercase italic">Esta ação registrará os dados permanentemente no sistema.</p>
-                        </div>
+                        Confirmar Lançamento
+                      </button>
+                    </motion.div>
+                  ) : confirmStep === 'ask' ? (
+                    <motion.div
+                      key="ask"
+                      initial={{ opacity: 0, scale: 0.96 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.96 }}
+                      className={`p-4 rounded-xl border text-center space-y-4 ${
+                        editingId
+                          ? "bg-blue-50/50 dark:bg-blue-500/10 border-blue-200/70 dark:border-blue-500/20"
+                          : "bg-emerald-50/50 dark:bg-emerald-500/10 border-emerald-200/70 dark:border-emerald-500/20"
+                      }`}
+                    >
+                      <div className="space-y-1">
+                        <p className={`text-sm font-bold ${
+                          editingId ? "text-blue-600 dark:text-blue-400" : "text-emerald-600 dark:text-emerald-400"
+                        }`}>
+                          {editingId && isEditingPayment && listaTransacoes.find(it => it.id === editingId)?.groupId
+                            ? 'Como deseja realizar a quitação?'
+                            : (isEditingPayment ? 'Confirmar pagamento?' : 'Confirmar este lançamento?')}
+                        </p>
+                        <p className="text-xs text-slate-500 dark:text-slate-400">Os dados serão registrados permanentemente.</p>
+                      </div>
 
-                        {editingId && isEditingPayment && listaTransacoes.find(it => it.id === editingId)?.groupId ? (
-                          <div className="flex flex-col gap-3 max-w-[320px] mx-auto px-4">
-                            <button 
-                              onClick={async () => {
-                                if (!user || !pendingData) return;
-                                setIsBatchPayment(false);
-                                // A execução do salvamento agora é centralizada ou repetida aqui com o parâmetro correto
-                                await handleFinalSave(false);
-                              }}
-                              className="py-3.5 bg-blue-600 hover:bg-blue-700 text-white font-black text-[10px] uppercase tracking-widest rounded-xl shadow-lg transition-all active:scale-95 flex items-center justify-center gap-2"
-                            >
-                              <CheckCircle className="w-4 h-4" />
-                              Quitar Apenas Esta
-                            </button>
-                            <button 
-                              onClick={async () => {
-                                if (!user || !pendingData) return;
-                                setIsBatchPayment(true);
-                                await handleFinalSave(true);
-                              }}
-                              className="py-3.5 bg-emerald-500 hover:bg-emerald-600 text-white font-black text-[10px] uppercase tracking-widest rounded-xl shadow-lg transition-all active:scale-95 flex items-center justify-center gap-2"
-                            >
-                              <TrendingUp className="w-4 h-4" />
-                              Quitar Todas as Pendentes
-                            </button>
-                            <button 
-                              onClick={() => setConfirmStep('none')}
-                              className="py-3 mt-2 bg-slate-100 hover:bg-slate-200 text-slate-600 font-black text-[10px] uppercase tracking-widest rounded-xl transition-all"
-                            >
-                              Voltar
-                            </button>
-                          </div>
-                        ) : (
-                          <div className="grid grid-cols-2 gap-4 max-w-[300px] mx-auto">
-                            <button 
-                              onClick={() => handleFinalSave(false)}
-                              className={`py-3 text-white font-black text-[10px] uppercase tracking-widest rounded-xl shadow-lg transition-all active:scale-95 ${
-                                editingId 
-                                  ? "bg-blue-500 hover:bg-blue-600 shadow-blue-100 dark:shadow-none" 
-                                  : "bg-emerald-500 hover:bg-emerald-600 shadow-emerald-100 dark:shadow-none"
-                              }`}
-                            >
-                              Sim, Confirmar
-                            </button>
-                            <button 
-                              onClick={() => setConfirmStep('none')}
-                              className="py-3 bg-slate-100 hover:bg-slate-200 text-slate-600 font-black text-[10px] uppercase tracking-widest rounded-xl transition-all active:scale-95"
-                            >
-                              Não, Cancelar
-                            </button>
-                          </div>
-                        )}
-                      </motion.div>
-                    ) : (
-                      <motion.div 
-                        key="success"
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        className="py-12 text-center space-y-4"
-                      >
-                        <div className="w-16 h-16 bg-emerald-100 dark:bg-emerald-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
-                          <Plus className="w-8 h-8 text-emerald-500 rotate-45" />
+                      {editingId && isEditingPayment && listaTransacoes.find(it => it.id === editingId)?.groupId ? (
+                        <div className="flex flex-col gap-2">
+                          <button
+                            onClick={async () => {
+                              if (!user || !pendingData) return;
+                              setIsBatchPayment(false);
+                              await handleFinalSave(false);
+                            }}
+                            className="h-9 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                          >
+                            <CheckCircle className="w-4 h-4" />
+                            Quitar apenas esta
+                          </button>
+                          <button
+                            onClick={async () => {
+                              if (!user || !pendingData) return;
+                              setIsBatchPayment(true);
+                              await handleFinalSave(true);
+                            }}
+                            className="h-9 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer"
+                          >
+                            <TrendingUp className="w-4 h-4" />
+                            Quitar todas as pendentes
+                          </button>
+                          <button
+                            onClick={() => setConfirmStep('none')}
+                            className="h-8 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-semibold text-xs rounded-lg transition-colors cursor-pointer"
+                          >
+                            Voltar
+                          </button>
                         </div>
-                        <h4 className="text-xl font-black text-slate-900 dark:text-slate-100 uppercase tracking-tighter">Lançamento Realizado!</h4>
-                        <p className="text-xs font-bold text-slate-400">Os dados foram salvos com sucesso no sistema.</p>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
+                      ) : (
+                        <div className="grid grid-cols-2 gap-2.5">
+                          <button
+                            onClick={() => handleFinalSave(false)}
+                            className={`h-9 text-white font-semibold text-xs rounded-lg transition-colors cursor-pointer ${
+                              editingId
+                                ? "bg-blue-600 hover:bg-blue-500"
+                                : "bg-emerald-600 hover:bg-emerald-500"
+                            }`}
+                          >
+                            Sim, confirmar
+                          </button>
+                          <button
+                            onClick={() => setConfirmStep('none')}
+                            className="h-9 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 font-semibold text-xs rounded-lg transition-colors cursor-pointer"
+                          >
+                            Cancelar
+                          </button>
+                        </div>
+                      )}
+                    </motion.div>
+                  ) : (
+                    <motion.div
+                      key="success"
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="py-6 text-center space-y-3"
+                    >
+                      <div className="w-12 h-12 bg-emerald-100 dark:bg-emerald-500/20 rounded-full flex items-center justify-center mx-auto">
+                        <CheckCircle className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
+                      </div>
+                      <h4 className="text-base font-bold text-slate-900 dark:text-white">Lançamento realizado!</h4>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">Os dados foram salvos com sucesso.</p>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
             </motion.div>
           </div>

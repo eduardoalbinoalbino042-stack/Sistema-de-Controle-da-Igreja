@@ -181,14 +181,30 @@ async function startServer() {
       const { tokens } = await oAuth2Client.getToken(code);
       oAuth2Client.setCredentials(tokens);
 
-      const oauth2 = google.oauth2({ version: 'v2', auth: oAuth2Client });
-      if (!oauth2 || !oauth2.userinfo) {
-        throw new Error('Falha ao inicializar o serviço Google OAuth2.');
-      }
-      const userInfo = await oauth2.userinfo.get();
-      const email = userInfo.data.email;
+      let email: string | undefined;
 
-      if (!email) throw new Error('Could not get user email');
+      if (tokens.access_token) {
+        try {
+          const userRes = await axios.get('https://www.googleapis.com/oauth2/v2/userinfo', {
+            headers: { Authorization: `Bearer ${tokens.access_token}` }
+          });
+          email = userRes.data?.email;
+        } catch (e: any) {
+          console.warn('Failed to fetch userinfo with axios:', e?.message);
+        }
+      }
+
+      if (!email) {
+        try {
+          const oauth2 = google.oauth2({ version: 'v2', auth: oAuth2Client });
+          const userInfo = await oauth2.userinfo.get();
+          email = userInfo.data?.email || undefined;
+        } catch (e: any) {
+          console.error('Failed to fetch userinfo with google.oauth2:', e?.message);
+        }
+      }
+
+      if (!email) throw new Error('Não foi possível obter o e-mail da conta Google.');
 
       // Strip tokens to avoid 4KB cookie limit
       const strippedTokens = {
