@@ -36,8 +36,13 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
   const [overdue, setOverdue] = useState<Event[]>([]);
   const [isReady, setIsReady] = useState(false);
   const [readIds, setReadIds] = useState<Set<string | number>>(() => {
-    const saved = localStorage.getItem('readNotificationIds');
-    return saved ? new Set(JSON.parse(saved)) : new Set();
+    try {
+      const saved = localStorage.getItem('readNotificationIds');
+      const parsed = saved ? JSON.parse(saved) : [];
+      return new Set(Array.isArray(parsed) ? parsed : []);
+    } catch {
+      return new Set();
+    }
   });
   
   const eventsRef = React.useRef<Event[]>([]);
