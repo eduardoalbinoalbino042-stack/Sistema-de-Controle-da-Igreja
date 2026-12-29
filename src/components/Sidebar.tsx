@@ -456,7 +456,7 @@ export default function Sidebar({
                           ? hasCustomBg
                             ? 'text-white'
                             : mode === 'sepia'
-                              ? 'text-[#26201a]'
+                              ? 'text-[#28221c]'
                               : 'text-slate-900 dark:text-white'
                           : hasCustomBg
                             ? 'text-slate-300/80 hover:text-white'
@@ -471,7 +471,7 @@ export default function Sidebar({
                             hasCustomBg
                               ? 'bg-white/20'
                               : mode === 'sepia'
-                                ? 'bg-[#ede8de] border border-[#b4a99b] shadow-xs'
+                                ? 'bg-[#f6f2ea] border border-[#cdc3b3] shadow-xs'
                                 : 'bg-white dark:bg-slate-800 shadow-xs'
                           }`}
                         />

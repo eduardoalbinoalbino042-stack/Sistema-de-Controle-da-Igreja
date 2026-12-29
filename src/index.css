@@ -8,7 +8,7 @@
 }
 
 @custom-variant dark (&:where(.dark, .dark *));
-@custom-variant sepia (&:where(.sepia, .sepia *));
+@custom-variant sepia (&:where(.theme-sepia, .theme-sepia *));
 
 @layer base {
   html, body {
@@ -24,12 +24,12 @@
     color: #eef2f7;
   }
 
-  html.sepia body {
-    background-color: #dcd5c9;
-    color: #26201a;
+  html.theme-sepia body {
+    background-color: #e4ddd0;
+    color: #28221c;
   }
   
-  html:not(.dark):not(.sepia) body {
+  html:not(.dark):not(.theme-sepia) body {
     background-color: #f4f6fa;
     color: #0f172a;
   }
@@ -38,8 +38,8 @@
     --chart-grid-color: #e2e8f0;
   }
 
-  .sepia {
-    --chart-grid-color: #c9bfb2;
+  .theme-sepia {
+    --chart-grid-color: #d2c9ba;
   }
 
   .dark {
@@ -132,112 +132,112 @@ html.dark .dark\:bg-\[\#111827\].rounded-3xl {
 }
 
 /* =====================================================================
- * MODERN SEPIA THEME — Warm Linen / Editorial Stone (zero yellow glare)
- * Canvas #dcd5c9 -> Shell #e6dfd3 -> Card #ede8de -> Control #d4ccc0
- * Unmistakably warm, calm, and distinct from Light mode.
+ * MODERN SEPIA THEME — Warm Linen / Editorial Stone (true colors preserved)
+ * Uses .theme-sepia so Tailwind's filter: sepia(100%) is never triggered.
+ * Canvas #e4ddd0 -> Shell #ece6da -> Card #f6f2ea -> Control #dcd4c6
  * ===================================================================== */
-html.sepia .bg-white {
-  background-color: #efeae1;
+html.theme-sepia .bg-white {
+  background-color: #f6f2ea;
 }
-html.sepia .bg-white\/90 {
-  background-color: rgba(239, 234, 225, 0.94);
+html.theme-sepia .bg-white\/90 {
+  background-color: rgba(246, 242, 234, 0.94);
 }
-html.sepia .bg-white\/80 {
-  background-color: rgba(239, 234, 225, 0.88);
+html.theme-sepia .bg-white\/80 {
+  background-color: rgba(246, 242, 234, 0.88);
 }
-html.sepia .bg-white\/70 {
-  background-color: rgba(239, 234, 225, 0.82);
+html.theme-sepia .bg-white\/70 {
+  background-color: rgba(246, 242, 234, 0.82);
 }
-html.sepia .bg-white\/60,
-html.sepia .bg-white\/50,
-html.sepia .bg-white\/40 {
-  background-color: rgba(239, 234, 225, 0.68);
+html.theme-sepia .bg-white\/60,
+html.theme-sepia .bg-white\/50,
+html.theme-sepia .bg-white\/40 {
+  background-color: rgba(246, 242, 234, 0.68);
 }
-html.sepia aside.bg-white,
-html.sepia header.bg-slate-50,
-html.sepia .bg-white.dark\:bg-\[\#0f172a\] {
-  background-color: #e5ded2;
+html.theme-sepia aside.bg-white,
+html.theme-sepia header.bg-slate-50,
+html.theme-sepia .bg-white.dark\:bg-\[\#0f172a\] {
+  background-color: #ece6da;
 }
-html.sepia .bg-slate-50,
-html.sepia .bg-slate-50\/80,
-html.sepia .bg-slate-50\/70,
-html.sepia .bg-slate-50\/60,
-html.sepia .bg-slate-50\/50,
-html.sepia .bg-slate-50\/30,
-html.sepia .bg-\[\#f8faff\],
-html.sepia .bg-\[\#FBFBFA\] {
-  background-color: #dcd5c9;
+html.theme-sepia .bg-slate-50,
+html.theme-sepia .bg-slate-50\/80,
+html.theme-sepia .bg-slate-50\/70,
+html.theme-sepia .bg-slate-50\/60,
+html.theme-sepia .bg-slate-50\/50,
+html.theme-sepia .bg-slate-50\/30,
+html.theme-sepia .bg-\[\#f8faff\],
+html.theme-sepia .bg-\[\#FBFBFA\] {
+  background-color: #e4ddd0;
 }
-html.sepia .bg-slate-100,
-html.sepia .bg-slate-100\/90,
-html.sepia .bg-slate-100\/80,
-html.sepia .bg-slate-100\/50 {
-  background-color: #d4ccc0;
+html.theme-sepia .bg-slate-100,
+html.theme-sepia .bg-slate-100\/90,
+html.theme-sepia .bg-slate-100\/80,
+html.theme-sepia .bg-slate-100\/50 {
+  background-color: #dcd4c6;
 }
-html.sepia .bg-slate-200 {
-  background-color: #c8bfb2;
+html.theme-sepia .bg-slate-200 {
+  background-color: #cfc6b6;
 }
-html.sepia .hover\:bg-slate-50:hover,
-html.sepia .hover\:bg-slate-50\/50:hover {
-  background-color: #d6cec2;
+html.theme-sepia .hover\:bg-slate-50:hover,
+html.theme-sepia .hover\:bg-slate-50\/50:hover {
+  background-color: #dcd4c6;
 }
-html.sepia .hover\:bg-slate-100:hover,
-html.sepia .hover\:bg-slate-100\/90:hover {
-  background-color: #ccc3b6;
+html.theme-sepia .hover\:bg-slate-100:hover,
+html.theme-sepia .hover\:bg-slate-100\/90:hover {
+  background-color: #d2c9ba;
 }
-html.sepia .hover\:bg-slate-200:hover {
-  background-color: #c1b8aa;
+html.theme-sepia .hover\:bg-slate-200:hover {
+  background-color: #c7bdac;
 }
-html.sepia .border-slate-50,
-html.sepia .border-slate-100,
-html.sepia .border-slate-200,
-html.sepia .border-slate-200\/90,
-html.sepia .border-slate-200\/80,
-html.sepia .border-slate-200\/75,
-html.sepia .border-slate-200\/70,
-html.sepia .border-slate-200\/60,
-html.sepia .border-slate-200\/50 {
-  border-color: #c6bcb0;
+html.theme-sepia .border-slate-50,
+html.theme-sepia .border-slate-100,
+html.theme-sepia .border-slate-200,
+html.theme-sepia .border-slate-200\/90,
+html.theme-sepia .border-slate-200\/80,
+html.theme-sepia .border-slate-200\/75,
+html.theme-sepia .border-slate-200\/70,
+html.theme-sepia .border-slate-200\/60,
+html.theme-sepia .border-slate-200\/50 {
+  border-color: #cdc3b3;
 }
-html.sepia .border-slate-300 {
-  border-color: #b4a99b;
+html.theme-sepia .border-slate-300 {
+  border-color: #bbb09e;
 }
-html.sepia .divide-slate-50 > :not(:first-child),
-html.sepia .divide-slate-100 > :not(:first-child),
-html.sepia .divide-slate-200 > :not(:first-child) {
-  border-color: #cec5b9;
+html.theme-sepia .divide-slate-50 > :not(:first-child),
+html.theme-sepia .divide-slate-100 > :not(:first-child),
+html.theme-sepia .divide-slate-200 > :not(:first-child) {
+  border-color: #d6cdbe;
 }
-html.sepia .text-slate-900 {
-  color: #26201a;
+html.theme-sepia .text-slate-900 {
+  color: #28221c;
 }
-html.sepia .text-slate-800 {
-  color: #362f27;
+html.theme-sepia .text-slate-800 {
+  color: #383028;
 }
-html.sepia .text-slate-700 {
-  color: #4a4036;
+html.theme-sepia .text-slate-700 {
+  color: #4c4237;
 }
-html.sepia .text-slate-600 {
-  color: #5e5246;
+html.theme-sepia .text-slate-600 {
+  color: #605447;
 }
-html.sepia .text-slate-500 {
-  color: #736658;
+html.theme-sepia .text-slate-500 {
+  color: #75685a;
 }
-html.sepia .text-slate-400 {
-  color: #8b7d6e;
+html.theme-sepia .text-slate-400 {
+  color: #8e8071;
 }
-html.sepia .text-slate-300 {
-  color: #a99d8f;
+html.theme-sepia .text-slate-300 {
+  color: #ada091;
 }
-html.sepia .hover\:text-slate-900:hover,
-html.sepia .hover\:text-slate-800:hover {
+html.theme-sepia .hover\:text-slate-900:hover,
+html.theme-sepia .hover\:text-slate-800:hover {
   color: #1f1a15;
 }
-html.sepia .placeholder\:text-slate-400::placeholder {
-  color: #8b7d6e;
+html.theme-sepia .placeholder\:text-slate-400::placeholder {
+  color: #8e8071;
 }
-html.sepia .bg-white.rounded-xl,
-html.sepia .bg-white.rounded-2xl {
-  box-shadow: 0 1px 0 rgba(255, 250, 240, 0.55) inset, 0 4px 12px -4px rgba(54, 47, 39, 0.12);
+html.theme-sepia .bg-white.rounded-xl,
+html.theme-sepia .bg-white.rounded-2xl {
+  box-shadow: 0 1px 0 rgba(255, 252, 245, 0.7) inset, 0 4px 12px -4px rgba(56, 48, 40, 0.08);
 }
 
 @layer utilities {
@@ -272,14 +272,14 @@ html.sepia .bg-white.rounded-2xl {
   }
 
   /* React Quill Sepia Mode */
-  .sepia .ql-toolbar {
-    background-color: #d4ccc0;
-    border-color: #c6bcb0;
+  .theme-sepia .ql-toolbar {
+    background-color: #dcd4c6;
+    border-color: #cdc3b3;
   }
-  .sepia .ql-container {
-    background-color: #ede8de;
-    border-color: #c6bcb0;
-    color: #26201a;
+  .theme-sepia .ql-container {
+    background-color: #f6f2ea;
+    border-color: #cdc3b3;
+    color: #28221c;
   }
 }
 

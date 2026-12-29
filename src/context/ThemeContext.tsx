@@ -84,11 +84,11 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   useEffect(() => {
     localStorage.setItem('theme', theme);
     const root = document.documentElement;
-    root.classList.remove('dark', 'sepia');
+    root.classList.remove('dark', 'sepia', 'theme-sepia');
     if (theme === 'dark') {
       root.classList.add('dark');
     } else if (theme === 'sepia') {
-      root.classList.add('sepia');
+      root.classList.add('theme-sepia');
     }
   }, [theme]);
 
