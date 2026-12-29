@@ -1,7 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
-  LayoutGrid,
   Settings,
   Sun,
   Moon,
@@ -276,13 +275,17 @@ export default function Sidebar({
             className="flex items-center gap-2.5 min-w-0 outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 rounded-lg cursor-pointer"
           >
             <div
-              className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-150 hover:scale-[1.03] ${
+              className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 p-1 overflow-hidden transition-transform duration-150 hover:scale-[1.03] ${
                 hasCustomBg
-                  ? 'bg-white text-slate-900'
-                  : 'bg-indigo-600 dark:bg-indigo-500 text-white shadow-sm'
+                  ? 'bg-white shadow-sm'
+                  : 'bg-white dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/70 shadow-xs'
               }`}
             >
-              <LayoutGrid size={18} strokeWidth={2.2} />
+              <img
+                src="/assets/aistudio/Logo-Png_ee24b0b5.png"
+                alt="Church Control"
+                className="w-full h-full object-contain"
+              />
             </div>
 
             {isSidebarOpen && (

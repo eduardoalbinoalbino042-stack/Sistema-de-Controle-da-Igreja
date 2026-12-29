@@ -123,9 +123,13 @@ export default function App() {
         <div className="flex flex-col items-center max-w-md w-full bg-white dark:bg-[#111827] shadow-xl rounded-3xl border border-slate-100 dark:border-slate-800 p-8 text-center animate-in fade-in duration-500">
           
           <div className="relative mb-6">
-            <div className="w-16 h-16 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin"></div>
-            <div className="absolute inset-0 flex items-center justify-center">
-              <span className="text-xs font-black text-emerald-500 uppercase tracking-widest animate-pulse">CCS</span>
+            <div className="w-18 h-18 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin"></div>
+            <div className="absolute inset-0 flex items-center justify-center p-3">
+              <img
+                src="/assets/aistudio/Logo-Png_ee24b0b5.png"
+                alt="Church Control"
+                className="w-full h-full object-contain animate-pulse"
+              />
             </div>
           </div>
 

@@ -29,6 +29,11 @@ class ErrorBoundary extends React.Component<
       return (
         <div className="h-screen w-full flex items-center justify-center bg-slate-50 dark:bg-slate-950 p-6">
           <div className="max-w-md w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 text-center space-y-4 shadow-xl">
+            <img
+              src="/assets/aistudio/Logo-Png_ee24b0b5.png"
+              alt="Church Control"
+              className="w-12 h-12 mx-auto object-contain"
+            />
             <h2 className="text-base font-bold text-slate-900 dark:text-white">
               Ocorreu um erro ao carregar a tela
             </h2>
