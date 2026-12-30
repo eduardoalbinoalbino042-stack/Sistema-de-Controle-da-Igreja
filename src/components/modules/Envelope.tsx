@@ -83,13 +83,13 @@ const DEFAULT_LAYERS: LayerVisibility = {
   texts: true,
   logo: true,
   cutLines: true,
-  foldLines: true,
-  dimensions: true,
-  flapLabels: true,
-  printerMargin: true,
+  foldLines: false,
+  dimensions: false,
+  flapLabels: false,
+  printerMargin: false,
   gridCm: false,
-  rulers: true,
-  calibrationBar: true,
+  rulers: false,
+  calibrationBar: false,
 };
 
 const DEFAULT_BASE_METRICS: BaseMetrics = {
