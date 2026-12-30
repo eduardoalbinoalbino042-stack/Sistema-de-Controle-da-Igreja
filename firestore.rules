@@ -120,6 +120,12 @@ service cloud.firestore {
         && data.relationship is string && data.relationship.size() > 0 && data.relationship.size() <= 64
         && (!data.keys().hasAny(['birthDate']) || (data.birthDate is string && data.birthDate.size() <= 32))
         && (!data.keys().hasAny(['bloodType']) || (data.bloodType is string && data.bloodType.size() <= 12))
+        && (!data.keys().hasAny(['cpf']) || (data.cpf is string && data.cpf.size() <= 24))
+        && (!data.keys().hasAny(['susCard']) || (data.susCard is string && data.susCard.size() <= 32))
+        && (!data.keys().hasAny(['phone']) || (data.phone is string && data.phone.size() <= 40))
+        && (!data.keys().hasAny(['allergies']) || (data.allergies is string && data.allergies.size() <= 1000))
+        && (!data.keys().hasAny(['medications']) || (data.medications is string && data.medications.size() <= 2000))
+        && (!data.keys().hasAny(['conditions']) || (data.conditions is string && data.conditions.size() <= 1000))
         && (!data.keys().hasAny(['notes']) || (data.notes is string && data.notes.size() <= 2000))
         && (!data.keys().hasAny(['createdAt']) || (data.createdAt is string && data.createdAt.size() <= 64))
         && (!data.keys().hasAny(['updatedAt']) || (data.updatedAt is string && data.updatedAt.size() <= 64));
@@ -142,6 +148,23 @@ service cloud.firestore {
         && (!data.keys().hasAny(['ratingLabel']) || (data.ratingLabel is string && data.ratingLabel.size() <= 64))
         && (!data.keys().hasAny(['customMin']) || data.customMin is number || data.customMin == null)
         && (!data.keys().hasAny(['customMax']) || data.customMax is number || data.customMax == null)
+        && (!data.keys().hasAny(['createdAt']) || (data.createdAt is string && data.createdAt.size() <= 64))
+        && (!data.keys().hasAny(['updatedAt']) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+    }
+
+    function isValidHealthVisit(data) {
+      return data.keys().hasAll(['userId', 'profileId', 'visitDate', 'doctor', 'status'])
+        && data.userId == request.auth.uid
+        && data.profileId is string && data.profileId.size() > 0 && data.profileId.size() <= 128
+        && data.visitDate is string && data.visitDate.size() > 0 && data.visitDate.size() <= 32
+        && data.doctor is string && data.doctor.size() > 0 && data.doctor.size() <= 200
+        && data.status in ['Agendada', 'Realizada', 'Cancelada']
+        && (!data.keys().hasAny(['nextReturnDate']) || (data.nextReturnDate is string && data.nextReturnDate.size() <= 32))
+        && (!data.keys().hasAny(['specialty']) || (data.specialty is string && data.specialty.size() <= 120))
+        && (!data.keys().hasAny(['clinic']) || (data.clinic is string && data.clinic.size() <= 200))
+        && (!data.keys().hasAny(['reason']) || (data.reason is string && data.reason.size() <= 500))
+        && (!data.keys().hasAny(['notes']) || (data.notes is string && data.notes.size() <= 3000))
+        && (!data.keys().hasAny(['prescription']) || (data.prescription is string && data.prescription.size() <= 2000))
         && (!data.keys().hasAny(['createdAt']) || (data.createdAt is string && data.createdAt.size() <= 64))
         && (!data.keys().hasAny(['updatedAt']) || (data.updatedAt is string && data.updatedAt.size() <= 64));
     }
@@ -295,6 +318,16 @@ service cloud.firestore {
       allow list: if isOwner(resource.data.userId);
       allow update: if isOwner(existing().userId)
         && isValidHealthExam(incoming())
+        && incoming().userId == existing().userId;
+      allow delete: if isOwner(existing().userId);
+    }
+
+    match /health_visits/{visitId} {
+      allow create: if isSignedIn() && isValidId(visitId) && isValidHealthVisit(incoming());
+      allow get: if isOwner(existing().userId);
+      allow list: if isOwner(resource.data.userId);
+      allow update: if isOwner(existing().userId)
+        && isValidHealthVisit(incoming())
         && incoming().userId == existing().userId;
       allow delete: if isOwner(existing().userId);
     }

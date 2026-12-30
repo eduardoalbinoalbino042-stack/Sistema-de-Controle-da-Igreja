@@ -208,6 +208,12 @@
         "relationship": { "type": "string", "maxLength": 64 },
         "birthDate": { "type": "string", "maxLength": 32 },
         "bloodType": { "type": "string", "maxLength": 12 },
+        "cpf": { "type": "string", "maxLength": 24 },
+        "susCard": { "type": "string", "maxLength": 32 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "allergies": { "type": "string", "maxLength": 1000 },
+        "medications": { "type": "string", "maxLength": 2000 },
+        "conditions": { "type": "string", "maxLength": 1000 },
         "notes": { "type": "string", "maxLength": 2000 },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
@@ -238,6 +244,27 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["userId", "profileId", "examKey", "examName", "value", "unit", "examDate", "rating"]
+    },
+    "HealthVisit": {
+      "title": "Health Consultation Visit",
+      "description": "Medical consultation, diagnosis notes, prescription, and next return date",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "profileId": { "type": "string", "maxLength": 128 },
+        "visitDate": { "type": "string", "maxLength": 32 },
+        "nextReturnDate": { "type": "string", "maxLength": 32 },
+        "doctor": { "type": "string", "maxLength": 200 },
+        "specialty": { "type": "string", "maxLength": 120 },
+        "clinic": { "type": "string", "maxLength": 200 },
+        "reason": { "type": "string", "maxLength": 500 },
+        "notes": { "type": "string", "maxLength": 3000 },
+        "prescription": { "type": "string", "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["Agendada", "Realizada", "Cancelada"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "profileId", "visitDate", "doctor", "status"]
     }
   },
   "firestore": {
@@ -308,6 +335,10 @@
     "health_exams": {
       "schema": "HealthExam",
       "description": "Exam history and comparisons per person"
+    },
+    "health_visits": {
+      "schema": "HealthVisit",
+      "description": "Medical consultations, prescriptions, and return dates per person"
     }
   }
 }

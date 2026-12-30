@@ -16,7 +16,10 @@ import {
   Sun,
   CloudRain,
   Thermometer,
-  Clock
+  Clock,
+  HeartPulse,
+  Briefcase,
+  Stethoscope,
 } from 'lucide-react';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { useAuth } from '../../context/AuthContext';
@@ -41,6 +44,10 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
   const [eventsList, setEventsList] = useState<any[]>([]);
   const [members, setMembers] = useState<any[]>([]);
   const [invoices, setInvoices] = useState<any[]>([]);
+  const [healthExams, setHealthExams] = useState<any[]>([]);
+  const [healthVisits, setHealthVisits] = useState<any[]>([]);
+  const [visitors, setVisitors] = useState<any[]>([]);
+  const [secDocs, setSecDocs] = useState<any[]>([]);
   const [weather, setWeather] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
@@ -91,6 +98,30 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
       handleFirestoreError(error, OperationType.LIST, 'events');
     });
 
+    // Saúde alerts
+    const unsubHealthExams = onSnapshot(
+      query(collection(db, 'health_exams'), where('userId', '==', user.uid)),
+      (snapshot) => setHealthExams(snapshot.docs.map((d) => ({ id: d.id, ...d.data() }))),
+      () => {}
+    );
+    const unsubHealthVisits = onSnapshot(
+      query(collection(db, 'health_visits'), where('userId', '==', user.uid)),
+      (snapshot) => setHealthVisits(snapshot.docs.map((d) => ({ id: d.id, ...d.data() }))),
+      () => {}
+    );
+
+    // Secretaria alerts
+    const unsubVisitors = onSnapshot(
+      query(collection(db, 'visitors'), where('userId', '==', user.uid)),
+      (snapshot) => setVisitors(snapshot.docs.map((d) => ({ id: d.id, ...d.data() }))),
+      () => {}
+    );
+    const unsubSecDocs = onSnapshot(
+      query(collection(db, 'secretary_documents'), where('userId', '==', user.uid)),
+      (snapshot) => setSecDocs(snapshot.docs.map((d) => ({ id: d.id, ...d.data() }))),
+      () => {}
+    );
+
     // Weather Fetch (One time)
     const fetchWeather = async () => {
       try {
@@ -116,6 +147,10 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
       unsubMembers();
       unsubInvoices();
       unsubEvents();
+      unsubHealthExams();
+      unsubHealthVisits();
+      unsubVisitors();
+      unsubSecDocs();
     };
   }, [user]);
 
@@ -137,13 +172,41 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
     const overdueInvoices = invoices.filter(i => i.status !== 'Paga' && i.dueDate && i.dueDate < todayStr);
     const todayInvoices = invoices.filter(i => i.status !== 'Paga' && i.dueDate && i.dueDate === todayStr);
 
+    // Health: count latest exam per (profileId, examKey/examName) with attention rating
+    const latestExamMap = new Map<string, any>();
+    healthExams.forEach((e) => {
+      const k = `${e.profileId}:${e.examKey === 'custom' ? e.examName : e.examKey}`;
+      const existing = latestExamMap.get(k);
+      if (!existing || (e.examDate || '').localeCompare(existing.examDate || '') > 0) {
+        latestExamMap.set(k, e);
+      }
+    });
+    let attentionExamsCount = 0;
+    latestExamMap.forEach((e) => {
+      if (e.rating !== 'otimo' && e.rating !== 'bom') attentionExamsCount++;
+    });
+
+    const in30Days = new Date(now.getTime() + 30 * 86400000).toISOString().split('T')[0];
+    const upcomingReturns = healthVisits.filter(
+      (v) => v.status !== 'Cancelada' && v.nextReturnDate && v.nextReturnDate >= todayStr && v.nextReturnDate <= in30Days
+    );
+
+    const pendingVisitors = visitors.filter((v) => v.status === 'Primeira Visita' || v.status === 'Em Contato');
+    const expiringDocs = secDocs.filter(
+      (d) => d.status !== 'Arquivado' && d.expirationDate && d.expirationDate <= in30Days
+    );
+
     return {
       events: todayEvents,
       birthdays: todayBirthdays,
       overdue: overdueInvoices,
-      todayBills: todayInvoices
+      todayBills: todayInvoices,
+      attentionExamsCount,
+      upcomingReturnsCount: upcomingReturns.length,
+      pendingVisitorsCount: pendingVisitors.length,
+      expiringDocsCount: expiringDocs.length,
     };
-  }, [eventsList, members, invoices]);
+  }, [eventsList, members, invoices, healthExams, healthVisits, visitors, secDocs]);
 
   const years = [new Date().getFullYear() - 1, new Date().getFullYear(), new Date().getFullYear() + 1];
   const monthsFull = ['JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'];
@@ -222,8 +285,8 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
   }, [transactions, selectedYear, selectedMonth]);
 
   return (
-    <div className="h-full overflow-y-auto scrollbar-hide px-[15px] pb-[15px] pt-0 bg-slate-50 dark:bg-[#0b1120]">
-      <div className="bg-white dark:bg-[#0f172a] rounded-2xl border border-slate-200/60 dark:border-slate-800/60 shadow-[0_4px_24px_-8px_rgba(0,0,0,0.04)] p-6 lg:p-8 space-y-8 min-h-full">
+    <div className="h-full overflow-y-auto scrollbar-hide px-3 sm:px-[15px] pb-[15px] pt-0 bg-slate-50 dark:bg-[#0b1120]">
+      <div className="bg-white dark:bg-[#0f172a] rounded-2xl border border-slate-200/60 dark:border-slate-800/60 shadow-[0_4px_24px_-8px_rgba(0,0,0,0.04)] p-4 sm:p-6 lg:p-8 space-y-6 sm:space-y-8 min-h-full">
         {/* Date Filters */}
       <div className="flex flex-col lg:flex-row items-start lg:items-center gap-4 bg-white dark:bg-slate-900/40 p-2.5 rounded-2xl border border-slate-200/60 dark:border-slate-800/50 shadow-sm w-full transition-all">
         {/* Year Selector */}
@@ -250,9 +313,9 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
         <div className="flex-1 flex items-center justify-between gap-1 overflow-x-auto lg:overflow-hidden scrollbar-hide px-2 w-full">
           <button
             onClick={() => setSelectedMonth('ALL')}
-            className={`px-4 py-1.5 rounded-xl text-[10px] font-black tracking-wider transition-all whitespace-nowrap shrink-0 ${
+            className={`px-4 py-1.5 rounded-xl text-[10px] font-black tracking-wider transition-all whitespace-nowrap shrink-0 cursor-pointer ${
               selectedMonth === 'ALL'
-                ? 'bg-fuchsia-500 text-white shadow-lg shadow-fuchsia-500/20'
+                ? 'bg-blue-600 text-white shadow-sm'
                 : 'text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300'
             }`}
           >
@@ -263,9 +326,9 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
             <button
               key={month}
               onClick={() => setSelectedMonth(index)}
-              className={`px-2 py-1.5 rounded-xl text-[10px] font-bold tracking-widest transition-all whitespace-nowrap flex-1 text-center min-w-fit ${
+              className={`px-2 py-1.5 rounded-xl text-[10px] font-bold tracking-widest transition-all whitespace-nowrap flex-1 text-center min-w-fit cursor-pointer ${
                 selectedMonth === index
-                  ? 'bg-fuchsia-500 text-white shadow-lg shadow-fuchsia-500/20'
+                  ? 'bg-blue-600 text-white shadow-sm'
                   : 'text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300'
               }`}
             >
@@ -539,6 +602,59 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
               <Loader2 className="w-3 h-3 text-indigo-500 animate-spin" />
             </div>
           )}
+        </div>
+      </div>
+
+      {/* Saúde & Secretaria Integrated Summary Row */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pb-2">
+        <div
+          onClick={() => onNavigate && onNavigate('saude')}
+          className="bg-white dark:bg-slate-900/40 border border-slate-200/60 dark:border-slate-800/60 rounded-xl p-4 shadow-sm cursor-pointer hover:border-blue-500/50 transition-all hover:shadow-md flex items-center justify-between gap-4"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+              <HeartPulse className="w-5 h-5" />
+            </span>
+            <div className="min-w-0">
+              <h3 className="text-xs font-black text-slate-800 dark:text-slate-100 leading-tight">
+                Saúde e Retornos
+              </h3>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                {todayData.attentionExamsCount} indicador(es) com atenção · {todayData.upcomingReturnsCount} retorno(s) em 30 dias
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <span className={`text-[10.5px] font-bold px-2 py-0.5 rounded-md ${todayData.attentionExamsCount > 0 ? 'bg-amber-500/12 text-amber-600 dark:text-amber-400' : 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400'}`}>
+              {todayData.attentionExamsCount > 0 ? `${todayData.attentionExamsCount} atenção` : 'Em dia'}
+            </span>
+            <ChevronRight className="w-4 h-4 text-slate-400" />
+          </div>
+        </div>
+
+        <div
+          onClick={() => onNavigate && onNavigate('secretaria')}
+          className="bg-white dark:bg-slate-900/40 border border-slate-200/60 dark:border-slate-800/60 rounded-xl p-4 shadow-sm cursor-pointer hover:border-indigo-500/50 transition-all hover:shadow-md flex items-center justify-between gap-4"
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+              <Briefcase className="w-5 h-5" />
+            </span>
+            <div className="min-w-0">
+              <h3 className="text-xs font-black text-slate-800 dark:text-slate-100 leading-tight">
+                Secretaria e Visitantes
+              </h3>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
+                {todayData.pendingVisitorsCount} visitante(s) aguardando retorno · {todayData.expiringDocsCount} doc(s) vencendo em 30 dias
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <span className={`text-[10.5px] font-bold px-2 py-0.5 rounded-md ${(todayData.pendingVisitorsCount + todayData.expiringDocsCount) > 0 ? 'bg-amber-500/12 text-amber-600 dark:text-amber-400' : 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400'}`}>
+              {(todayData.pendingVisitorsCount + todayData.expiringDocsCount) > 0 ? `${todayData.pendingVisitorsCount + todayData.expiringDocsCount} pend.` : 'Tudo OK'}
+            </span>
+            <ChevronRight className="w-4 h-4 text-slate-400" />
+          </div>
         </div>
       </div>
       </div>

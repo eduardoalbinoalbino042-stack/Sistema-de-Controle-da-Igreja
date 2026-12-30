@@ -23,6 +23,7 @@ import Secretaria from './components/modules/Secretaria';
 import Placeholder from './components/modules/Placeholder';
 import BuscaCep from './components/modules/BuscaCep';
 import Saude from './components/modules/Saude';
+import Envelope from './components/modules/Envelope';
 
 import { sidebarItems } from './constants';
 import { useTheme } from './context/ThemeContext';
@@ -114,6 +115,8 @@ export default function App() {
         return <BuscaCep />;
       case 'saude':
         return <Saude />;
+      case 'envelope':
+        return <Envelope />;
       default:
         const item = sidebarItems.find(i => i.id === activeItem);
         return <Placeholder title={item?.label || activeItem} />;

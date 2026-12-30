@@ -25,6 +25,10 @@ import {
   ChevronRight,
   ArrowLeft,
   SlidersHorizontal,
+  Stethoscope,
+  Pill,
+  ShieldAlert,
+  FileText,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -61,8 +65,10 @@ import {
 import {
   ProfileModal,
   ExamModal,
+  VisitModal,
   type HealthProfile,
   type HealthExam,
+  type HealthVisit,
 } from './saude/HealthModals';
 
 const formatDateBR = (iso?: string) => {
@@ -120,10 +126,11 @@ export default function Saude() {
   const { user } = useAuth();
   const [profiles, setProfiles] = useState<HealthProfile[]>([]);
   const [exams, setExams] = useState<HealthExam[]>([]);
+  const [visits, setVisits] = useState<HealthVisit[]>([]);
   const [loading, setLoading] = useState(true);
 
   const [selectedProfileId, setSelectedProfileId] = useState<string>('');
-  const [activeTab, setActiveTab] = useState<'overview' | 'compare' | 'history'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'compare' | 'history' | 'visits'>('overview');
   const [selectedChartKey, setSelectedChartKey] = useState<string>('');
 
   const [search, setSearch] = useState('');
@@ -145,6 +152,10 @@ export default function Saude() {
   const [initialExamKey, setInitialExamKey] = useState<string | undefined>(undefined);
   const [isSavingExam, setIsSavingExam] = useState(false);
 
+  const [isVisitModalOpen, setIsVisitModalOpen] = useState(false);
+  const [editingVisit, setEditingVisit] = useState<HealthVisit | null>(null);
+  const [isSavingVisit, setIsSavingVisit] = useState(false);
+
   useEffect(() => {
     if (!user?.uid) {
       setLoading(false);
@@ -160,6 +171,11 @@ export default function Saude() {
       collection(db, 'health_exams'),
       where('userId', '==', user.uid),
       limit(2000)
+    );
+    const visitsQ = query(
+      collection(db, 'health_visits'),
+      where('userId', '==', user.uid),
+      limit(1000)
     );
 
     const unsubProfiles = onSnapshot(
@@ -194,9 +210,21 @@ export default function Saude() {
       }
     );
 
+    const unsubVisits = onSnapshot(
+      visitsQ,
+      (snap) => {
+        const items = snap.docs.map((d) => ({ id: d.id, ...d.data() })) as HealthVisit[];
+        setVisits(items);
+      },
+      (err) => {
+        handleFirestoreError(err, OperationType.LIST, 'health_visits');
+      }
+    );
+
     return () => {
       unsubProfiles();
       unsubExams();
+      unsubVisits();
     };
   }, [user?.uid]);
 
@@ -299,6 +327,26 @@ export default function Saude() {
         return (b.createdAt || '').localeCompare(a.createdAt || '');
       });
   }, [exams, activeProfile]);
+
+  const profileVisits = useMemo(() => {
+    if (!activeProfile) return [];
+    return visits
+      .filter((v) => v.profileId === activeProfile.id)
+      .sort((a, b) => {
+        const cmp = (b.visitDate || '').localeCompare(a.visitDate || '');
+        if (cmp !== 0) return cmp;
+        return (b.createdAt || '').localeCompare(a.createdAt || '');
+      });
+  }, [visits, activeProfile]);
+
+  const nextUpcomingReturn = useMemo(() => {
+    const today = new Date().toISOString().slice(0, 10);
+    const dates = profileVisits
+      .filter((v) => v.status !== 'Cancelada' && v.nextReturnDate && v.nextReturnDate >= today)
+      .map((v) => ({ date: v.nextReturnDate!, doctor: v.doctor, specialty: v.specialty }))
+      .sort((a, b) => a.date.localeCompare(b.date));
+    return dates[0] || null;
+  }, [profileVisits]);
 
   const examSeriesList = useMemo<ExamSeries[]>(() => {
     const grouped = new Map<string, HealthExam[]>();
@@ -454,6 +502,12 @@ export default function Saude() {
     relationship: string;
     birthDate: string;
     bloodType: string;
+    cpf: string;
+    susCard: string;
+    phone: string;
+    allergies: string;
+    medications: string;
+    conditions: string;
     notes: string;
   }) => {
     if (!user?.uid) return;
@@ -467,6 +521,12 @@ export default function Saude() {
         relationship: data.relationship.slice(0, 64),
         birthDate: data.birthDate.slice(0, 32),
         bloodType: data.bloodType.slice(0, 12),
+        cpf: data.cpf.slice(0, 24),
+        susCard: data.susCard.slice(0, 32),
+        phone: data.phone.slice(0, 40),
+        allergies: data.allergies.slice(0, 1000),
+        medications: data.medications.slice(0, 2000),
+        conditions: data.conditions.slice(0, 1000),
         notes: data.notes.slice(0, 2000),
         createdAt: editingProfile?.createdAt || nowIso,
         updatedAt: nowIso,
@@ -483,6 +543,147 @@ export default function Saude() {
     }
   };
 
+  const handleSaveVisit = async (data: {
+    visitDate: string;
+    nextReturnDate: string;
+    doctor: string;
+    specialty: string;
+    clinic: string;
+    reason: string;
+    notes: string;
+    prescription: string;
+    status: 'Agendada' | 'Realizada' | 'Cancelada';
+  }) => {
+    if (!user?.uid || !activeProfile) return;
+    setIsSavingVisit(true);
+    try {
+      const nowIso = new Date().toISOString();
+      const id = editingVisit?.id || `hv_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+      await setDoc(doc(db, 'health_visits', id), {
+        userId: user.uid,
+        profileId: activeProfile.id,
+        visitDate: data.visitDate.slice(0, 32),
+        nextReturnDate: data.nextReturnDate.slice(0, 32),
+        doctor: data.doctor.slice(0, 200),
+        specialty: data.specialty.slice(0, 120),
+        clinic: data.clinic.slice(0, 200),
+        reason: data.reason.slice(0, 500),
+        notes: data.notes.slice(0, 3000),
+        prescription: data.prescription.slice(0, 2000),
+        status: data.status,
+        createdAt: editingVisit?.createdAt || nowIso,
+        updatedAt: nowIso,
+      });
+      setIsVisitModalOpen(false);
+      setEditingVisit(null);
+      showSuccess(editingVisit ? 'Consulta atualizada!' : 'Consulta registrada!', data.doctor);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.WRITE, 'health_visits');
+      showError('Erro ao salvar', 'Não foi possível salvar a consulta.');
+    } finally {
+      setIsSavingVisit(false);
+    }
+  };
+
+  const handleDeleteVisit = async (visit: HealthVisit) => {
+    const confirmed = await confirmDeleteAction();
+    if (!confirmed) return;
+    try {
+      await deleteDoc(doc(db, 'health_visits', visit.id));
+      showSuccess('Consulta excluída', 'Registro removido do prontuário.');
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, `health_visits/${visit.id}`);
+      showError('Erro ao excluir', 'Não foi possível excluir a consulta.');
+    }
+  };
+
+  const handlePrintClinicalChart = () => {
+    if (!activeProfile) return;
+    const examRows = examSeriesList
+      .map((s) => {
+        const prev = s.previous ? `${formatNumber(s.previous.value)} ${s.unit} (${formatDateBR(s.previous.examDate)})` : '—';
+        const cur = `${formatNumber(s.latest.value)} ${s.unit} (${formatDateBR(s.latest.examDate)})`;
+        return `<tr>
+          <td><strong>${escapeHtml(s.examName)}</strong></td>
+          <td>${escapeHtml(prev)}</td>
+          <td><strong>${escapeHtml(cur)}</strong></td>
+          <td>${escapeHtml(s.latest.ratingLabel)}</td>
+        </tr>`;
+      })
+      .join('');
+    const visitRows = profileVisits
+      .map(
+        (v) => `<tr>
+          <td>${escapeHtml(formatDateBR(v.visitDate))}</td>
+          <td><strong>${escapeHtml(v.doctor)}</strong>${v.specialty ? ` · ${escapeHtml(v.specialty)}` : ''}</td>
+          <td>${escapeHtml(v.reason || v.notes || '—')}</td>
+          <td>${escapeHtml(v.nextReturnDate ? formatDateBR(v.nextReturnDate) : '—')}</td>
+        </tr>`
+      )
+      .join('');
+
+    const html = `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <title>Prontuário Clínico - ${escapeHtml(activeProfile.name)}</title>
+  <style>
+    @page { size: A4; margin: 14mm; }
+    body { font-family: "Segoe UI", Arial, sans-serif; color: #0f172a; margin: 0; padding: 6px; font-size: 11px; }
+    h1 { font-size: 20px; margin: 0 0 2px; color: #1e3a8a; }
+    h2 { font-size: 13px; margin: 18px 0 6px; color: #1e40af; border-bottom: 1px solid #cbd5e1; padding-bottom: 3px; }
+    .meta { font-size: 11px; color: #475569; margin-bottom: 10px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .box { border: 1px solid #e2e8f0; background: #f8fafc; border-radius: 6px; padding: 7px 10px; }
+    .box-warn { border-color: #fecaca; background: #fef2f2; color: #991b1b; }
+    .lbl { font-size: 9.5px; text-transform: uppercase; font-weight: 700; color: #64748b; }
+    table { width: 100%; border-collapse: collapse; border: 1px solid #cbd5e1; margin-top: 4px; }
+    th { background: #1e40af; color: #fff; padding: 6px 8px; text-align: left; font-size: 10px; }
+    td { padding: 6px 8px; border-top: 1px solid #e2e8f0; vertical-align: top; }
+    tr:nth-child(even) td { background: #f8fafc; }
+    .foot { margin-top: 16px; font-size: 9.5px; color: #64748b; }
+  </style>
+</head>
+<body>
+  <h1>Prontuário Clínico — ${escapeHtml(activeProfile.name)}</h1>
+  <div class="meta">
+    Vínculo: ${escapeHtml(activeProfile.relationship)}
+    ${activeAge !== null ? ` · ${activeAge} anos` : ''}
+    ${activeProfile.bloodType ? ` · Sangue: ${escapeHtml(activeProfile.bloodType)}` : ''}
+    ${activeProfile.cpf ? ` · CPF: ${escapeHtml(activeProfile.cpf)}` : ''}
+    ${activeProfile.susCard ? ` · SUS: ${escapeHtml(activeProfile.susCard)}` : ''}
+    ${activeProfile.phone ? ` · Tel: ${escapeHtml(activeProfile.phone)}` : ''}
+  </div>
+  <div class="grid">
+    <div class="box ${activeProfile.allergies ? 'box-warn' : ''}">
+      <div class="lbl">Alergias</div>
+      <div>${escapeHtml(activeProfile.allergies || 'Nenhuma informada')}</div>
+    </div>
+    <div class="box">
+      <div class="lbl">Condições Crônicas</div>
+      <div>${escapeHtml(activeProfile.conditions || 'Nenhuma informada')}</div>
+    </div>
+  </div>
+  <div class="box" style="margin-bottom:8px;">
+    <div class="lbl">Medicamentos em Uso Contínuo</div>
+    <div>${escapeHtml(activeProfile.medications || 'Nenhum informado')}</div>
+  </div>
+  <h2>Últimos Exames e Comparação</h2>
+  ${examRows ? `<table><thead><tr><th>Exame</th><th>Anterior</th><th>Atual</th><th>Parâmetro</th></tr></thead><tbody>${examRows}</tbody></table>` : '<p>Nenhum exame registrado.</p>'}
+  <h2>Consultas e Retornos</h2>
+  ${visitRows ? `<table><thead><tr><th>Data</th><th>Médico / Especialidade</th><th>Motivo / Notas</th><th>Retorno</th></tr></thead><tbody>${visitRows}</tbody></table>` : '<p>Nenhuma consulta registrada.</p>'}
+  <div class="foot">Emitido em ${formatDateBR(new Date().toISOString().slice(0, 10))} · Documento informativo de acompanhamento pessoal.</div>
+</body>
+</html>`;
+
+    openPrintPreview({
+      title: `Prontuário Clínico — ${activeProfile.name}`,
+      subtitle: 'Resumo completo A4 · Clique em Imprimir para gerar PDF ou imprimir',
+      html,
+      orientation: 'portrait',
+    });
+  };
+
   const handleDeleteProfile = async (profile: HealthProfile) => {
     const confirmed = await confirmDeleteAction();
     if (!confirmed) return;
@@ -493,8 +694,11 @@ export default function Saude() {
       exams
         .filter((e) => e.profileId === profile.id)
         .forEach((e) => batch.delete(doc(db, 'health_exams', e.id)));
+      visits
+        .filter((v) => v.profileId === profile.id)
+        .forEach((v) => batch.delete(doc(db, 'health_visits', v.id)));
       await batch.commit();
-      showSuccess('Perfil removido', `${profile.name} e seus exames foram excluídos.`);
+      showSuccess('Perfil removido', `${profile.name} e seus registros foram excluídos.`);
     } catch (err) {
       handleFirestoreError(err, OperationType.DELETE, `health_profiles/${profile.id}`);
       showError('Erro ao excluir', 'Não foi possível excluir o perfil.');
@@ -1034,18 +1238,56 @@ export default function Saude() {
                           {activeAge !== null ? `${activeAge} anos` : ''}
                           {activeAge !== null && activeProfile.birthDate ? ` (${formatDateBR(activeProfile.birthDate)})` : ''}
                           {activeAge !== null ? ' · ' : ''}
-                          {stats.totalExams} {stats.totalExams === 1 ? 'exame registrado' : 'exames registrados'}
-                          {stats.lastDate ? ` · Último em ${formatDateBR(stats.lastDate)}` : ''}
+                          {stats.totalExams} {stats.totalExams === 1 ? 'exame' : 'exames'}
+                          {profileVisits.length > 0 ? ` · ${profileVisits.length} ${profileVisits.length === 1 ? 'consulta' : 'consultas'}` : ''}
+                          {activeProfile.cpf ? ` · CPF: ${activeProfile.cpf}` : ''}
+                          {activeProfile.susCard ? ` · SUS: ${activeProfile.susCard}` : ''}
                         </p>
-                        {activeProfile.notes && (
-                          <p className="text-[11px] text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-200/70 dark:border-amber-500/25 rounded-lg px-2.5 py-1 mt-2 inline-block max-w-full">
-                            {activeProfile.notes}
-                          </p>
+                        {(activeProfile.allergies || activeProfile.conditions || activeProfile.medications || nextUpcomingReturn || activeProfile.notes) && (
+                          <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                            {activeProfile.allergies && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-rose-500/12 border border-rose-200/80 dark:border-rose-500/30 text-rose-700 dark:text-rose-300 text-[10.5px] font-bold">
+                                <ShieldAlert className="w-3 h-3" />
+                                Alergia: {activeProfile.allergies}
+                              </span>
+                            )}
+                            {activeProfile.conditions && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/12 border border-amber-200/80 dark:border-amber-500/30 text-amber-700 dark:text-amber-300 text-[10.5px] font-bold">
+                                {activeProfile.conditions}
+                              </span>
+                            )}
+                            {activeProfile.medications && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-cyan-500/12 border border-cyan-200/80 dark:border-cyan-500/30 text-cyan-700 dark:text-cyan-300 text-[10.5px] font-semibold">
+                                <Pill className="w-3 h-3" />
+                                {activeProfile.medications}
+                              </span>
+                            )}
+                            {nextUpcomingReturn && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-blue-500/12 border border-blue-200/80 dark:border-blue-500/30 text-blue-700 dark:text-blue-300 text-[10.5px] font-bold">
+                                <CalendarIcon className="w-3 h-3" />
+                                Retorno: {formatDateBR(nextUpcomingReturn.date)}
+                              </span>
+                            )}
+                            {activeProfile.notes && (
+                              <span className="text-[10.5px] text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 rounded-md px-2 py-0.5">
+                                {activeProfile.notes}
+                              </span>
+                            )}
+                          </div>
                         )}
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-1 shrink-0">
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={handlePrintClinicalChart}
+                        className="h-8 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                        title="Imprimir prontuário completo"
+                      >
+                        <FileText className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">Prontuário</span>
+                      </button>
                       <button
                         type="button"
                         onClick={() => {
@@ -1077,6 +1319,7 @@ export default function Saude() {
                       { id: 'overview' as const, label: 'Resumo e Gráficos', icon: BarChart3 },
                       { id: 'compare' as const, label: 'Comparação de Exames', icon: GitCompare },
                       { id: 'history' as const, label: 'Histórico Completo', icon: History },
+                      { id: 'visits' as const, label: `Consultas (${profileVisits.length})`, icon: Stethoscope },
                     ].map((tab) => {
                       const isActive = activeTab === tab.id;
                       return (
@@ -1104,7 +1347,119 @@ export default function Saude() {
                   </div>
                 </div>
 
-            {profileExams.length === 0 ? (
+            {activeTab === 'visits' ? (
+              <div className="space-y-3">
+                <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2.5 shadow-xs">
+                  <div>
+                    <h3 className="text-xs font-bold text-slate-900 dark:text-white">
+                      Consultas Médicas e Retornos
+                    </h3>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      Registre atendimentos, receitas e acompanhe a data do próximo retorno.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingVisit(null);
+                      setIsVisitModalOpen(true);
+                    }}
+                    className="h-9 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-xs cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Nova Consulta</span>
+                  </button>
+                </div>
+
+                {profileVisits.length === 0 ? (
+                  <div className="bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 rounded-2xl py-12 px-6 text-center">
+                    <Stethoscope className="w-8 h-8 text-blue-500/70 mx-auto mb-2.5" />
+                    <p className="text-sm font-bold text-slate-800 dark:text-slate-100">
+                      Nenhuma consulta registrada
+                    </p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                      Adicione consultas passadas ou agendadas para manter o prontuário completo.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-2.5">
+                    {profileVisits.map((v) => {
+                      const statusStyle =
+                        v.status === 'Agendada'
+                          ? 'bg-blue-500/12 text-blue-700 dark:text-blue-300 border-blue-200/80 dark:border-blue-500/30'
+                          : v.status === 'Cancelada'
+                            ? 'bg-slate-500/10 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700'
+                            : 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-500/30';
+                      return (
+                        <div
+                          key={v.id}
+                          className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 shadow-xs space-y-2"
+                        >
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <div className="min-w-0">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="text-xs font-bold text-slate-900 dark:text-white">
+                                  {v.doctor}
+                                </span>
+                                {v.specialty && (
+                                  <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                                    · {v.specialty}
+                                  </span>
+                                )}
+                                <span className={`px-2 py-0.5 rounded-md border text-[10px] font-bold ${statusStyle}`}>
+                                  {v.status}
+                                </span>
+                              </div>
+                              <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                                {formatDateBR(v.visitDate)}
+                                {v.clinic ? ` · ${v.clinic}` : ''}
+                                {v.nextReturnDate ? ` · Retorno em ${formatDateBR(v.nextReturnDate)}` : ''}
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-1 shrink-0">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingVisit(v);
+                                  setIsVisitModalOpen(true);
+                                }}
+                                className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-500/10 transition-colors cursor-pointer"
+                                title="Editar consulta"
+                              >
+                                <Edit2 className="w-3.5 h-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteVisit(v)}
+                                className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition-colors cursor-pointer"
+                                title="Excluir consulta"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                          {v.reason && (
+                            <p className="text-xs text-slate-700 dark:text-slate-200">
+                              <strong>Motivo:</strong> {v.reason}
+                            </p>
+                          )}
+                          {v.prescription && (
+                            <p className="text-xs text-cyan-800 dark:text-cyan-200 bg-cyan-500/10 rounded-xl px-3 py-2">
+                              <strong>Receita / Conduta:</strong> {v.prescription}
+                            </p>
+                          )}
+                          {v.notes && (
+                            <p className="text-[11.5px] text-slate-600 dark:text-slate-300 leading-relaxed">
+                              {v.notes}
+                            </p>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            ) : profileExams.length === 0 ? (
               <div className="bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 rounded-2xl py-14 px-6 flex flex-col items-center justify-center text-center">
                 <span className="w-12 h-12 rounded-2xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center mb-3">
                   <Activity className="w-6 h-6" />
@@ -1646,6 +2001,18 @@ export default function Saude() {
         isSaving={isSavingExam}
         onClose={() => setIsExamModalOpen(false)}
         onSave={handleSaveExam}
+      />
+
+      <VisitModal
+        open={isVisitModalOpen}
+        editing={editingVisit}
+        profileName={activeProfile?.name || ''}
+        isSaving={isSavingVisit}
+        onClose={() => {
+          setIsVisitModalOpen(false);
+          setEditingVisit(null);
+        }}
+        onSave={handleSaveVisit}
       />
     </div>
   );

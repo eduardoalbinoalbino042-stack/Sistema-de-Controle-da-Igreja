@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
-import { X, User, Activity, Loader2, CheckCircle2, AlertTriangle, TrendingDown, TrendingUp, Info } from 'lucide-react';
+import { X, User, Activity, Stethoscope, Loader2, CheckCircle2, AlertTriangle, TrendingDown, TrendingUp, Info } from 'lucide-react';
 import ModernDatePicker from '../../ui/ModernDatePicker';
 import {
   EXAM_CATALOG,
@@ -20,7 +20,30 @@ export interface HealthProfile {
   relationship: string;
   birthDate?: string;
   bloodType?: string;
+  cpf?: string;
+  susCard?: string;
+  phone?: string;
+  allergies?: string;
+  medications?: string;
+  conditions?: string;
   notes?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface HealthVisit {
+  id: string;
+  userId: string;
+  profileId: string;
+  visitDate: string;
+  nextReturnDate?: string;
+  doctor: string;
+  specialty?: string;
+  clinic?: string;
+  reason?: string;
+  notes?: string;
+  prescription?: string;
+  status: 'Agendada' | 'Realizada' | 'Cancelada';
   createdAt?: string;
   updatedAt?: string;
 }
@@ -66,6 +89,12 @@ interface ProfileModalProps {
     relationship: string;
     birthDate: string;
     bloodType: string;
+    cpf: string;
+    susCard: string;
+    phone: string;
+    allergies: string;
+    medications: string;
+    conditions: string;
     notes: string;
   }) => Promise<void>;
 }
@@ -75,6 +104,12 @@ export function ProfileModal({ open, editing, isSaving, onClose, onSave }: Profi
   const [relationship, setRelationship] = useState('Eu');
   const [birthDate, setBirthDate] = useState('');
   const [bloodType, setBloodType] = useState('');
+  const [cpf, setCpf] = useState('');
+  const [susCard, setSusCard] = useState('');
+  const [phone, setPhone] = useState('');
+  const [allergies, setAllergies] = useState('');
+  const [medications, setMedications] = useState('');
+  const [conditions, setConditions] = useState('');
   const [notes, setNotes] = useState('');
 
   useEffect(() => {
@@ -83,6 +118,12 @@ export function ProfileModal({ open, editing, isSaving, onClose, onSave }: Profi
       setRelationship(editing?.relationship || 'Eu');
       setBirthDate(editing?.birthDate || '');
       setBloodType(editing?.bloodType || '');
+      setCpf(editing?.cpf || '');
+      setSusCard(editing?.susCard || '');
+      setPhone(editing?.phone || '');
+      setAllergies(editing?.allergies || '');
+      setMedications(editing?.medications || '');
+      setConditions(editing?.conditions || '');
       setNotes(editing?.notes || '');
     }
   }, [open, editing]);
@@ -90,7 +131,19 @@ export function ProfileModal({ open, editing, isSaving, onClose, onSave }: Profi
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
-    await onSave({ name: name.trim(), relationship, birthDate, bloodType, notes: notes.trim() });
+    await onSave({
+      name: name.trim(),
+      relationship,
+      birthDate,
+      bloodType,
+      cpf: cpf.trim(),
+      susCard: susCard.trim(),
+      phone: phone.trim(),
+      allergies: allergies.trim(),
+      medications: medications.trim(),
+      conditions: conditions.trim(),
+      notes: notes.trim(),
+    });
   };
 
   if (typeof document === 'undefined') return null;
@@ -104,7 +157,7 @@ export function ProfileModal({ open, editing, isSaving, onClose, onSave }: Profi
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 10 }}
             transition={{ duration: 0.16 }}
-            className="w-full max-w-[440px] max-h-[90vh] flex flex-col bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden"
+            className="w-full max-w-[500px] max-h-[92vh] flex flex-col bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden"
           >
             <div className="relative h-22 bg-gradient-to-br from-blue-600 via-cyan-600 to-teal-600 px-5 py-4 flex items-end justify-between overflow-hidden shrink-0">
               <User className="absolute -right-3 -top-3 w-24 h-24 text-white/15 rotate-12 pointer-events-none" />
@@ -168,25 +221,99 @@ export function ProfileModal({ open, editing, isSaving, onClose, onSave }: Profi
                 </div>
               </div>
 
+              <div className="grid grid-cols-12 gap-2.5">
+                <div className="col-span-6">
+                  <label className={labelCls}>Data de Nascimento</label>
+                  <ModernDatePicker
+                    value={birthDate}
+                    onChange={setBirthDate}
+                    placeholder="DD/MM/AAAA"
+                    accent="cyan"
+                    className="h-9"
+                  />
+                </div>
+                <div className="col-span-6">
+                  <label className={labelCls}>Telefone / WhatsApp</label>
+                  <input
+                    type="text"
+                    maxLength={40}
+                    value={phone}
+                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="(18) 99999-0000"
+                    className={inputCls}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-12 gap-2.5">
+                <div className="col-span-6">
+                  <label className={labelCls}>CPF (opcional)</label>
+                  <input
+                    type="text"
+                    maxLength={24}
+                    value={cpf}
+                    onChange={(e) => setCpf(e.target.value)}
+                    placeholder="000.000.000-00"
+                    className={inputCls}
+                  />
+                </div>
+                <div className="col-span-6">
+                  <label className={labelCls}>Cartão SUS (opcional)</label>
+                  <input
+                    type="text"
+                    maxLength={32}
+                    value={susCard}
+                    onChange={(e) => setSusCard(e.target.value)}
+                    placeholder="Número do CNS"
+                    className={inputCls}
+                  />
+                </div>
+              </div>
+
               <div>
-                <label className={labelCls}>Data de Nascimento (opcional)</label>
-                <ModernDatePicker
-                  value={birthDate}
-                  onChange={setBirthDate}
-                  placeholder="DD/MM/AAAA"
-                  accent="cyan"
-                  className="h-9"
+                <label className={labelCls}>Alergias Conhecidas</label>
+                <input
+                  type="text"
+                  maxLength={1000}
+                  value={allergies}
+                  onChange={(e) => setAllergies(e.target.value)}
+                  placeholder="Ex: Dipirona, Penicilina, frutos do mar..."
+                  className={inputCls}
                 />
               </div>
 
               <div>
-                <label className={labelCls}>Observações / Alergias / Condições</label>
+                <label className={labelCls}>Condições Crônicas</label>
+                <input
+                  type="text"
+                  maxLength={1000}
+                  value={conditions}
+                  onChange={(e) => setConditions(e.target.value)}
+                  placeholder="Ex: Diabetes Tipo 2, Hipertensão, Asma..."
+                  className={inputCls}
+                />
+              </div>
+
+              <div>
+                <label className={labelCls}>Medicamentos em Uso Contínuo</label>
+                <textarea
+                  rows={2}
+                  maxLength={2000}
+                  value={medications}
+                  onChange={(e) => setMedications(e.target.value)}
+                  placeholder="Ex: Losartana 50mg (manhã), Metformina 850mg..."
+                  className="w-full p-2.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-1 focus:ring-blue-500 outline-none resize-none"
+                />
+              </div>
+
+              <div>
+                <label className={labelCls}>Observações Gerais</label>
                 <textarea
                   rows={2}
                   maxLength={2000}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Ex: Diabético, hipertenso, toma medicação contínua..."
+                  placeholder="Informações extras importantes para o acompanhamento..."
                   className="w-full p-2.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-1 focus:ring-blue-500 outline-none resize-none"
                 />
               </div>
@@ -579,6 +706,248 @@ export function ExamModal({
                 >
                   {isSaving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   <span>{editing ? 'Salvar Alterações' : 'Salvar Exame'}</span>
+                </button>
+              </div>
+            </form>
+          </motion.div>
+        </div>
+      )}
+    </AnimatePresence>,
+    document.body
+  );
+}
+
+interface VisitModalProps {
+  open: boolean;
+  editing: HealthVisit | null;
+  profileName: string;
+  isSaving: boolean;
+  onClose: () => void;
+  onSave: (data: {
+    visitDate: string;
+    nextReturnDate: string;
+    doctor: string;
+    specialty: string;
+    clinic: string;
+    reason: string;
+    notes: string;
+    prescription: string;
+    status: 'Agendada' | 'Realizada' | 'Cancelada';
+  }) => Promise<void>;
+}
+
+export function VisitModal({ open, editing, profileName, isSaving, onClose, onSave }: VisitModalProps) {
+  const [visitDate, setVisitDate] = useState(todayISO());
+  const [nextReturnDate, setNextReturnDate] = useState('');
+  const [doctor, setDoctor] = useState('');
+  const [specialty, setSpecialty] = useState('');
+  const [clinic, setClinic] = useState('');
+  const [reason, setReason] = useState('');
+  const [notes, setNotes] = useState('');
+  const [prescription, setPrescription] = useState('');
+  const [status, setStatus] = useState<'Agendada' | 'Realizada' | 'Cancelada'>('Realizada');
+
+  useEffect(() => {
+    if (!open) return;
+    if (editing) {
+      setVisitDate(editing.visitDate || todayISO());
+      setNextReturnDate(editing.nextReturnDate || '');
+      setDoctor(editing.doctor || '');
+      setSpecialty(editing.specialty || '');
+      setClinic(editing.clinic || '');
+      setReason(editing.reason || '');
+      setNotes(editing.notes || '');
+      setPrescription(editing.prescription || '');
+      setStatus(editing.status || 'Realizada');
+    } else {
+      setVisitDate(todayISO());
+      setNextReturnDate('');
+      setDoctor('');
+      setSpecialty('');
+      setClinic('');
+      setReason('');
+      setNotes('');
+      setPrescription('');
+      setStatus('Realizada');
+    }
+  }, [open, editing]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!doctor.trim() || !visitDate) return;
+    await onSave({
+      visitDate,
+      nextReturnDate,
+      doctor: doctor.trim(),
+      specialty: specialty.trim(),
+      clinic: clinic.trim(),
+      reason: reason.trim(),
+      notes: notes.trim(),
+      prescription: prescription.trim(),
+      status,
+    });
+  };
+
+  if (typeof document === 'undefined') return null;
+
+  return createPortal(
+    <AnimatePresence>
+      {open && (
+        <div className="fixed inset-0 z-[250] flex items-center justify-center p-4 bg-slate-950/60 backdrop-blur-xs">
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96, y: 10 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 10 }}
+            transition={{ duration: 0.16 }}
+            className="w-full max-w-[520px] max-h-[92vh] flex flex-col bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden"
+          >
+            <div className="relative h-22 bg-gradient-to-br from-teal-600 via-cyan-600 to-blue-600 px-5 py-4 flex items-end justify-between overflow-hidden shrink-0">
+              <Stethoscope className="absolute -right-3 -top-3 w-24 h-24 text-white/15 rotate-12 pointer-events-none" />
+              <div className="relative z-10 min-w-0">
+                <span className="text-[10px] font-bold uppercase tracking-wider text-white/80">
+                  Paciente: {profileName}
+                </span>
+                <h3 className="text-base font-bold text-white leading-tight mt-0.5 truncate">
+                  {editing ? 'Editar Consulta' : 'Registrar Consulta / Retorno'}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={onClose}
+                className="relative z-10 self-start w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors cursor-pointer"
+                aria-label="Fechar"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmit} className="p-4 space-y-3 overflow-y-auto scrollbar-hide">
+              <div className="grid grid-cols-12 gap-2.5">
+                <div className="col-span-6">
+                  <label className={labelCls}>Data da Consulta *</label>
+                  <ModernDatePicker
+                    value={visitDate}
+                    onChange={setVisitDate}
+                    required
+                    accent="cyan"
+                    className="h-9"
+                  />
+                </div>
+                <div className="col-span-6">
+                  <label className={labelCls}>Próximo Retorno</label>
+                  <ModernDatePicker
+                    value={nextReturnDate}
+                    onChange={setNextReturnDate}
+                    placeholder="Opcional"
+                    accent="cyan"
+                    className="h-9"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-12 gap-2.5">
+                <div className="col-span-7">
+                  <label className={labelCls}>Médico(a) *</label>
+                  <input
+                    type="text"
+                    required
+                    maxLength={200}
+                    value={doctor}
+                    onChange={(e) => setDoctor(e.target.value)}
+                    placeholder="Ex: Dr. Roberto Silva"
+                    className={inputCls}
+                  />
+                </div>
+                <div className="col-span-5">
+                  <label className={labelCls}>Status *</label>
+                  <select
+                    value={status}
+                    onChange={(e) => setStatus(e.target.value as any)}
+                    className={inputCls}
+                  >
+                    <option value="Realizada">Realizada</option>
+                    <option value="Agendada">Agendada</option>
+                    <option value="Cancelada">Cancelada</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-12 gap-2.5">
+                <div className="col-span-6">
+                  <label className={labelCls}>Especialidade</label>
+                  <input
+                    type="text"
+                    maxLength={120}
+                    value={specialty}
+                    onChange={(e) => setSpecialty(e.target.value)}
+                    placeholder="Ex: Endocrinologia, Cardiologia..."
+                    className={inputCls}
+                  />
+                </div>
+                <div className="col-span-6">
+                  <label className={labelCls}>Clínica / Hospital</label>
+                  <input
+                    type="text"
+                    maxLength={200}
+                    value={clinic}
+                    onChange={(e) => setClinic(e.target.value)}
+                    placeholder="Ex: Posto Central / Clínica Vida"
+                    className={inputCls}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className={labelCls}>Motivo da Consulta</label>
+                <input
+                  type="text"
+                  maxLength={500}
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  placeholder="Ex: Avaliação de rotina, retorno da glicemia..."
+                  className={inputCls}
+                />
+              </div>
+
+              <div>
+                <label className={labelCls}>Receita / Conduta Prescrita</label>
+                <textarea
+                  rows={2}
+                  maxLength={2000}
+                  value={prescription}
+                  onChange={(e) => setPrescription(e.target.value)}
+                  placeholder="Medicamentos ajustados, doses ou orientações passadas pelo médico..."
+                  className="w-full p-2.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-1 focus:ring-blue-500 outline-none resize-none"
+                />
+              </div>
+
+              <div>
+                <label className={labelCls}>Observações / Diagnóstico</label>
+                <textarea
+                  rows={2}
+                  maxLength={3000}
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder="Anotações da consulta, exames solicitados..."
+                  className="w-full p-2.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-1 focus:ring-blue-500 outline-none resize-none"
+                />
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="h-9 px-4 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSaving}
+                  className="h-9 px-5 rounded-xl text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm inline-flex items-center gap-1.5 disabled:opacity-50 transition-all cursor-pointer"
+                >
+                  {isSaving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  <span>{editing ? 'Salvar Alterações' : 'Salvar Consulta'}</span>
                 </button>
               </div>
             </form>
