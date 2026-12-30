@@ -3,6 +3,7 @@ import { X, Save, User, Phone, Mail, MapPin, Calendar, Briefcase, Camera, Chevro
 import { motion, AnimatePresence } from 'motion/react';
 import { Member, ESCOLARIDADES, ESTADOS_CIVIS, FORMAS_RECEBIMENTO, CARGOS } from '../lib/member-types';
 import { format, parseISO } from 'date-fns';
+import ModernDatePicker from './ui/ModernDatePicker';
 
 interface MemberModalProps {
   isOpen: boolean;
@@ -261,12 +262,24 @@ export default function MemberModal({ isOpen, onClose, onSave, member }: MemberM
                   </div>
                   <div className="sm:col-span-3">
                     <label className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Data Registro</label>
-                    <input type="date" name="dataRegistro" value={formData.dataRegistro || ''} onChange={handleChange} className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700/50 rounded-lg h-7.5 px-2 text-xs font-medium focus:ring-1 focus:ring-cyan-500 transition-all outline-none" />
+                    <ModernDatePicker
+                      name="dataRegistro"
+                      accent="cyan"
+                      className="h-7.5 px-2"
+                      value={formData.dataRegistro || ''}
+                      onChange={(val) => setFormData(prev => ({ ...prev, dataRegistro: val }))}
+                    />
                   </div>
 
                   <div className="sm:col-span-4">
                     <label className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Data Nascimento</label>
-                    <input type="date" name="dataNascimento" value={formData.dataNascimento || ''} onChange={handleChange} className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700/50 rounded-lg h-7.5 px-2 text-xs font-medium focus:ring-1 focus:ring-cyan-500 transition-all outline-none" />
+                    <ModernDatePicker
+                      name="dataNascimento"
+                      accent="cyan"
+                      className="h-7.5 px-2"
+                      value={formData.dataNascimento || ''}
+                      onChange={(val) => setFormData(prev => ({ ...prev, dataNascimento: val }))}
+                    />
                   </div>
                   <div className="sm:col-span-2">
                     <label className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Idade</label>
@@ -383,7 +396,13 @@ export default function MemberModal({ isOpen, onClose, onSave, member }: MemberM
                 {formData.estadoCivil === 'Casado(a)' && (
                   <motion.div initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }}>
                     <label className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Data do Casamento</label>
-                    <input type="date" name="dataCasamento" value={formData.dataCasamento || ''} onChange={handleChange} className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700/50 rounded-lg h-7.5 px-2 text-xs font-medium focus:ring-1 focus:ring-cyan-500 transition-all outline-none" />
+                    <ModernDatePicker
+                      name="dataCasamento"
+                      accent="cyan"
+                      className="h-7.5 px-2"
+                      value={formData.dataCasamento || ''}
+                      onChange={(val) => setFormData(prev => ({ ...prev, dataCasamento: val }))}
+                    />
                   </motion.div>
                 )}
               </div>
@@ -400,7 +419,13 @@ export default function MemberModal({ isOpen, onClose, onSave, member }: MemberM
                 </div>
                 <div className="sm:col-span-2">
                   <label className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Data de Batismo</label>
-                  <input type="date" name="dataBatismo" value={formData.dataBatismo || ''} onChange={handleChange} className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700/50 rounded-lg h-7.5 px-2 text-xs font-medium focus:ring-1 focus:ring-cyan-500 transition-all outline-none" />
+                  <ModernDatePicker
+                    name="dataBatismo"
+                    accent="cyan"
+                    className="h-7.5 px-2"
+                    value={formData.dataBatismo || ''}
+                    onChange={(val) => setFormData(prev => ({ ...prev, dataBatismo: val }))}
+                  />
                 </div>
                 <div className="sm:col-span-2">
                   <label className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Status</label>
@@ -439,7 +464,13 @@ export default function MemberModal({ isOpen, onClose, onSave, member }: MemberM
                 </div>
                 <div className="sm:col-span-2">
                   <label className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Data Recebido</label>
-                  <input type="date" name="dataRecebimento" value={formData.dataRecebimento || ''} onChange={handleChange} className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700/50 rounded-lg h-7.5 px-2 text-xs font-medium focus:ring-1 focus:ring-cyan-500 transition-all outline-none" />
+                  <ModernDatePicker
+                    name="dataRecebimento"
+                    accent="cyan"
+                    className="h-7.5 px-2"
+                    value={formData.dataRecebimento || ''}
+                    onChange={(val) => setFormData(prev => ({ ...prev, dataRecebimento: val }))}
+                  />
                 </div>
 
                 <div className="sm:col-span-6">

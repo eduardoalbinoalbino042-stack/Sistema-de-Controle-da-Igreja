@@ -14,8 +14,11 @@ import {
   Check,
   Search,
   Loader2,
-  Save
+  Save,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
+import { ModernMonthPicker, ModernYearPicker } from '../../ui/ModernPeriodPicker';
 import { 
   format, 
   startOfMonth, 
@@ -378,50 +381,81 @@ export default function EscalaDiaconos() {
       </AnimatePresence>
 
       {/* Configuration Column */}
-      <div className="lg:col-span-4 space-y-6">
-        <section className="bg-white dark:bg-slate-900 rounded-2xl p-6 shadow-sm border border-slate-100 dark:border-slate-800">
-          <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
-            <CalendarIcon className="w-5 h-5 text-indigo-500" />
-            Configuração da Escala
-          </h2>
+      <div className="lg:col-span-4 space-y-4">
+        <section className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/70 dark:border-slate-800">
+          <div className="flex items-center gap-2 pb-3 mb-3.5 border-b border-slate-100 dark:border-slate-800">
+            <span className="w-7 h-7 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+              <CalendarIcon className="w-4 h-4" />
+            </span>
+            <h2 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight">
+              Configuração da Escala
+            </h2>
+          </div>
 
-          <div className="space-y-4">
+          <div className="space-y-3.5">
             {/* Month/Year Selection */}
             <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2">Mês e Ano</label>
-              <div className="flex items-center gap-2">
-                <button 
+              <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">
+                Mês e Ano
+              </label>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
                   onClick={() => setSelectedMonth(subMonths(selectedMonth, 1))}
-                  className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors border border-slate-200 dark:border-slate-700"
+                  className="w-8 h-8 flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors border border-slate-200 dark:border-slate-700 cursor-pointer shrink-0"
+                  aria-label="Mês anterior"
                 >
-                  <Plus className="w-4 h-4 rotate-45" />
+                  <ChevronLeft className="w-4 h-4" />
                 </button>
-                <div className="flex-1 text-center font-medium capitalize">
-                  {format(selectedMonth, 'MMMM yyyy', { locale: ptBR })}
+                <div className="flex-1 flex items-center gap-1.5 min-w-0">
+                  <ModernMonthPicker
+                    value={String(getMonth(selectedMonth) + 1).padStart(2, '0')}
+                    onChange={(val) => {
+                      const next = new Date(selectedMonth);
+                      next.setMonth(Number(val) - 1);
+                      setSelectedMonth(next);
+                    }}
+                    includeAll={false}
+                    align="left"
+                    className="flex-1 min-w-0 justify-between px-2.5"
+                  />
+                  <ModernYearPicker
+                    value={getYear(selectedMonth)}
+                    onChange={(yr) => {
+                      const next = new Date(selectedMonth);
+                      next.setFullYear(yr);
+                      setSelectedMonth(next);
+                    }}
+                    align="right"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:border-indigo-400 dark:hover:border-indigo-500/60 shadow-xs text-[11px] font-bold tabular-nums text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                  />
                 </div>
-                <button 
+                <button
+                  type="button"
                   onClick={() => setSelectedMonth(addMonths(selectedMonth, 1))}
-                  className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors border border-slate-200 dark:border-slate-700"
+                  className="w-8 h-8 flex items-center justify-center hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors border border-slate-200 dark:border-slate-700 cursor-pointer shrink-0"
+                  aria-label="Próximo mês"
                 >
-                  <Plus className="w-4 h-4" />
+                  <ChevronRight className="w-4 h-4" />
                 </button>
               </div>
             </div>
 
             {/* Days of Week */}
             <div>
-              <div className="flex items-center justify-between mb-2">
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">Dias da Semana</label>
-              </div>
-              <div className="flex flex-wrap gap-2">
+              <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">
+                Dias da Semana
+              </label>
+              <div className="flex flex-wrap gap-1.5">
                 {DAYS_OF_WEEK.map((day) => (
                   <button
                     key={day.id}
+                    type="button"
                     onClick={() => toggleDay(day.id)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                    className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all cursor-pointer ${
                       selectedDays.includes(day.id)
-                        ? 'bg-indigo-600 text-white shadow-md'
-                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200'
+                        ? 'bg-indigo-600 text-white shadow-sm'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
                     }`}
                   >
                     {day.label}
@@ -432,19 +466,23 @@ export default function EscalaDiaconos() {
 
             {/* Deacon List Selection */}
             <div>
-              <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-2 flex justify-between">
-                Lideranças Disponíveis (Cadastro)
-                <span className="text-xs text-slate-400 font-normal">{deacons.length} selecionados</span>
-              </label>
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <label className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">
+                  Lideranças Disponíveis
+                </label>
+                <span className="shrink-0 whitespace-nowrap px-2 py-0.5 rounded-md bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 text-[10px] font-bold tabular-nums">
+                  {deacons.length} selecionados
+                </span>
+              </div>
               
-              <div className="relative mb-3">
+              <div className="relative mb-2.5">
                 <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
                 <input
                   type="text"
                   value={memberSearch}
                   onChange={(e) => setMemberSearch(e.target.value)}
                   placeholder="Filtrar por nome..."
-                  className="w-full pl-8 pr-3 py-2 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-2 focus:ring-indigo-500 outline-none"
+                  className="w-full h-8 pl-8 pr-3 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-1 focus:ring-indigo-500 outline-none"
                 />
               </div>
 
@@ -506,43 +544,49 @@ export default function EscalaDiaconos() {
             )}
 
             {/* Manual Deacon Entry (Optional now but keeping it compact) */}
-            <div className="pt-2 border-t border-slate-100 dark:border-slate-800">
-              <label className="block text-[10px] font-bold text-slate-400 uppercase mb-2">Adicionar Diácono Manualmente</label>
+            <div className="pt-3 border-t border-slate-100 dark:border-slate-800">
+              <label className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">
+                Adicionar Diácono Manualmente
+              </label>
               <div className="flex gap-2">
                 <input
                   type="text"
                   value={newDeaconName}
                   onChange={(e) => setNewDeaconName(e.target.value)}
                   placeholder="Nome..."
-                  className="flex-1 px-3 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 focus:ring-1 focus:ring-indigo-500 outline-none"
+                  className="flex-1 h-8 px-3 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-1 focus:ring-indigo-500 outline-none"
                   onKeyDown={(e) => e.key === 'Enter' && addDeacon()}
                 />
-                <button 
+                <button
+                  type="button"
                   onClick={addDeacon}
-                  className="p-1.5 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 rounded-lg hover:bg-slate-200 transition-colors"
+                  aria-label="Adicionar diácono"
+                  className="w-8 h-8 shrink-0 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center transition-colors cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                 </button>
               </div>
             </div>
 
-            <div className="flex gap-3">
+            <div className="grid grid-cols-2 gap-2.5 pt-1">
               <button
+                type="button"
                 onClick={saveConfiguration}
                 disabled={isSaving}
-                className="flex-1 py-3 bg-white dark:bg-slate-800 text-indigo-600 border border-indigo-200 dark:border-indigo-900/50 rounded-xl font-bold text-[10px] shadow-sm hover:bg-indigo-50 dark:hover:bg-indigo-900/10 active:scale-95 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+                className="h-10 px-3 bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-500/40 rounded-xl font-semibold text-xs whitespace-nowrap shadow-xs hover:bg-indigo-50 dark:hover:bg-indigo-500/10 active:scale-[0.98] transition-all disabled:opacity-50 flex items-center justify-center gap-1.5 cursor-pointer"
                 title="Salvar esta configuração para uso futuro"
               >
-                {isSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-                SALVAR CONFIG.
+                {isSaving ? <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" /> : <Save className="w-3.5 h-3.5 shrink-0" />}
+                <span>Salvar</span>
               </button>
               <button
+                type="button"
                 onClick={generateScale}
                 disabled={deacons.length === 0 || selectedDays.length === 0}
-                className="flex-[1.5] py-3 bg-indigo-600 text-white rounded-xl font-bold text-xs shadow-lg shadow-indigo-200 dark:shadow-none hover:bg-indigo-700 active:scale-95 transition-all disabled:opacity-50 disabled:grayscale disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                className="h-10 px-3 bg-indigo-600 text-white rounded-xl font-semibold text-xs whitespace-nowrap shadow-md shadow-indigo-500/20 dark:shadow-none hover:bg-indigo-700 active:scale-[0.98] transition-all disabled:opacity-50 disabled:grayscale disabled:cursor-not-allowed flex items-center justify-center gap-1.5 cursor-pointer"
               >
-                <CalendarIcon className="w-4 h-4" />
-                CRIAR ESCALA
+                <CalendarIcon className="w-3.5 h-3.5 shrink-0" />
+                <span>Criar Escala</span>
               </button>
             </div>
           </div>
@@ -561,12 +605,12 @@ export default function EscalaDiaconos() {
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="flex items-center justify-between px-2 mb-2">
-              <div>
-                <h3 className="text-lg font-bold text-slate-900 dark:text-white leading-none mb-1">Visualização da Escala</h3>
-                <p className="text-[10px] text-slate-500 italic">Dica: A escala será exportada com o design abaixo.</p>
+            <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 rounded-2xl px-4 py-3 shadow-xs">
+              <div className="min-w-0">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white leading-tight">Visualização da Escala</h3>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">A escala será exportada com o layout exibido abaixo.</p>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 shrink-0">
                 <AnimatePresence>
                   {isExporting && (
                     <motion.span 

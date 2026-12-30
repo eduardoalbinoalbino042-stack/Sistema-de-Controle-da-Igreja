@@ -1,33 +1,22 @@
 import Swal from 'sweetalert2';
 import withReactContent from 'sweetalert2-react-content';
+import { pushToast } from './toastStore';
 
 const MySwal = withReactContent(Swal);
 
-const Toast = MySwal.mixin({
-  toast: true,
-  position: 'bottom-end',
-  showConfirmButton: false,
-  timer: 3000,
-  timerProgressBar: true,
-  showCloseButton: true,
-  background: 'transparent',
-  color: 'inherit',
-  didOpen: (toast) => {
-    const isDark = document.documentElement.classList.contains('dark');
-    toast.style.background = isDark ? '#1e293b' : '#ffffff';
-    toast.style.color = isDark ? '#f8fafc' : '#0f172a';
-    toast.style.border = `1px solid ${isDark ? '#334155' : '#e2e8f0'}`;
-  },
-  customClass: {
-    popup: 'rounded-2xl shadow-lg !p-3 flex items-center min-w-0 max-w-[300px]',
-    title: 'text-xs font-semibold m-0 leading-snug',
-    timerProgressBar: 'bg-emerald-500',
-    closeButton: 'text-slate-400 hover:text-slate-600 scale-75 mt-[-6px] mr-[-6px]'
+const getModalTheme = () => {
+  const root = document.documentElement;
+  if (root.classList.contains('dark')) {
+    return { background: '#1e2636', color: '#eef2f7' };
   }
-});
+  if (root.classList.contains('theme-sepia')) {
+    return { background: '#f6f2ea', color: '#28221c' };
+  }
+  return { background: '#ffffff', color: '#0f172a' };
+};
 
 export const confirmSaveAction = async (isEdit: boolean = false): Promise<boolean> => {
-  const isDark = document.documentElement.classList.contains('dark');
+  const { background, color } = getModalTheme();
   
   const titleText = isEdit ? 'Confirmar Alterações?' : 'Salvar Registro?';
   const subtitleText = isEdit 
@@ -40,8 +29,8 @@ export const confirmSaveAction = async (isEdit: boolean = false): Promise<boolea
     : 'bg-emerald-500 hover:bg-emerald-600 shadow-lg shadow-emerald-100 dark:shadow-none';
 
   const result = await MySwal.fire({
-    background: isDark ? '#1e293b' : '#ffffff',
-    color: isDark ? '#f8fafc' : '#0f172a',
+    background,
+    color,
     width: '380px',
     showCancelButton: true,
     confirmButtonText: 'Salvar',
@@ -61,10 +50,10 @@ export const confirmSaveAction = async (isEdit: boolean = false): Promise<boolea
 };
 
 export const confirmRecurrentDeleteAction = async (): Promise<'single' | 'series' | null> => {
-  const isDark = document.documentElement.classList.contains('dark');
+  const { background, color } = getModalTheme();
   const result = await MySwal.fire({
-    background: isDark ? '#1e293b' : '#ffffff',
-    color: isDark ? '#f8fafc' : '#0f172a',
+    background,
+    color,
     width: '380px',
     showCancelButton: true,
     showDenyButton: true,
@@ -90,7 +79,7 @@ export const confirmRecurrentDeleteAction = async (): Promise<'single' | 'series
 };
 
 export const confirmInstallmentAction = async (mode: 'edit' | 'delete' = 'edit'): Promise<'single' | 'series' | null> => {
-  const isDark = document.documentElement.classList.contains('dark');
+  const { background, color } = getModalTheme();
   
   const isDelete = mode === 'delete';
   
@@ -110,8 +99,8 @@ export const confirmInstallmentAction = async (mode: 'edit' | 'delete' = 'edit')
     : 'bg-indigo-600 hover:bg-indigo-700 shadow-lg shadow-indigo-100 dark:shadow-none';
 
   const result = await MySwal.fire({
-    background: isDark ? '#1e293b' : '#ffffff',
-    color: isDark ? '#f8fafc' : '#0f172a',
+    background,
+    color,
     width: '380px',
     showCancelButton: true,
     showDenyButton: true,
@@ -137,10 +126,10 @@ export const confirmInstallmentAction = async (mode: 'edit' | 'delete' = 'edit')
 };
 
 export const confirmDeleteAction = async (): Promise<boolean> => {
-  const isDark = document.documentElement.classList.contains('dark');
+  const { background, color } = getModalTheme();
   const result = await MySwal.fire({
-    background: isDark ? '#1e293b' : '#ffffff',
-    color: isDark ? '#f8fafc' : '#0f172a',
+    background,
+    color,
     width: '380px',
     showCancelButton: true,
     confirmButtonText: 'Excluir',
@@ -160,10 +149,10 @@ export const confirmDeleteAction = async (): Promise<boolean> => {
 };
 
 export const confirmPayAction = async (value: string): Promise<boolean> => {
-  const isDark = document.documentElement.classList.contains('dark');
+  const { background, color } = getModalTheme();
   const result = await MySwal.fire({
-    background: isDark ? '#1e293b' : '#ffffff',
-    color: isDark ? '#f8fafc' : '#0f172a',
+    background,
+    color,
     width: '380px',
     showCancelButton: true,
     confirmButtonText: 'Pagar',
@@ -189,7 +178,7 @@ export const confirmAction = async (
   cancelButtonText: string = 'Cancelar',
   confirmColor: string = '#f43f5e', // rose-500
 ): Promise<boolean> => {
-  const isDark = document.documentElement.classList.contains('dark');
+  const { background, color } = getModalTheme();
   
   // Decide active style based on confirmColor values or keywords
   let confirmBtnClass = '';
@@ -208,8 +197,8 @@ export const confirmAction = async (
   }
 
   const result = await MySwal.fire({
-    background: isDark ? '#1e293b' : '#ffffff',
-    color: isDark ? '#f8fafc' : '#0f172a',
+    background,
+    color,
     width: '380px',
     showCancelButton: true,
     confirmButtonText,
@@ -231,31 +220,26 @@ export const confirmAction = async (
 };
 
 export const showSuccess = (title: string, text?: string) => {
-  Toast.fire({
-    icon: 'success',
-    title: text ? `${title}: ${text}` : title,
-  });
+  pushToast('success', title, text);
 };
 
 export const showError = (title: string, text?: string) => {
-  Toast.fire({
-    icon: 'error',
-    title: text ? `${title}: ${text}` : title,
-  });
+  pushToast('error', title, text);
+};
+
+export const showWarning = (title: string, text?: string) => {
+  pushToast('warning', title, text);
 };
 
 export const showInfo = (title: string, text?: string) => {
-  Toast.fire({
-    icon: 'info',
-    title: text ? `${title}: ${text}` : title,
-  });
+  pushToast('info', title, text);
 };
 
 export const showPwaInstructions = async () => {
-  const isDark = document.documentElement.classList.contains('dark');
+  const { background, color } = getModalTheme();
   await MySwal.fire({
-    background: isDark ? '#1e293b' : '#ffffff',
-    color: isDark ? '#f8fafc' : '#0f172a',
+    background,
+    color,
     width: '450px',
     confirmButtonText: 'Entendido',
     buttonsStyling: false,
@@ -298,12 +282,12 @@ export const showPwaInstructions = async () => {
 };
 
 export const showGoogleAuthErrorHelp = async (error: any) => {
-  const isDark = document.documentElement.classList.contains('dark');
+  const { background, color } = getModalTheme();
   const currentUrl = window.location.href;
   
   await MySwal.fire({
-    background: isDark ? '#1e293b' : '#ffffff',
-    color: isDark ? '#f8fafc' : '#0f172a',
+    background,
+    color,
     width: '480px',
     confirmButtonText: 'Entendido',
     buttonsStyling: false,
@@ -350,11 +334,11 @@ export const showGoogleAuthErrorHelp = async (error: any) => {
 };
 
 export const showUnauthorizedDomainHelp = async (domainName: string = window.location.hostname, errorCode: string = 'auth/invalid-continue-uri') => {
-  const isDark = document.documentElement.classList.contains('dark');
+  const { background, color } = getModalTheme();
   
   await MySwal.fire({
-    background: isDark ? '#1e293b' : '#ffffff',
-    color: isDark ? '#f8fafc' : '#0f172a',
+    background,
+    color,
     width: '520px',
     confirmButtonText: 'Entendido',
     buttonsStyling: false,

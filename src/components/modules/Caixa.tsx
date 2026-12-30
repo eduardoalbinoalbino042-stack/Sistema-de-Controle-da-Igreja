@@ -33,6 +33,8 @@ import {
   Upload,
   PieChart as PieChartIcon
 } from 'lucide-react';
+import ModernDatePicker from '../ui/ModernDatePicker';
+import { ModernMonthPicker, ModernYearPicker } from '../ui/ModernPeriodPicker';
 import { 
   LineChart, 
   Line, 
@@ -673,16 +675,12 @@ export default function Caixa() {
     return `all-${ySuffix}`;
   });
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
-  const [isYearPickerOpen, setIsYearPickerOpen] = useState(false);
   const [chartFilter, setChartFilter] = useState<'mensal' | 'anual'>('anual');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalType, setModalType] = useState<'entrada' | 'saida' | 'transferencia'>('entrada');
   const [modalNature, setModalNature] = useState('');
+  const [modalDate, setModalDate] = useState(() => new Date().toISOString().split('T')[0]);
   const [loading, setLoading] = useState(true);
-  const [availableYears, setAvailableYears] = useState(() => {
-    const year = 2026; // Base year for the system context
-    return Array.from({ length: 7 }, (_, i) => year - 3 + i);
-  });
   const [churchName, setChurchName] = useState('NOME DA IGREJA');
   const [churchInfo, setChurchInfo] = useState({
     cnpj: '',
@@ -1018,6 +1016,7 @@ export default function Caixa() {
   const openNewModal = (type: 'entrada' | 'saida' | 'transferencia') => {
     setModalType(type);
     setModalNature(type === 'entrada' ? 'Dízimos' : type === 'saida' ? 'Manutenção' : 'Transferência');
+    setModalDate(new Date().toISOString().split('T')[0]);
     setNumParcelas(1);
     setEditingId(null);
     setPendingData(null);
@@ -1092,12 +1091,12 @@ export default function Caixa() {
     setIsBatchPayment(batchPayment);
     setModalType(t.type);
     setModalNature(t.operationNature || '');
+    setModalDate(t.date || '');
     setNumParcelas(1); // Editing single installment for now
     setIsModalOpen(true);
     
     // Use timeout to let the modal open and inputs render
     setTimeout(() => {
-      const dateInput = document.getElementById('modal-date-input') as HTMLInputElement;
       const natureInput = document.getElementById('modal-nature-input') as HTMLSelectElement;
       const centerInput = document.getElementById('modal-center-input') as HTMLInputElement;
       const statusInput = document.getElementById('modal-status-input') as HTMLSelectElement;
@@ -1106,7 +1105,6 @@ export default function Caixa() {
       const valueInput = document.getElementById('modal-value-input') as HTMLInputElement;
       const paymentInput = document.getElementById('modal-payment-input') as HTMLSelectElement;
 
-      if (dateInput) dateInput.value = t.date;
       if (natureInput) natureInput.value = t.operationNature;
       if (centerInput) centerInput.value = t.costCenter;
       if (statusInput) {
@@ -1320,25 +1318,6 @@ export default function Caixa() {
       const novoHistorico = [centro, ...historicoCentros].slice(0, 20);
       setHistoricoCentros(novoHistorico);
       localStorage.setItem('church_records_centers', JSON.stringify(novoHistorico));
-    }
-  };
-
-  const handleYearScroll = (e: React.UIEvent<HTMLDivElement>) => {
-    const { scrollTop, scrollHeight, clientHeight } = e.currentTarget;
-    // Infinitely add years on scroll
-    if (scrollTop + clientHeight >= scrollHeight - 10) {
-      setAvailableYears(prev => {
-        const last = prev[prev.length - 1];
-        if (prev.length > 50) return prev; // Limit to prevent performance issues
-        return [...prev, last + 1];
-      });
-    }
-    if (scrollTop <= 10) {
-      setAvailableYears(prev => {
-        const first = prev[0];
-        if (prev.length > 50) return prev;
-        return [first - 1, ...prev];
-      });
     }
   };
 
@@ -1770,56 +1749,19 @@ export default function Caixa() {
           </div>
 
           <div className="relative shrink-0 pl-1.5 border-l border-slate-200 dark:border-slate-800">
-            <button 
-              onClick={() => setIsYearPickerOpen(!isYearPickerOpen)}
-              className={`py-2 px-3 rounded-lg border transition-colors flex flex-col items-center justify-center gap-0.5 min-w-[68px] cursor-pointer ${
-                isYearPickerOpen 
-                  ? 'bg-indigo-50 dark:bg-indigo-500/10 border-indigo-200 dark:border-indigo-500/30 text-indigo-600 dark:text-indigo-400' 
-                  : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'
-              }`}
+            <ModernYearPicker
+              value={selectedYear}
+              onChange={setSelectedYear}
+              align="right"
+              className="py-2 px-3 rounded-lg border transition-colors flex flex-col items-center justify-center gap-0.5 min-w-[68px] cursor-pointer bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700"
             >
-              <Filter className="w-3.5 h-3.5" />
-              <span className="text-[11px] font-semibold tabular-nums">{selectedYear}</span>
-            </button>
-
-            <AnimatePresence>
-              {isYearPickerOpen && (
+              {() => (
                 <>
-                  <div className="fixed inset-0 z-40" onClick={() => setIsYearPickerOpen(false)} />
-                  <motion.div
-                    initial={{ opacity: 0, y: 8, scale: 0.96 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 4, scale: 0.96 }}
-                    className="absolute right-0 mt-2 w-32 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl z-50 overflow-hidden"
-                  >
-                    <div className="p-2 border-b border-slate-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50 text-center">
-                      <span className="text-[10px] font-semibold text-slate-500 dark:text-slate-400">Selecionar ano</span>
-                    </div>
-                    <div 
-                      className="max-h-[220px] overflow-y-auto scrollbar-hide py-1"
-                      onScroll={handleYearScroll}
-                    >
-                      {availableYears.map(year => (
-                        <button
-                          key={year}
-                          onClick={() => {
-                            setSelectedYear(year);
-                            setIsYearPickerOpen(false);
-                          }}
-                          className={`w-full py-2 px-4 text-xs font-semibold tabular-nums transition-colors text-center cursor-pointer ${
-                            selectedYear === year 
-                              ? 'bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400' 
-                              : 'text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800'
-                          }`}
-                        >
-                          {year}
-                        </button>
-                      ))}
-                    </div>
-                  </motion.div>
+                  <Filter className="w-3.5 h-3.5" />
+                  <span className="text-[11px] font-semibold tabular-nums">{selectedYear}</span>
                 </>
               )}
-            </AnimatePresence>
+            </ModernYearPicker>
           </div>
         </div>
 
@@ -2793,40 +2735,17 @@ export default function Caixa() {
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 bg-slate-50 dark:bg-slate-800 p-1.5 rounded-2xl border border-slate-100 dark:border-slate-800">
-                <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 shadow-sm border border-slate-100 dark:border-slate-800/50">
-                  <Calendar className="w-3.5 h-3.5 text-indigo-500" />
-                  <select 
-                    value={reportMonth}
-                    onChange={(e) => setReportMonth(e.target.value)}
-                    className="bg-transparent text-[10px] font-black text-slate-600 dark:text-slate-200 outline-none uppercase tracking-widest cursor-pointer"
-                  >
-                    <option value="all">ANO INTEIRO</option>
-                    <option value="01">JANEIRO</option>
-                    <option value="02">FEVEREIRO</option>
-                    <option value="03">MARÇO</option>
-                    <option value="04">ABRIL</option>
-                    <option value="05">MAIO</option>
-                    <option value="06">JUNHO</option>
-                    <option value="07">JULHO</option>
-                    <option value="08">AGOSTO</option>
-                    <option value="09">SETEMBRO</option>
-                    <option value="10">OUTUBRO</option>
-                    <option value="11">NOVEMBRO</option>
-                    <option value="12">DEZEMBRO</option>
-                  </select>
-                </div>
-                <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 shadow-sm border border-slate-100 dark:border-slate-800/50">
-                  <select 
-                    value={reportYear}
-                    onChange={(e) => setReportYear(Number(e.target.value))}
-                    className="bg-transparent text-[10px] font-black text-slate-600 dark:text-slate-200 outline-none uppercase tracking-widest cursor-pointer"
-                  >
-                    {(availableYears || []).map(year => (
-                      <option key={year} value={year}>{year}</option>
-                    ))}
-                  </select>
-                </div>
+              <div className="flex items-center gap-2 bg-slate-50 dark:bg-slate-800 p-1.5 rounded-2xl border border-slate-200/70 dark:border-slate-700/60">
+                <ModernMonthPicker
+                  value={reportMonth}
+                  onChange={setReportMonth}
+                  align="left"
+                />
+                <ModernYearPicker
+                  value={reportYear}
+                  onChange={setReportYear}
+                  align="right"
+                />
               </div>
             </div>
 
@@ -2919,65 +2838,81 @@ export default function Caixa() {
               className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"
             />
             <motion.div
-              initial={{ opacity: 0, scale: 0.96, y: 12 }}
+              initial={{ opacity: 0, scale: 0.95, y: 16 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: 12 }}
-              className="relative w-full max-w-[420px] bg-white dark:bg-slate-900 rounded-2xl shadow-2xl overflow-hidden border border-slate-200 dark:border-slate-700/80"
+              exit={{ opacity: 0, scale: 0.95, y: 16 }}
+              className="relative w-full max-w-[440px] bg-white dark:bg-slate-900 rounded-2xl shadow-2xl overflow-hidden border border-slate-200/70 dark:border-slate-700/80"
             >
-              {/* Compact Dynamic Header */}
-              <div className={`px-4 py-3 border-b flex items-center justify-between gap-3 ${
+              {/* Gradient Card Header (matches Nova Compra style) */}
+              <div className={`px-5 py-3.5 text-white relative overflow-hidden h-24 flex items-center justify-between transition-all duration-300 ${
                 modalType === 'entrada'
-                  ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-100 dark:border-emerald-500/20'
+                  ? 'bg-gradient-to-br from-emerald-600 via-emerald-500 to-teal-600'
                   : modalType === 'saida'
-                    ? 'bg-rose-50 dark:bg-rose-500/15 border-rose-100 dark:border-rose-500/20'
-                    : 'bg-blue-50 dark:bg-blue-500/15 border-blue-100 dark:border-blue-500/20'
+                    ? 'bg-gradient-to-br from-rose-600 via-rose-500 to-red-600'
+                    : 'bg-gradient-to-br from-blue-600 via-blue-500 to-indigo-600'
               }`}>
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-white ${
-                    modalType === 'entrada'
-                      ? 'bg-emerald-600'
-                      : modalType === 'saida'
-                        ? 'bg-rose-600'
-                        : 'bg-blue-600'
-                  }`}>
-                    {modalType === 'entrada' ? (
-                      <ArrowDownLeft className="w-4 h-4" />
-                    ) : modalType === 'saida' ? (
-                      <ArrowUpRight className="w-4 h-4" />
-                    ) : (
-                      <ArrowRightLeft className="w-4 h-4" />
-                    )}
-                  </div>
-                  <div className="min-w-0">
-                    <h3 className={`text-sm font-bold leading-tight truncate ${
-                      modalType === 'entrada'
-                        ? 'text-emerald-900 dark:text-emerald-100'
-                        : modalType === 'saida'
-                          ? 'text-rose-900 dark:text-rose-100'
-                          : 'text-blue-900 dark:text-blue-100'
-                    }`}>
-                      {modalType === 'entrada'
-                        ? 'Novo Recebimento'
-                        : modalType === 'saida'
-                          ? 'Novo Pagamento'
-                          : 'Nova Transferência'}
-                    </h3>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                      {editingId ? 'Editar lançamento' : 'Preencha os dados da movimentação'}
-                    </p>
-                  </div>
+                {/* Decorative soft glow */}
+                <div className="absolute top-0 right-0 w-32 h-32 bg-white/15 rounded-full -mr-14 -mt-14 blur-2xl pointer-events-none" />
+                <div className="absolute bottom-0 left-0 w-24 h-24 bg-black/10 rounded-full -ml-10 -mb-10 blur-xl pointer-events-none" />
+
+                {/* Translucent watermark icon */}
+                <div className="absolute right-9 top-1/2 -translate-y-1/2 rotate-[-12deg] opacity-[0.16] pointer-events-none">
+                  {modalType === 'entrada' ? (
+                    <ArrowDownLeft className="w-20 h-20 text-white" strokeWidth={1.75} />
+                  ) : modalType === 'saida' ? (
+                    <ArrowUpRight className="w-20 h-20 text-white" strokeWidth={1.75} />
+                  ) : (
+                    <ArrowRightLeft className="w-20 h-20 text-white" strokeWidth={1.75} />
+                  )}
                 </div>
 
+                {/* Close button */}
                 <button
+                  type="button"
                   onClick={() => {
                     setIsModalOpen(false);
                     setConfirmStep('none');
                     setPendingData(null);
                   }}
-                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-white/60 dark:hover:bg-slate-800/60 transition-colors cursor-pointer shrink-0"
+                  aria-label="Fechar"
+                  className="absolute top-2.5 right-2.5 z-20 w-6 h-6 rounded-lg bg-black/25 hover:bg-black/40 backdrop-blur-sm flex items-center justify-center text-white/90 transition-colors cursor-pointer"
                 >
-                  <X className="w-4 h-4" />
+                  <X className="w-3.5 h-3.5" />
                 </button>
+
+                <div className="relative z-10 flex items-center gap-3 min-w-0 pr-8">
+                  <div className="w-10 h-10 rounded-xl bg-white/20 backdrop-blur-sm border border-white/25 flex items-center justify-center shrink-0 shadow-sm">
+                    {modalType === 'entrada' ? (
+                      <ArrowDownLeft className="w-5 h-5 text-white" />
+                    ) : modalType === 'saida' ? (
+                      <ArrowUpRight className="w-5 h-5 text-white" />
+                    ) : (
+                      <ArrowRightLeft className="w-5 h-5 text-white" />
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="text-lg font-bold tracking-tight leading-none drop-shadow-sm truncate">
+                      {editingId
+                        ? modalType === 'entrada'
+                          ? 'Editar Recebimento'
+                          : modalType === 'saida'
+                            ? 'Editar Pagamento'
+                            : 'Editar Transferência'
+                        : modalType === 'entrada'
+                          ? 'Novo Recebimento'
+                          : modalType === 'saida'
+                            ? 'Novo Pagamento'
+                            : 'Nova Transferência'}
+                    </h3>
+                    <p className="text-white/90 text-[10px] font-bold italic uppercase tracking-widest mt-1.5 drop-shadow-sm truncate">
+                      {modalType === 'entrada'
+                        ? 'Entrada em Caixa'
+                        : modalType === 'saida'
+                          ? 'Saída de Caixa'
+                          : 'Transferência Interna'}
+                    </p>
+                  </div>
+                </div>
               </div>
 
               {/* Compact Form Body */}
@@ -2994,21 +2929,19 @@ export default function Caixa() {
                       {/* Data */}
                       <div className="col-span-1">
                         <label className="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Data</label>
-                        <input
+                        <ModernDatePicker
                           id="modal-date-input"
-                          type="date"
-                          defaultValue={pendingData?.date || (editingId ? '' : new Date().toISOString().split('T')[0])}
-                          onChange={(e) => {
-                            const date = e.target.value;
+                          value={modalDate}
+                          required
+                          onChange={(date) => {
                             const paymentInput = document.getElementById('modal-payment-input') as HTMLSelectElement;
-                            if (paymentInput && paymentInput.value && !editingId) {
+                            if (date && paymentInput && paymentInput.value && !editingId) {
                               const newDate = adjustDateByBillingConfig(date, paymentInput.value);
-                              if (newDate !== date) {
-                                e.target.value = newDate;
-                              }
+                              setModalDate(newDate);
+                              return;
                             }
+                            setModalDate(date);
                           }}
-                          className="w-full h-8 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 text-xs font-medium text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-indigo-500 focus:border-indigo-500 transition-all"
                         />
                       </div>
 
@@ -3164,11 +3097,10 @@ export default function Caixa() {
                           defaultValue={pendingData?.payment || ''}
                           onChange={(e) => {
                             const method = e.target.value;
-                            const dateInput = document.getElementById('modal-date-input') as HTMLInputElement;
-                            if (dateInput && method && !editingId) {
-                              const newDate = adjustDateByBillingConfig(dateInput.value, method);
-                              if (newDate !== dateInput.value) {
-                                dateInput.value = newDate;
+                            if (modalDate && method && !editingId) {
+                              const newDate = adjustDateByBillingConfig(modalDate, method);
+                              if (newDate !== modalDate) {
+                                setModalDate(newDate);
                               }
                             }
                           }}

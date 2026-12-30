@@ -39,6 +39,8 @@ import {
   Image as ImageIcon
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import ModernDatePicker from '../ui/ModernDatePicker';
+import { ModernMonthPicker, ModernYearPicker } from '../ui/ModernPeriodPicker';
 import { 
   BarChart, 
   Bar, 
@@ -109,6 +111,7 @@ export default function Financas() {
   const [pixContacts, setPixContacts] = useState<PixContact[]>([]);
   const [isPixTransaction, setIsPixTransaction] = useState(false);
   const [isPixContactModalOpen, setIsPixContactModalOpen] = useState(false);
+  const [txDate, setTxDate] = useState(() => new Date().toISOString().split('T')[0]);
   const isInitialLoad = React.useRef(true);
 
   // Sync chart year/month with active invoice when it changes
@@ -867,21 +870,19 @@ export default function Financas() {
                 })}
 
                 {/* Year Selector Filter */}
-                <div className="relative">
-                  <select 
-                    value={chartYear}
-                    onChange={(e) => setChartYear(Number(e.target.value))}
-                    className="absolute inset-0 opacity-0 cursor-pointer w-full h-full"
-                  >
-                    {[2023, 2024, 2025, 2026, 2027].map(y => (
-                      <option key={y} value={y}>{y}</option>
-                    ))}
-                  </select>
-                  <div className="flex flex-col items-center justify-center w-full h-full rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-500 font-black text-[10px] uppercase">
-                    <Filter className="w-3 h-3 mb-0.5" />
-                    {chartYear}
-                  </div>
-                </div>
+                <ModernYearPicker
+                  value={chartYear}
+                  onChange={setChartYear}
+                  align="right"
+                  className="flex flex-col items-center justify-center w-full h-full rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 font-black text-[10px] uppercase hover:border-indigo-400 transition-colors cursor-pointer"
+                >
+                  {() => (
+                    <>
+                      <Filter className="w-3 h-3 mb-0.5" />
+                      <span className="tabular-nums">{chartYear}</span>
+                    </>
+                  )}
+                </ModernYearPicker>
               </div>
             </div>
 
@@ -1026,7 +1027,10 @@ export default function Financas() {
                   </div>
                 </div>
                 <button 
-                  onClick={() => setIsTransactionModalOpen(true)}
+                  onClick={() => {
+                    setTxDate(new Date().toISOString().split('T')[0]);
+                    setIsTransactionModalOpen(true);
+                  }}
                   className="w-full py-3 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-black uppercase tracking-[0.2em] flex items-center justify-center gap-2 shadow-lg shadow-indigo-200 transition-all active:scale-95"
                 >
                   <PlusCircle className="w-4 h-4" /> Lançar Compra
@@ -1061,19 +1065,18 @@ export default function Financas() {
                   <h2 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-tight leading-none">Fluxo de Caixa</h2>
                 </div>
                 <div className="flex items-center gap-2">
-                  <div className="relative">
-                    <select 
-                      value={chartMonth}
-                      onChange={(e) => setChartMonth(Number(e.target.value))}
-                      className="absolute inset-0 opacity-0 cursor-pointer"
-                    >
-                      {availableMonths.map(m => (
-                        <option key={m.value} value={m.value}>{m.label}</option>
-                      ))}
-                    </select>
-                    <button className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-50 dark:bg-slate-800 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-400 border border-slate-100 dark:border-slate-800">
-                      {format(new Date(chartYear, chartMonth, 1), 'MMMM yyyy', { locale: ptBR })} <CalendarIcon className="w-3.5 h-3.5" />
-                    </button>
+                  <div className="flex items-center gap-1.5">
+                    <ModernMonthPicker
+                      value={String(chartMonth + 1).padStart(2, '0')}
+                      onChange={(val) => setChartMonth(Number(val) - 1)}
+                      includeAll={false}
+                      align="right"
+                    />
+                    <ModernYearPicker
+                      value={chartYear}
+                      onChange={setChartYear}
+                      align="right"
+                    />
                   </div>
                   <button onClick={() => showInfo('Opções extras')} className="p-1.5 text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 rounded-lg transition-colors"><MoreHorizontal className="w-4 h-4" /></button>
                 </div>
@@ -1118,15 +1121,13 @@ export default function Financas() {
               <div className="lg:col-span-4 bg-white dark:bg-slate-900 rounded-xl p-6 border border-slate-100 dark:border-slate-800 shadow-sm overflow-hidden flex flex-col h-[300px]">
                 <div className="flex items-center justify-between mb-4">
                   <h2 className="text-xs font-black text-slate-900 dark:text-white uppercase tracking-tight">Despesas</h2>
-                  <select 
-                    value={chartMonth}
-                    onChange={(e) => setChartMonth(Number(e.target.value))}
-                    className="bg-slate-100 dark:bg-slate-800 border-none rounded-lg text-[9px] font-bold py-1 px-2 focus:ring-2 focus:ring-indigo-500/20 uppercase tracking-widest text-slate-600 dark:text-slate-400"
-                  >
-                    {availableMonths.map(m => (
-                      <option key={m.value} value={m.value}>{m.label}</option>
-                    ))}
-                  </select>
+                  <ModernMonthPicker
+                    value={String(chartMonth + 1).padStart(2, '0')}
+                    onChange={(val) => setChartMonth(Number(val) - 1)}
+                    includeAll={false}
+                    align="right"
+                    className="py-1 px-2.5 text-[10px]"
+                  />
                 </div>
                 <div className="flex items-center gap-6 flex-1 overflow-hidden">
                   <div className="w-32 h-32 shrink-0">
@@ -1217,20 +1218,19 @@ export default function Financas() {
             <div className="flex items-center justify-between mb-2 px-1">
               <div className="flex items-center gap-4">
                 <h2 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-tighter">Histórico de Transações</h2>
-                <div className="relative">
-                  <select 
-                    value={chartYear}
-                    onChange={(e) => setChartYear(Number(e.target.value))}
-                    className="absolute inset-0 opacity-0 cursor-pointer"
-                  >
-                    {[2023, 2024, 2025, 2026, 2027].map(y => (
-                      <option key={y} value={y}>{y}</option>
-                    ))}
-                  </select>
-                  <button className="flex items-center gap-1.5 px-3 py-1 bg-slate-50 dark:bg-slate-800 rounded-lg text-[10px] font-black text-indigo-600 border border-slate-100 dark:border-slate-800 uppercase tracking-tighter">
-                    Ano: {chartYear} <Filter className="w-3 h-3" />
-                  </button>
-                </div>
+                <ModernYearPicker
+                  value={chartYear}
+                  onChange={setChartYear}
+                  align="left"
+                  className="inline-flex items-center gap-1.5 px-3 py-1 bg-slate-50 dark:bg-slate-800 rounded-lg text-[10px] font-black text-indigo-600 dark:text-indigo-400 border border-slate-200 dark:border-slate-700 hover:border-indigo-400 uppercase tracking-tighter cursor-pointer"
+                >
+                  {() => (
+                    <>
+                      <span>Ano: {chartYear}</span>
+                      <Filter className="w-3 h-3" />
+                    </>
+                  )}
+                </ModernYearPicker>
               </div>
               <button 
                 onClick={() => setActiveTab('overview')}
@@ -1383,20 +1383,19 @@ export default function Financas() {
             <div className="flex items-center justify-between mb-0 px-1">
               <div className="flex items-center gap-4">
                 <h2 className="text-sm font-black text-slate-900 dark:text-white uppercase tracking-tighter">Gestão de Faturas</h2>
-                <div className="relative">
-                  <select 
-                    value={chartYear}
-                    onChange={(e) => setChartYear(Number(e.target.value))}
-                    className="absolute inset-0 opacity-0 cursor-pointer"
-                  >
-                    {[2023, 2024, 2025, 2026, 2027].map(y => (
-                      <option key={y} value={y}>{y}</option>
-                    ))}
-                  </select>
-                  <button className="flex items-center gap-1.5 px-3 py-1 bg-slate-50 dark:bg-slate-800 rounded-lg text-[10px] font-black text-indigo-600 border border-slate-100 dark:border-slate-800 uppercase tracking-tighter">
-                    Ano: {chartYear} <Filter className="w-3 h-3" />
-                  </button>
-                </div>
+                <ModernYearPicker
+                  value={chartYear}
+                  onChange={setChartYear}
+                  align="left"
+                  className="inline-flex items-center gap-1.5 px-3 py-1 bg-slate-50 dark:bg-slate-800 rounded-lg text-[10px] font-black text-indigo-600 dark:text-indigo-400 border border-slate-200 dark:border-slate-700 hover:border-indigo-400 uppercase tracking-tighter cursor-pointer"
+                >
+                  {() => (
+                    <>
+                      <span>Ano: {chartYear}</span>
+                      <Filter className="w-3 h-3" />
+                    </>
+                  )}
+                </ModernYearPicker>
               </div>
             </div>
             <div className="space-y-1.5">
@@ -1701,10 +1700,10 @@ export default function Financas() {
               className="absolute inset-0 bg-slate-950/60 backdrop-blur-md" 
             />
             <motion.div 
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              initial={{ opacity: 0, scale: 0.95, y: 16 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: 20 }}
-              className="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-xl shadow-2xl overflow-hidden border border-white/10"
+              exit={{ opacity: 0, scale: 0.95, y: 16 }}
+              className="relative w-full max-w-[440px] bg-white dark:bg-slate-900 rounded-2xl shadow-2xl overflow-hidden border border-slate-200/70 dark:border-slate-700/80"
             >
               {(() => {
                 const selectedCard = configs.find(c => c.id === (selectedCardIdForTransaction || activeConfig?.id));
@@ -1712,61 +1711,67 @@ export default function Financas() {
                 
                 return (
                   <div 
-                    className={`p-6 text-white transition-all duration-500 relative overflow-hidden h-36 flex items-center justify-between ${bankInfo?.color || 'bg-slate-900'}`}
+                    className={`px-5 py-3.5 text-white transition-all duration-500 relative overflow-hidden h-24 flex items-center justify-between ${bankInfo?.color || 'bg-slate-900'}`}
                   >
+                    {/* Close button */}
+                    <button
+                      type="button"
+                      onClick={() => setIsTransactionModalOpen(false)}
+                      aria-label="Fechar"
+                      className="absolute top-2.5 right-2.5 z-20 w-6 h-6 rounded-lg bg-black/25 hover:bg-black/40 backdrop-blur-sm flex items-center justify-center text-white/90 transition-colors cursor-pointer"
+                    >
+                      <span className="text-sm leading-none">&times;</span>
+                    </button>
+
                     {/* If we have a custom bgImage, show it on the right without deforming */}
                     {selectedCard?.bgImage ? (
                       <>
                         <div 
-                          className="absolute right-4 top-1/2 -translate-y-1/2 w-48 aspect-[1.586/1] rounded-xl shadow-2xl rotate-[-8deg] border border-white/20 opacity-95"
+                          className="absolute right-8 top-1/2 -translate-y-1/2 w-36 aspect-[1.586/1] rounded-lg shadow-2xl rotate-[-8deg] border border-white/20 opacity-95"
                           style={{
                             backgroundImage: `url(${selectedCard.bgImage})`,
                             backgroundSize: '100% 100%',
                             backgroundPosition: 'center',
                           }}
                         />
-                        {/* Gradient to fade from left back to right so text is readable */}
                         <div className={`absolute inset-0 bg-gradient-to-r ${bankInfo?.color ? bankInfo.color.replace('bg-gradient-to-br ', '').split(' ')[0].replace('from-', '') : 'slate-900'} via-black/40 to-transparent`} />
-                        <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-black/30 to-transparent" />
+                        <div className="absolute inset-0 bg-gradient-to-r from-black/65 via-black/30 to-transparent" />
                       </>
                     ) : (
                       <>
-                        {/* Fallbacks if no image */}
                         {selectedCard?.bank === 'Digio' && (
                           <div className="absolute inset-0 opacity-20" style={{ backgroundImage: 'radial-gradient(circle, white 0.5px, transparent 0.5px)', backgroundSize: '4px 4px' }} />
                         )}
-                        <div className={`absolute top-0 right-0 w-32 h-32 ${bankInfo?.secondary || 'bg-white/10'} rounded-full -mr-16 -mt-16 blur-2xl opacity-40`} />
+                        <div className={`absolute top-0 right-0 w-28 h-28 ${bankInfo?.secondary || 'bg-white/10'} rounded-full -mr-14 -mt-14 blur-2xl opacity-40`} />
                       </>
                     )}
 
-                    <div className="relative z-10 flex flex-col justify-center w-full">
-                      <div className="space-y-1">
-                        {!selectedCard?.bgImage && (
-                          <div className="flex items-center gap-3 mb-2">
-                            <CreditCardChip />
-                            <Wifi className="w-4 h-4 text-white/60 rotate-90" />
-                          </div>
-                        )}
-                        <h2 className="text-2xl font-bold tracking-tight leading-none mb-1 drop-shadow-xl">Nova Compra</h2>
-                        <p className="text-white/90 text-[10px] font-black italic opacity-90 uppercase tracking-widest drop-shadow-md">
-                          {selectedCard?.bank || selectedCard?.label}
-                        </p>
-                      </div>
+                    <div className="relative z-10 flex flex-col justify-center min-w-0">
+                      {!selectedCard?.bgImage && (
+                        <div className="flex items-center gap-2 mb-1 scale-90 origin-left">
+                          <CreditCardChip />
+                          <Wifi className="w-3.5 h-3.5 text-white/60 rotate-90" />
+                        </div>
+                      )}
+                      <h2 className="text-lg font-bold tracking-tight leading-none drop-shadow-lg">Nova Compra</h2>
+                      <p className="text-white/90 text-[10px] font-bold italic uppercase tracking-widest mt-1 drop-shadow-md truncate">
+                        {selectedCard?.bank || selectedCard?.label}
+                      </p>
                     </div>
                     
                     {!selectedCard?.bgImage && (
-                      <div className="relative z-10 flex flex-col items-end gap-2 shrink-0">
+                      <div className="relative z-10 flex flex-col items-end gap-1.5 shrink-0 pr-6">
                         {selectedCard?.bank === 'Digio' ? (
-                          <span className="text-xl font-black italic tracking-tighter leading-none lowercase drop-shadow-md">digio</span>
+                          <span className="text-base font-black italic tracking-tighter leading-none lowercase drop-shadow-md">digio</span>
                         ) : (
-                          <span className="text-[10px] font-black uppercase tracking-[0.3em] opacity-80 drop-shadow-md">
+                          <span className="text-[9.5px] font-black uppercase tracking-[0.25em] opacity-85 drop-shadow-md">
                             {selectedCard?.bank || 'CARD'}
                           </span>
                         )}
                         <img 
                           src="https://upload.wikimedia.org/wikipedia/commons/5/5e/Visa_Inc._logo.svg" 
                           alt="Visa" 
-                          className="h-3 brightness-0 invert opacity-80" 
+                          className="h-2.5 brightness-0 invert opacity-80" 
                           referrerPolicy="no-referrer" 
                         />
                       </div>
@@ -1775,85 +1780,98 @@ export default function Financas() {
                 );
               })()}
 
-              <form onSubmit={handleAddTransaction} className="p-6 space-y-3">
-                <div className="flex items-center gap-2 mb-2 p-2.5 bg-slate-50 dark:bg-slate-800/80 rounded-lg border border-slate-100 dark:border-slate-700 cursor-pointer" onClick={() => setIsPixTransaction(!isPixTransaction)}>
-                   <input type="checkbox" id="isPix" checked={isPixTransaction} onChange={e => setIsPixTransaction(e.target.checked)} className="w-4 h-4 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500 bg-white" />
-                   <label htmlFor="isPix" className="text-xs font-bold text-slate-700 dark:text-slate-300 cursor-pointer flex-1 select-none flex items-center justify-between">
+              <form onSubmit={handleAddTransaction} className="p-4 space-y-2.5">
+                <div 
+                  className={`flex items-center gap-2 px-2.5 py-1.5 rounded-lg border transition-colors cursor-pointer ${
+                    isPixTransaction
+                      ? 'bg-indigo-50/70 dark:bg-indigo-500/10 border-indigo-200 dark:border-indigo-500/30'
+                      : 'bg-slate-50 dark:bg-slate-800/80 border-slate-200/70 dark:border-slate-700'
+                  }`}
+                  onClick={() => setIsPixTransaction(!isPixTransaction)}
+                >
+                   <input type="checkbox" id="isPix" checked={isPixTransaction} onChange={e => setIsPixTransaction(e.target.checked)} className="w-3.5 h-3.5 text-indigo-600 rounded border-slate-300 focus:ring-indigo-500 bg-white" />
+                   <label htmlFor="isPix" className="text-[11px] font-semibold text-slate-700 dark:text-slate-200 cursor-pointer flex-1 select-none flex items-center justify-between">
                      Este lançamento é um PIX de Crédito
-                     {isPixTransaction && <Zap className="w-4 h-4 text-indigo-500" />}
+                     {isPixTransaction && <Zap className="w-3.5 h-3.5 text-indigo-500" />}
                    </label>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-2.5">
                   {isPixTransaction ? (
                     <div>
-                      <label className="flex justify-between items-center block text-[9px] font-bold text-slate-400 uppercase mb-1 tracking-widest ml-1">
+                      <label className="flex justify-between items-center text-[9.5px] font-bold text-slate-500 dark:text-slate-400 uppercase mb-1 tracking-wider ml-0.5">
                         Destinatário PIX
-                        <button type="button" onClick={(e) => { e.stopPropagation(); setIsPixContactModalOpen(true); }} className="text-indigo-500 hover:text-indigo-600 flex items-center gap-0.5"><Plus className="w-3 h-3"/> Novo</button>
+                        <button type="button" onClick={(e) => { e.stopPropagation(); setIsPixContactModalOpen(true); }} className="text-indigo-500 hover:text-indigo-600 flex items-center gap-0.5 cursor-pointer"><Plus className="w-3 h-3"/> Novo</button>
                       </label>
-                      <select required name="pixContactId" className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700/50 rounded-lg h-10 px-4 text-sm font-bold focus:ring-2 focus:ring-indigo-500/20 transition-all outline-none">
+                      <select required name="pixContactId" className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg h-8.5 px-2.5 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:ring-1 focus:ring-indigo-500 transition-all outline-none">
                         <option value="">Selecione um contato...</option>
                         {pixContacts.map(c => <option key={c.id} value={c.id}>{c.name} ({c.pixKey})</option>)}
                       </select>
                     </div>
                   ) : (
                     <div>
-                      <label className="block text-[9px] font-bold text-slate-400 uppercase mb-1 tracking-widest ml-1">Descrição Principal</label>
-                      <input required name="description" placeholder="Ex: Supermercado" className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700/50 rounded-lg h-10 px-4 text-sm font-bold focus:ring-2 focus:ring-indigo-500/20 transition-all outline-none" />
+                      <label className="block text-[9.5px] font-bold text-slate-500 dark:text-slate-400 uppercase mb-1 tracking-wider ml-0.5">Descrição Principal</label>
+                      <input required name="description" placeholder="Ex: Supermercado" className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg h-8.5 px-2.5 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:ring-1 focus:ring-indigo-500 transition-all outline-none" />
                     </div>
                   )}
                   <div>
-                    <label className="block text-[9px] font-bold text-slate-400 uppercase mb-1 tracking-widest ml-1">Cartão de Crédito</label>
+                    <label className="block text-[9.5px] font-bold text-slate-500 dark:text-slate-400 uppercase mb-1 tracking-wider ml-0.5">Cartão de Crédito</label>
                     <select 
                       name="cardId" 
                       defaultValue={activeConfig?.id} 
                       onChange={(e) => setSelectedCardIdForTransaction(e.target.value)}
-                      className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700/50 rounded-lg h-10 px-4 text-sm font-bold focus:ring-2 focus:ring-indigo-500/20 transition-all outline-none"
+                      className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg h-8.5 px-2.5 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:ring-1 focus:ring-indigo-500 transition-all outline-none"
                     >
                       {configs.map(c => <option key={c.id} value={c.id}>{c.label} {c.isMain ? '⭐' : ''}</option>)}
                     </select>
                   </div>
                 </div>
                 
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-[9px] font-bold text-slate-400 uppercase mb-1 tracking-widest ml-1">Valor (R$)</label>
-                    <input required type="number" step="0.01" name="amount" placeholder="0.00" className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700/50 rounded-lg h-10 px-4 text-sm font-bold focus:ring-2 focus:ring-indigo-500/20 transition-all outline-none" />
+                <div className="grid grid-cols-12 gap-2.5">
+                  <div className="col-span-4">
+                    <label className="block text-[9.5px] font-bold text-slate-500 dark:text-slate-400 uppercase mb-1 tracking-wider ml-0.5">Valor (R$)</label>
+                    <input required type="number" step="0.01" name="amount" placeholder="0.00" className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg h-8.5 px-2.5 text-xs font-semibold tabular-nums text-slate-800 dark:text-slate-100 focus:ring-1 focus:ring-indigo-500 transition-all outline-none" />
                   </div>
-                  <div>
-                    <label className="block text-[9px] font-bold text-slate-400 uppercase mb-1 tracking-widest ml-1">Parcelas</label>
-                    <input type="number" name="installments" min="1" defaultValue="1" className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700/50 rounded-lg h-10 px-4 text-sm font-bold focus:ring-2 focus:ring-indigo-500/20 transition-all outline-none" />
+                  <div className="col-span-3">
+                    <label className="block text-[9.5px] font-bold text-slate-500 dark:text-slate-400 uppercase mb-1 tracking-wider ml-0.5">Parcelas</label>
+                    <input type="number" name="installments" min="1" defaultValue="1" className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg h-8.5 px-2.5 text-xs font-semibold tabular-nums text-slate-800 dark:text-slate-100 focus:ring-1 focus:ring-indigo-500 transition-all outline-none" />
+                  </div>
+                  <div className="col-span-5">
+                    <label className="block text-[9.5px] font-bold text-slate-500 dark:text-slate-400 uppercase mb-1 tracking-wider ml-0.5">Data</label>
+                    <ModernDatePicker
+                      name="date"
+                      required
+                      value={txDate}
+                      onChange={setTxDate}
+                      className="h-8.5 px-2.5 text-xs font-semibold"
+                    />
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 gap-2.5">
                   <div>
-                    <label className="block text-[9px] font-bold text-slate-400 uppercase mb-1 tracking-widest ml-1">Data</label>
-                    <input required type="date" name="date" defaultValue={new Date().toISOString().split('T')[0]} className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700/50 rounded-lg h-10 px-4 text-sm font-bold focus:ring-2 focus:ring-indigo-500/20 transition-all outline-none" />
-                  </div>
-                  <div>
-                    <label className="block text-[9px] font-bold text-slate-400 uppercase mb-1 tracking-widest ml-1">Categoria</label>
-                    <select name="category" defaultValue={isPixTransaction ? 'Transferências' : 'Outros'} className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700/50 rounded-lg h-10 px-4 text-sm font-bold focus:ring-2 focus:ring-indigo-500/20 transition-all outline-none">
+                    <label className="block text-[9.5px] font-bold text-slate-500 dark:text-slate-400 uppercase mb-1 tracking-wider ml-0.5">Categoria</label>
+                    <select name="category" defaultValue={isPixTransaction ? 'Transferências' : 'Outros'} className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg h-8.5 px-2.5 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:ring-1 focus:ring-indigo-500 transition-all outline-none">
                       {CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
                       <option value="Transferências">Transferências</option>
                     </select>
                   </div>
+                  <div>
+                    <label className="block text-[9.5px] font-bold text-slate-500 dark:text-slate-400 uppercase mb-1 tracking-wider ml-0.5">Centro de Custo</label>
+                    <input name="costCenter" placeholder="Quem comprou?" className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg h-8.5 px-2.5 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:ring-1 focus:ring-indigo-500 transition-all outline-none" />
+                  </div>
                 </div>
 
                 <div>
-                  <label className="block text-[9px] font-bold text-slate-400 uppercase mb-1 tracking-widest ml-1">Centro de Custo</label>
-                  <input name="costCenter" placeholder="Quem comprou?" className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700/50 rounded-lg h-10 px-4 text-sm font-bold focus:ring-2 focus:ring-indigo-500/20 transition-all outline-none" />
-                </div>
-                <div>
-                  <label className="block text-[9px] font-bold text-slate-400 uppercase mb-1 tracking-widest ml-1">Observação</label>
+                  <label className="block text-[9.5px] font-bold text-slate-500 dark:text-slate-400 uppercase mb-1 tracking-wider ml-0.5">Observação</label>
                   {isPixTransaction ? (
-                    <input name="pixDetails" placeholder="Ex: Pagamento almoço" className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700/50 rounded-lg h-10 px-4 text-sm font-bold focus:ring-2 focus:ring-indigo-500/20 transition-all outline-none" />
+                    <input name="pixDetails" placeholder="Ex: Pagamento almoço" className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg h-8.5 px-2.5 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:ring-1 focus:ring-indigo-500 transition-all outline-none" />
                   ) : (
-                    <input name="details" placeholder="Detalhes extras..." className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700/50 rounded-lg h-10 px-4 text-sm font-bold focus:ring-2 focus:ring-indigo-500/20 transition-all outline-none" />
+                    <input name="details" placeholder="Detalhes extras..." className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg h-8.5 px-2.5 text-xs font-semibold text-slate-800 dark:text-slate-100 focus:ring-1 focus:ring-indigo-500 transition-all outline-none" />
                   )}
                 </div>
 
-                <button type="submit" className="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-bold shadow-xl shadow-indigo-500/20 transition-all mt-2 uppercase text-[10px] tracking-widest">
+                <button type="submit" className="w-full h-9 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl font-bold shadow-md shadow-indigo-500/20 transition-all mt-1 uppercase text-[10.5px] tracking-wider cursor-pointer">
                   Confirmar Lançamento
                 </button>
               </form>

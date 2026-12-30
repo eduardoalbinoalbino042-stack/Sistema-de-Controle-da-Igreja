@@ -32,6 +32,7 @@ import { Member } from '../../lib/member-types';
 import { showSuccess, showError } from '../../lib/alerts';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import ModernDatePicker from '../ui/ModernDatePicker';
 
 interface ChurchData {
   socialName: string;
@@ -462,11 +463,10 @@ export default function Carta() {
                     <label className="text-xs font-bold text-slate-500 uppercase flex items-center gap-1.5 ml-1">
                       <Calendar className="w-3 h-3" /> Data de Emissão
                     </label>
-                    <input 
-                      type="date" 
+                    <ModernDatePicker
                       value={dataEmissao}
-                      onChange={(e) => setDataEmissao(e.target.value)}
-                      className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-4 py-1 text-sm text-slate-900 dark:text-white focus:ring-2 focus:ring-indigo-500/20 transition-all outline-none"
+                      onChange={setDataEmissao}
+                      className="h-9 px-3 rounded-xl bg-white dark:bg-slate-800"
                     />
                   </div>
 

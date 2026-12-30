@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
+import ModernDatePicker from '../ui/ModernDatePicker';
 import { 
   ChevronRight,
   ChevronLeft,
@@ -1686,11 +1687,11 @@ const EventModal = ({ event, onClose, onSave, onDelete, isNew, allEvents, catego
                       <p className="text-[11px] text-slate-600 dark:text-slate-400 mb-2 italic">{recurrenceText}</p>
                       <div className="flex items-center justify-between bg-white dark:bg-slate-800 px-2.5 py-1.5 rounded-lg border border-slate-100 dark:border-slate-700">
                         <span className="text-[10px] font-semibold text-slate-400">Finalizar em:</span>
-                        <input 
-                          type="date" 
+                        <ModernDatePicker
+                          variant="minimal"
+                          accent="cyan"
                           value={formData.recurrenceUntil || ''}
-                          onChange={e => setFormData({...formData, recurrenceUntil: e.target.value})}
-                          className="bg-transparent text-xs font-semibold text-slate-700 dark:text-slate-300 outline-none text-right"
+                          onChange={(val) => setFormData({ ...formData, recurrenceUntil: val })}
                         />
                       </div>
                     </motion.div>
