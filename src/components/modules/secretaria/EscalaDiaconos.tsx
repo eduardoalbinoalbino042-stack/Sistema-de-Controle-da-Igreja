@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { 
   Calendar as CalendarIcon, 
   Trash2, 
@@ -16,7 +17,12 @@ import {
   Loader2,
   Save,
   ChevronLeft,
-  ChevronRight
+  ChevronRight,
+  Share2,
+  MessageCircle,
+  Globe,
+  Copy,
+  X
 } from 'lucide-react';
 import { ModernMonthPicker, ModernYearPicker } from '../../ui/ModernPeriodPicker';
 import { 
@@ -259,6 +265,87 @@ export default function EscalaDiaconos() {
   };
 
   const [isExporting, setIsExporting] = useState(false);
+  const [shareModalData, setShareModalData] = useState<{
+    dataUrl: string;
+    fileName: string;
+    jpgBlob: Blob;
+    pngBlob: Blob | null;
+    monthTitle: string;
+    shareText: string;
+  } | null>(null);
+  const [copiedImage, setCopiedImage] = useState(false);
+
+  const canvasToBlob = (canvas: HTMLCanvasElement, type: string, quality?: number): Promise<Blob | null> =>
+    new Promise((resolve) => canvas.toBlob((blob) => resolve(blob), type, quality));
+
+  const buildWhatsAppSummary = (monthTitle: string) => {
+    const lines = scale.map((item) => {
+      const d = format(item.date, 'dd/MM');
+      const wdRaw = format(item.date, 'EEE', { locale: ptBR }).replace('.', '');
+      const wd = wdRaw.charAt(0).toUpperCase() + wdRaw.slice(1);
+      const marker = getDay(item.date) === 0 ? ' (Dom)' : '';
+      return `• ${d} ${wd}${marker}: ${item.deacon1.name} e ${item.deacon2.name}`;
+    });
+    return `*${monthTitle}*\n\n${lines.join('\n')}`;
+  };
+
+  const triggerDownloadDataUrl = (dataUrl: string, fileName: string) => {
+    const link = document.createElement('a');
+    link.href = dataUrl;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  const handleShareWhatsAppApp = async () => {
+    if (!shareModalData) return;
+    try {
+      const file = new File([shareModalData.jpgBlob], shareModalData.fileName, { type: 'image/jpeg' });
+      const nav = navigator as Navigator & { canShare?: (data?: ShareData) => boolean };
+      if (nav.share && (!nav.canShare || nav.canShare({ files: [file] }))) {
+        await nav.share({
+          files: [file],
+          title: shareModalData.monthTitle,
+          text: shareModalData.shareText,
+        });
+        return;
+      }
+    } catch (err: any) {
+      // User dismissed native share sheet — don't show error
+      if (err?.name === 'AbortError') return;
+    }
+
+    // Fallback: open WhatsApp App protocol directly with formatted text
+    const appUrl = `whatsapp://send?text=${encodeURIComponent(shareModalData.shareText)}`;
+    const anchor = document.createElement('a');
+    anchor.href = appUrl;
+    document.body.appendChild(anchor);
+    anchor.click();
+    document.body.removeChild(anchor);
+    showSuccess('Abrindo WhatsApp', 'A imagem JPG foi baixada — basta anexar ou colar na conversa.');
+  };
+
+  const handleCopyScheduleImage = async () => {
+    if (!shareModalData?.pngBlob) {
+      showError('Não disponível', 'Use o arquivo JPG baixado para enviar a imagem.');
+      return;
+    }
+    try {
+      const ClipboardItemCtor = (window as any).ClipboardItem;
+      if (!navigator.clipboard?.write || !ClipboardItemCtor) {
+        throw new Error('Clipboard API indisponível');
+      }
+      await navigator.clipboard.write([
+        new ClipboardItemCtor({ 'image/png': shareModalData.pngBlob }),
+      ]);
+      setCopiedImage(true);
+      showSuccess('Imagem copiada!', 'Agora pressione Ctrl+V na conversa do WhatsApp Web.');
+      setTimeout(() => setCopiedImage(false), 2500);
+    } catch {
+      showError('Não foi possível copiar', 'Use o arquivo JPG baixado para anexar no WhatsApp.');
+    }
+  };
 
   const escapeHtml = (value: string) =>
     value
@@ -441,14 +528,22 @@ export default function EscalaDiaconos() {
       ctx.strokeRect(tableX, padTop + titleAreaH, tableW, tableH);
 
       const imgData = canvas.toDataURL('image/jpeg', 0.96);
-      const link = document.createElement('a');
-      link.href = imgData;
-      link.download = fileName;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+      const jpgBlob = (await canvasToBlob(canvas, 'image/jpeg', 0.96)) || new Blob();
+      const pngBlob = await canvasToBlob(canvas, 'image/png');
+      const shareText = buildWhatsAppSummary(monthTitle);
 
-      showSuccess('Sucesso', 'Imagem JPG da escala baixada.');
+      triggerDownloadDataUrl(imgData, fileName);
+      setCopiedImage(false);
+      setShareModalData({
+        dataUrl: imgData,
+        fileName,
+        jpgBlob,
+        pngBlob,
+        monthTitle,
+        shareText,
+      });
+
+      showSuccess('JPG gerado com sucesso!', 'Escolha como deseja compartilhar no WhatsApp.');
     } catch (error: any) {
       console.error('Erro detalhado na exportação JPG:', error);
       showError('Erro de Exportação', 'Não foi possível gerar o JPG. Tente novamente ou use PDF.');
@@ -975,6 +1070,130 @@ export default function EscalaDiaconos() {
           </div>
         )}
       </div>
+
+      {/* WhatsApp Share Modal after JPG export */}
+      {typeof document !== 'undefined' &&
+        createPortal(
+          <AnimatePresence>
+            {shareModalData && (
+              <div className="fixed inset-0 z-[250] flex items-center justify-center p-4">
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  onClick={() => setShareModalData(null)}
+                  className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"
+                />
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.95, y: 16 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.95, y: 16 }}
+                  transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                  className="relative w-full max-w-[420px] bg-white dark:bg-slate-900 rounded-2xl shadow-2xl overflow-hidden border border-slate-200/80 dark:border-slate-700/80"
+                >
+                  {/* Gradient Card Header */}
+                  <div className="px-5 py-3.5 h-22 text-white relative overflow-hidden flex items-center justify-between bg-gradient-to-br from-emerald-600 via-emerald-500 to-teal-600">
+                    <div className="absolute top-0 right-0 w-28 h-28 bg-white/15 rounded-full -mr-12 -mt-12 blur-2xl pointer-events-none" />
+                    <div className="absolute right-8 top-1/2 -translate-y-1/2 rotate-[-12deg] opacity-[0.16] pointer-events-none">
+                      <MessageCircle className="w-20 h-20 text-white" strokeWidth={1.75} />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShareModalData(null)}
+                      aria-label="Fechar"
+                      className="absolute top-2.5 right-2.5 z-20 w-6 h-6 rounded-lg bg-black/25 hover:bg-black/40 backdrop-blur-sm flex items-center justify-center text-white/90 transition-colors cursor-pointer"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+
+                    <div className="relative z-10 flex items-center gap-3 min-w-0 pr-8">
+                      <div className="w-10 h-10 rounded-xl bg-white/20 backdrop-blur-sm border border-white/25 flex items-center justify-center shrink-0">
+                        <Share2 className="w-5 h-5 text-white" />
+                      </div>
+                      <div className="min-w-0">
+                        <h3 className="text-base font-bold tracking-tight leading-tight truncate">
+                          Compartilhar Escala
+                        </h3>
+                        <p className="text-white/90 text-[10px] font-bold uppercase tracking-widest mt-0.5 truncate">
+                          JPG salvo e pronto para envio
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Body */}
+                  <div className="p-4 space-y-3.5">
+                    {/* Thumbnail Preview */}
+                    <div className="rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-800/60 p-2 overflow-hidden">
+                      <img
+                        src={shareModalData.dataUrl}
+                        alt={shareModalData.monthTitle}
+                        className="w-full max-h-44 object-contain rounded-lg bg-white"
+                      />
+                    </div>
+
+                    <p className="text-[11.5px] text-slate-500 dark:text-slate-400 text-center leading-relaxed">
+                      A imagem foi baixada automaticamente. Escolha como deseja compartilhar:
+                    </p>
+
+                    {/* Primary WhatsApp Options */}
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <button
+                        type="button"
+                        onClick={handleShareWhatsAppApp}
+                        className="h-11 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs flex items-center justify-center gap-2 shadow-md shadow-emerald-500/20 dark:shadow-none active:scale-[0.98] transition-all cursor-pointer"
+                      >
+                        <MessageCircle className="w-4 h-4 shrink-0" />
+                        <span>WhatsApp App</span>
+                      </button>
+
+                      <a
+                        href={`https://web.whatsapp.com/send?text=${encodeURIComponent(shareModalData.shareText)}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="h-11 px-3 rounded-xl bg-[#128C7E] hover:bg-[#0e7468] text-white font-semibold text-xs flex items-center justify-center gap-2 shadow-md shadow-teal-500/20 dark:shadow-none active:scale-[0.98] transition-all"
+                      >
+                        <Globe className="w-4 h-4 shrink-0" />
+                        <span>WhatsApp Web</span>
+                      </a>
+                    </div>
+
+                    {/* Utility Actions */}
+                    <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-100 dark:border-slate-800">
+                      <button
+                        type="button"
+                        onClick={handleCopyScheduleImage}
+                        className="h-9 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-[11.5px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                      >
+                        {copiedImage ? (
+                          <>
+                            <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                            <span>Copiada!</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="w-3.5 h-3.5" />
+                            <span>Copiar imagem</span>
+                          </>
+                        )}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => triggerDownloadDataUrl(shareModalData.dataUrl, shareModalData.fileName)}
+                        className="h-9 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold text-[11.5px] flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>Baixar JPG</span>
+                      </button>
+                    </div>
+                  </div>
+                </motion.div>
+              </div>
+            )}
+          </AnimatePresence>,
+          document.body
+        )}
     </div>
   );
 }
