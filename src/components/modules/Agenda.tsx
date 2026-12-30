@@ -945,7 +945,8 @@ const EventModal = ({ event, onClose, onSave, onDelete, isNew, allEvents, catego
     const checkAuth = async () => {
       try {
         const res = await fetch('/api/auth/status');
-        if (res.ok) {
+        const contentType = res.headers.get('content-type') || '';
+        if (res.ok && contentType.includes('application/json')) {
           const status = await res.json();
           setAuthStatus(status);
         }
@@ -971,6 +972,11 @@ const EventModal = ({ event, onClose, onSave, onDelete, isNew, allEvents, catego
   const handleConnect = async (provider: 'google') => {
     try {
       const res = await fetch(`/api/auth/${provider}/url`);
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        showError('Servidor indisponível', `Este endereço (${window.location.hostname}) não executa o servidor de autenticação Google.`);
+        return;
+      }
       const data = await res.json();
       
       if (!res.ok) {

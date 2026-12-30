@@ -7,70 +7,250 @@ const MySwal = withReactContent(Swal);
 const getModalTheme = () => {
   const root = document.documentElement;
   if (root.classList.contains('dark')) {
-    return { background: '#1e2636', color: '#eef2f7' };
+    return {
+      isDark: true,
+      isSepia: false,
+      background: '#1e2636',
+      color: '#eef2f7',
+      border: '#324056',
+      titleColor: '#f1f5f9',
+      subtitleColor: '#94a3b8',
+      cancelBg: '#273246',
+      cancelHoverBg: '#324056',
+      cancelText: '#cbd5e1',
+      cancelBorder: '#3b4b65',
+      shadow: '0 24px 60px -16px rgba(0, 0, 0, 0.65)',
+      divider: '#2c384d',
+    };
   }
   if (root.classList.contains('theme-sepia')) {
-    return { background: '#f6f2ea', color: '#28221c' };
+    return {
+      isDark: false,
+      isSepia: true,
+      background: '#f6f2ea',
+      color: '#28221c',
+      border: '#cdc3b3',
+      titleColor: '#28221c',
+      subtitleColor: '#665a4d',
+      cancelBg: '#eae2d3',
+      cancelHoverBg: '#dfd5c3',
+      cancelText: '#3e352c',
+      cancelBorder: '#cdc3b3',
+      shadow: '0 24px 52px -18px rgba(48, 36, 24, 0.28)',
+      divider: '#ded6c7',
+    };
   }
-  return { background: '#ffffff', color: '#0f172a' };
+  return {
+    isDark: false,
+    isSepia: false,
+    background: '#ffffff',
+    color: '#0f172a',
+    border: '#e2e8f0',
+    titleColor: '#0f172a',
+    subtitleColor: '#475569',
+    cancelBg: '#f1f5f9',
+    cancelHoverBg: '#e2e8f0',
+    cancelText: '#334155',
+    cancelBorder: '#e2e8f0',
+    shadow: '0 24px 56px -18px rgba(15, 23, 42, 0.24)',
+    divider: '#f1f5f9',
+  };
+};
+
+type ModalTone = 'primary' | 'success' | 'danger' | 'warning';
+
+const escapeHtml = (value: string): string =>
+  String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
+const getToneStyles = (tone: ModalTone) => {
+  const root = document.documentElement;
+  const isDark = root.classList.contains('dark');
+  const isSepia = root.classList.contains('theme-sepia');
+
+  switch (tone) {
+    case 'danger':
+      return {
+        btnClass:
+          'bg-rose-600 hover:bg-rose-500 text-white shadow-sm shadow-rose-500/20',
+        iconBg: isDark
+          ? 'rgba(244, 63, 94, 0.16)'
+          : isSepia
+            ? '#f5deda'
+            : '#fff1f2',
+        iconBorder: isDark
+          ? 'rgba(244, 63, 94, 0.30)'
+          : isSepia
+            ? '#e2b5ae'
+            : '#ffe4e6',
+        iconColor: isDark ? '#fb7185' : isSepia ? '#9f2d23' : '#e11d48',
+        svg: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>`,
+      };
+    case 'success':
+      return {
+        btnClass:
+          'bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm shadow-emerald-500/20',
+        iconBg: isDark
+          ? 'rgba(16, 185, 129, 0.16)'
+          : isSepia
+            ? '#e1ecde'
+            : '#ecfdf5',
+        iconBorder: isDark
+          ? 'rgba(16, 185, 129, 0.30)'
+          : isSepia
+            ? '#b6cfaf'
+            : '#d1fae5',
+        iconColor: isDark ? '#34d399' : isSepia ? '#2f6537' : '#059669',
+        svg: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>`,
+      };
+    case 'warning':
+      return {
+        btnClass:
+          'bg-amber-600 hover:bg-amber-500 text-white shadow-sm shadow-amber-500/20',
+        iconBg: isDark
+          ? 'rgba(245, 158, 11, 0.16)'
+          : isSepia
+            ? '#f4e8ce'
+            : '#fffbeb',
+        iconBorder: isDark
+          ? 'rgba(245, 158, 11, 0.30)'
+          : isSepia
+            ? '#d9c293'
+            : '#fef3c7',
+        iconColor: isDark ? '#fbbf24' : isSepia ? '#8a5713' : '#d97706',
+        svg: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>`,
+      };
+    case 'primary':
+    default:
+      return {
+        btnClass:
+          'bg-cyan-600 hover:bg-cyan-500 text-white shadow-sm shadow-cyan-500/20',
+        iconBg: isDark
+          ? 'rgba(6, 182, 212, 0.16)'
+          : isSepia
+            ? '#e7dfd0'
+            : '#ecfeff',
+        iconBorder: isDark
+          ? 'rgba(6, 182, 212, 0.30)'
+          : isSepia
+            ? '#c9bea9'
+            : '#cffafe',
+        iconColor: isDark ? '#22d3ee' : isSepia ? '#6d4b2a' : '#0891b2',
+        svg: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>`,
+      };
+  }
+};
+
+const buildConfirmHtml = (
+  title: string,
+  subtitleHtml: string,
+  tone: ModalTone,
+) => {
+  const theme = getModalTheme();
+  const toneStyles = getToneStyles(tone);
+  return `
+    <div style="display:flex;flex-direction:column;align-items:center;text-align:center;padding:4px 4px 0;">
+      <div style="width:48px;height:48px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:${toneStyles.iconBg};border:1px solid ${toneStyles.iconBorder};color:${toneStyles.iconColor};margin-bottom:14px;">
+        ${toneStyles.svg}
+      </div>
+      <h3 style="margin:0;font-size:17px;font-weight:700;line-height:1.3;color:${theme.titleColor};letter-spacing:-0.01em;">
+        ${escapeHtml(title)}
+      </h3>
+      ${
+        subtitleHtml
+          ? `<p style="margin:8px 0 0;font-size:13.5px;font-weight:400;line-height:1.55;color:${theme.subtitleColor};max-width:340px;">${subtitleHtml}</p>`
+          : ''
+      }
+    </div>
+  `;
+};
+
+const buildPopupStyle = (popup: HTMLElement) => {
+  const theme = getModalTheme();
+  popup.style.borderRadius = '20px';
+  popup.style.border = `1px solid ${theme.border}`;
+  popup.style.boxShadow = theme.shadow;
+  popup.style.padding = '24px';
+  const cancelBtn = popup.querySelector('.swal2-cancel') as HTMLElement | null;
+  if (cancelBtn) {
+    cancelBtn.style.backgroundColor = theme.cancelBg;
+    cancelBtn.style.color = theme.cancelText;
+    cancelBtn.style.border = `1px solid ${theme.cancelBorder}`;
+  }
+};
+
+const getBaseModalConfig = (tone: ModalTone) => {
+  const theme = getModalTheme();
+  const toneStyles = getToneStyles(tone);
+  return {
+    background: theme.background,
+    color: theme.color,
+    width: '410px',
+    buttonsStyling: false,
+    didOpen: (popup: HTMLElement) => buildPopupStyle(popup),
+    customClass: {
+      popup: 'font-sans !rounded-[20px]',
+      title: 'hidden',
+      htmlContainer: '!m-0 !p-0 !overflow-visible',
+      actions: '!grid !grid-cols-2 !gap-2.5 !w-full !p-0 !m-0 !mt-6',
+      cancelButton:
+        'col-span-1 order-1 font-semibold py-2.5 px-4 rounded-xl text-sm transition-all hover:opacity-90 active:scale-[0.98] !w-full !m-0 cursor-pointer',
+      confirmButton: `col-span-1 order-2 font-semibold py-2.5 px-4 rounded-xl text-sm transition-all active:scale-[0.98] !w-full !m-0 cursor-pointer ${toneStyles.btnClass}`,
+    },
+  };
 };
 
 export const confirmSaveAction = async (isEdit: boolean = false): Promise<boolean> => {
-  const { background, color } = getModalTheme();
-  
-  const titleText = isEdit ? 'Confirmar Alterações?' : 'Salvar Registro?';
-  const subtitleText = isEdit 
-    ? 'Deseja realmente salvar as alterações feitas neste registro?' 
+  const tone: ModalTone = isEdit ? 'primary' : 'success';
+  const titleText = isEdit ? 'Confirmar alterações?' : 'Salvar registro?';
+  const subtitleText = isEdit
+    ? 'Deseja realmente salvar as alterações feitas neste registro?'
     : 'Deseja realmente salvar este novo registro?';
-    
-  const titleColorClass = isEdit ? 'text-blue-500' : 'text-emerald-500';
-  const confirmBtnClass = isEdit 
-    ? 'bg-blue-500 hover:bg-blue-600 shadow-lg shadow-blue-100 dark:shadow-none' 
-    : 'bg-emerald-500 hover:bg-emerald-600 shadow-lg shadow-emerald-100 dark:shadow-none';
 
   const result = await MySwal.fire({
-    background,
-    color,
-    width: '380px',
+    ...getBaseModalConfig(tone),
     showCancelButton: true,
     confirmButtonText: 'Salvar',
     cancelButtonText: 'Cancelar',
-    buttonsStyling: false,
-    customClass: {
-      popup: 'border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl px-4 py-8 font-sans',
-      title: 'hidden',
-      htmlContainer: 'm-0 p-0',
-      actions: '!grid !grid-cols-2 !gap-3 !w-full !px-4 !m-0 !mt-6',
-      cancelButton: 'col-span-1 order-1 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold py-2.5 rounded-xl text-xs uppercase tracking-widest transition-transform active:scale-95 !w-full !m-0',
-      confirmButton: `col-span-1 order-2 text-white font-bold py-2.5 rounded-xl text-xs uppercase tracking-widest transition-transform active:scale-95 !w-full !m-0 ${confirmBtnClass}`,
-    },
-    html: `<div class="text-[17px] font-black uppercase tracking-wide text-center m-0 p-0 ${titleColorClass}">${titleText}</div><div class="text-xs text-slate-500 dark:text-slate-400 mt-2 text-center leading-relaxed font-bold uppercase tracking-wider">${subtitleText}</div>`,
+    html: buildConfirmHtml(titleText, escapeHtml(subtitleText), tone),
   });
   return result.isConfirmed;
 };
 
 export const confirmRecurrentDeleteAction = async (): Promise<'single' | 'series' | null> => {
-  const { background, color } = getModalTheme();
+  const theme = getModalTheme();
   const result = await MySwal.fire({
-    background,
-    color,
-    width: '380px',
+    background: theme.background,
+    color: theme.color,
+    width: '410px',
     showCancelButton: true,
     showDenyButton: true,
     confirmButtonText: 'Apenas este',
     denyButtonText: 'Toda a série',
     cancelButtonText: 'Cancelar',
     buttonsStyling: false,
+    didOpen: (popup: HTMLElement) => buildPopupStyle(popup),
     customClass: {
-      popup: 'border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl px-4 py-8 font-sans',
+      popup: 'font-sans !rounded-[20px]',
       title: 'hidden',
-      htmlContainer: 'm-0 p-0',
-      actions: '!grid !grid-cols-2 !gap-3 !w-full !px-4 !m-0 !mt-6',
-      denyButton: 'col-span-2 order-1 bg-rose-700 hover:bg-rose-800 text-white font-bold py-2.5 rounded-xl text-xs uppercase tracking-widest transition-transform active:scale-95 !w-full !m-0 shadow-lg shadow-rose-100 dark:shadow-none',
-      cancelButton: 'col-span-1 order-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold py-2.5 rounded-xl text-xs uppercase tracking-widest transition-transform active:scale-95 !w-full !m-0',
-      confirmButton: 'col-span-1 order-3 bg-red-500 hover:bg-red-600 text-white font-bold py-2.5 rounded-xl text-xs uppercase tracking-widest transition-transform active:scale-95 !w-full !m-0 shadow-lg shadow-red-100 dark:shadow-none',
+      htmlContainer: '!m-0 !p-0 !overflow-visible',
+      actions: '!grid !grid-cols-2 !gap-2.5 !w-full !p-0 !m-0 !mt-6',
+      denyButton:
+        'col-span-2 order-1 bg-rose-700 hover:bg-rose-600 text-white font-semibold py-2.5 px-4 rounded-xl text-sm transition-all active:scale-[0.98] !w-full !m-0 cursor-pointer shadow-sm',
+      cancelButton:
+        'col-span-1 order-2 font-semibold py-2.5 px-4 rounded-xl text-sm transition-all hover:opacity-90 active:scale-[0.98] !w-full !m-0 cursor-pointer',
+      confirmButton:
+        'col-span-1 order-3 bg-rose-600 hover:bg-rose-500 text-white font-semibold py-2.5 px-4 rounded-xl text-sm transition-all active:scale-[0.98] !w-full !m-0 cursor-pointer shadow-sm',
     },
-    html: `<div class="text-[17px] font-black uppercase tracking-wide text-center m-0 p-0 text-red-500">Excluir Recorrência?</div><div class="text-xs text-slate-500 dark:text-slate-400 mt-2 text-center leading-relaxed font-bold uppercase tracking-wider">Deseja excluir apenas esta transação ou toda a série recorrente?</div>`,
+    html: buildConfirmHtml(
+      'Excluir recorrência?',
+      'Deseja excluir apenas esta transação ou toda a série recorrente?',
+      'danger',
+    ),
   });
 
   if (result.isConfirmed) return 'single';
@@ -79,45 +259,44 @@ export const confirmRecurrentDeleteAction = async (): Promise<'single' | 'series
 };
 
 export const confirmInstallmentAction = async (mode: 'edit' | 'delete' = 'edit'): Promise<'single' | 'series' | null> => {
-  const { background, color } = getModalTheme();
-  
+  const theme = getModalTheme();
   const isDelete = mode === 'delete';
-  
-  const titleText = isDelete ? 'Excluir Parcelas?' : 'Alterar Parcelas?';
-  const subtitleText = isDelete 
-    ? 'Esta compra possui parcelas. Deseja excluir apenas esta ou toda a série?' 
+  const tone: ModalTone = isDelete ? 'danger' : 'primary';
+
+  const titleText = isDelete ? 'Excluir parcelas?' : 'Alterar parcelas?';
+  const subtitleText = isDelete
+    ? 'Esta compra possui parcelas. Deseja excluir apenas esta ou toda a série?'
     : 'Esta compra possui parcelas. Deseja alterar apenas esta ou toda a série?';
 
-  // Styles based on mode
-  const titleColorClass = isDelete ? 'text-red-500' : 'text-blue-500';
-  const primaryBtnClass = isDelete 
-    ? 'bg-red-500 hover:bg-red-600 shadow-lg shadow-red-100 dark:shadow-none' 
-    : 'bg-blue-500 hover:bg-blue-600 shadow-lg shadow-blue-100 dark:shadow-none';
-    
-  const secondaryBtnClass = isDelete 
-    ? 'bg-rose-700 hover:bg-rose-800 shadow-lg shadow-rose-100 dark:shadow-none' 
-    : 'bg-indigo-600 hover:bg-indigo-700 shadow-lg shadow-indigo-100 dark:shadow-none';
+  const primaryBtnClass = isDelete
+    ? 'bg-rose-600 hover:bg-rose-500 text-white shadow-sm'
+    : 'bg-cyan-600 hover:bg-cyan-500 text-white shadow-sm';
+  const secondaryBtnClass = isDelete
+    ? 'bg-rose-700 hover:bg-rose-600 text-white shadow-sm'
+    : 'bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm';
 
   const result = await MySwal.fire({
-    background,
-    color,
-    width: '380px',
+    background: theme.background,
+    color: theme.color,
+    width: '410px',
     showCancelButton: true,
     showDenyButton: true,
     confirmButtonText: 'Apenas esta',
     denyButtonText: 'Todas as parcelas',
     cancelButtonText: 'Cancelar',
     buttonsStyling: false,
+    didOpen: (popup: HTMLElement) => buildPopupStyle(popup),
     customClass: {
-      popup: 'border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl px-4 py-8 font-sans',
+      popup: 'font-sans !rounded-[20px]',
       title: 'hidden',
-      htmlContainer: 'm-0 p-0',
-      actions: '!grid !grid-cols-2 !gap-3 !w-full !px-4 !m-0 !mt-6',
-      denyButton: `col-span-2 order-1 ${secondaryBtnClass} text-white font-bold py-2.5 rounded-xl text-xs uppercase tracking-widest transition-transform active:scale-95 !w-full !m-0`,
-      cancelButton: 'col-span-1 order-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold py-2.5 rounded-xl text-xs uppercase tracking-widest transition-transform active:scale-95 !w-full !m-0',
-      confirmButton: `col-span-1 order-3 ${primaryBtnClass} text-white font-bold py-2.5 rounded-xl text-xs uppercase tracking-widest transition-transform active:scale-95 !w-full !m-0`,
+      htmlContainer: '!m-0 !p-0 !overflow-visible',
+      actions: '!grid !grid-cols-2 !gap-2.5 !w-full !p-0 !m-0 !mt-6',
+      denyButton: `col-span-2 order-1 ${secondaryBtnClass} font-semibold py-2.5 px-4 rounded-xl text-sm transition-all active:scale-[0.98] !w-full !m-0 cursor-pointer`,
+      cancelButton:
+        'col-span-1 order-2 font-semibold py-2.5 px-4 rounded-xl text-sm transition-all hover:opacity-90 active:scale-[0.98] !w-full !m-0 cursor-pointer',
+      confirmButton: `col-span-1 order-3 ${primaryBtnClass} font-semibold py-2.5 px-4 rounded-xl text-sm transition-all active:scale-[0.98] !w-full !m-0 cursor-pointer`,
     },
-    html: `<div class="text-[17px] font-black uppercase tracking-wide text-center m-0 p-0 ${titleColorClass}">${titleText}</div><div class="text-xs text-slate-500 dark:text-slate-400 mt-2 text-center leading-relaxed font-bold uppercase tracking-wider">${subtitleText}</div>`
+    html: buildConfirmHtml(titleText, escapeHtml(subtitleText), tone),
   });
 
   if (result.isConfirmed) return 'single';
@@ -126,47 +305,32 @@ export const confirmInstallmentAction = async (mode: 'edit' | 'delete' = 'edit')
 };
 
 export const confirmDeleteAction = async (): Promise<boolean> => {
-  const { background, color } = getModalTheme();
   const result = await MySwal.fire({
-    background,
-    color,
-    width: '380px',
+    ...getBaseModalConfig('danger'),
     showCancelButton: true,
     confirmButtonText: 'Excluir',
     cancelButtonText: 'Cancelar',
-    buttonsStyling: false,
-    customClass: {
-      popup: 'border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl px-4 py-8 font-sans',
-      title: 'hidden',
-      htmlContainer: 'm-0 p-0',
-      actions: '!grid !grid-cols-2 !gap-3 !w-full !px-4 !m-0 !mt-6',
-      cancelButton: 'col-span-1 order-1 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold py-2.5 rounded-xl text-xs uppercase tracking-widest transition-transform active:scale-95 !w-full !m-0',
-      confirmButton: 'col-span-1 order-2 bg-red-500 hover:bg-red-600 text-white font-bold py-2.5 rounded-xl text-xs uppercase tracking-widest transition-transform active:scale-95 !w-full !m-0 shadow-lg shadow-red-100 dark:shadow-none',
-    },
-    html: `<div class="text-[17px] font-black uppercase tracking-wide text-center m-0 p-0 text-red-500">Excluir Registro?</div><div class="text-xs text-slate-500 dark:text-slate-400 mt-2 text-center leading-relaxed font-bold uppercase tracking-wider">Deseja realmente apagar este registro? Esta ação não poderá ser desfeita.</div>`,
+    html: buildConfirmHtml(
+      'Excluir registro?',
+      'Deseja realmente apagar este registro? Esta ação não poderá ser desfeita.',
+      'danger',
+    ),
   });
   return result.isConfirmed;
 };
 
 export const confirmPayAction = async (value: string): Promise<boolean> => {
-  const { background, color } = getModalTheme();
+  const safeValue = escapeHtml(value);
   const result = await MySwal.fire({
-    background,
-    color,
-    width: '380px',
+    ...getBaseModalConfig('success'),
     showCancelButton: true,
-    confirmButtonText: 'Pagar',
+    confirmButtonText: 'Confirmar pagamento',
     cancelButtonText: 'Cancelar',
-    buttonsStyling: false,
-    customClass: {
-      popup: 'border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl px-4 py-8 font-sans',
-      title: 'hidden',
-      htmlContainer: 'm-0 p-0',
-      actions: '!grid !grid-cols-2 !gap-3 !w-full !px-4 !m-0 !mt-6',
-      cancelButton: 'col-span-1 order-1 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold py-2.5 rounded-xl text-xs uppercase tracking-widest transition-transform active:scale-95 !w-full !m-0',
-      confirmButton: 'col-span-1 order-2 bg-emerald-500 hover:bg-emerald-600 text-white font-bold py-2.5 rounded-xl text-xs uppercase tracking-widest transition-transform active:scale-95 !w-full !m-0 shadow-lg shadow-emerald-100 dark:shadow-none',
-    },
-    html: `<div class="text-[17px] font-black uppercase tracking-wide text-center m-0 p-0 text-emerald-500">Confirmar Pagamento?</div><div class="text-xs text-slate-500 dark:text-slate-400 mt-2 text-center leading-relaxed font-bold uppercase tracking-wider">Deseja realmente marcar essa fatura de <span class="text-emerald-500 font-extrabold">${value}</span> como <span class="text-emerald-500 font-extrabold">Paga</span>?</div>`,
+    html: buildConfirmHtml(
+      'Confirmar pagamento?',
+      `Deseja marcar a fatura de <strong style="color:#059669;">${safeValue}</strong> como <strong>Paga</strong>?`,
+      'success',
+    ),
   });
   return result.isConfirmed;
 };
@@ -174,46 +338,53 @@ export const confirmPayAction = async (value: string): Promise<boolean> => {
 export const confirmAction = async (
   title: string,
   text: string,
-  confirmButtonText: string = 'Sim',
+  confirmButtonText: string = 'Confirmar',
   cancelButtonText: string = 'Cancelar',
-  confirmColor: string = '#f43f5e', // rose-500
+  confirmColor: string = '',
 ): Promise<boolean> => {
-  const { background, color } = getModalTheme();
-  
-  // Decide active style based on confirmColor values or keywords
-  let confirmBtnClass = '';
   const lowerTitle = title.toLowerCase();
   const lowerConfirm = confirmButtonText.toLowerCase();
-  
-  if (confirmColor === '#ff0000' || confirmColor === '#ef4444' || confirmColor === '#f43f5e' || lowerTitle.includes('excluir') || lowerTitle.includes('apagar') || lowerTitle.includes('remover')) {
-    // Red deletion theme
-    confirmBtnClass = 'bg-red-500 hover:bg-red-600 shadow-lg shadow-red-100 dark:shadow-none';
-  } else if (confirmColor === '#10b981' || confirmColor === '#00a650' || lowerTitle.includes('salvar') || lowerTitle.includes('criar') || lowerTitle.includes('cadastrar')) {
-    // Emerald green theme
-    confirmBtnClass = 'bg-emerald-500 hover:bg-emerald-600 shadow-lg shadow-emerald-100 dark:shadow-none';
+  const normalizedColor = confirmColor.toLowerCase().trim();
+
+  let tone: ModalTone = 'primary';
+
+  const isExplicitDanger = ['#ff0000', '#ef4444', '#f43f5e', '#dc2626', '#e11d48'].includes(normalizedColor);
+  const isExplicitSuccess = ['#10b981', '#059669', '#00a650', '#16a34a'].includes(normalizedColor);
+  const isExplicitWarning = ['#f59e0b', '#d97706', '#eab308'].includes(normalizedColor);
+
+  const looksDestructive =
+    lowerTitle.includes('excluir') ||
+    lowerTitle.includes('apagar') ||
+    lowerTitle.includes('remover') ||
+    lowerTitle.includes('desconectar') ||
+    lowerConfirm.includes('excluir') ||
+    lowerConfirm.includes('apagar') ||
+    lowerConfirm.includes('remover') ||
+    lowerConfirm.includes('desconectar');
+
+  const looksSaveOrSuccess =
+    lowerTitle.includes('salvar') ||
+    lowerTitle.includes('criar') ||
+    lowerTitle.includes('cadastrar') ||
+    lowerTitle.includes('confirmar') ||
+    lowerTitle.includes('atualizar');
+
+  if (isExplicitDanger || (!normalizedColor && looksDestructive)) {
+    tone = 'danger';
+  } else if (isExplicitSuccess || (!normalizedColor && looksSaveOrSuccess)) {
+    tone = 'success';
+  } else if (isExplicitWarning) {
+    tone = 'warning';
   } else {
-    // Blue theme
-    confirmBtnClass = 'bg-blue-500 hover:bg-blue-600 shadow-lg shadow-blue-100 dark:shadow-none';
+    tone = 'primary';
   }
 
   const result = await MySwal.fire({
-    background,
-    color,
-    width: '380px',
+    ...getBaseModalConfig(tone),
     showCancelButton: true,
     confirmButtonText,
     cancelButtonText,
-    reverseButtons: true,
-    buttonsStyling: false,
-    customClass: {
-      popup: 'border border-slate-200 dark:border-slate-800 rounded-3xl shadow-2xl px-4 py-8 font-sans',
-      title: 'hidden',
-      htmlContainer: 'm-0 p-0',
-      actions: 'flex gap-4 justify-center w-full mt-6 mb-0',
-      confirmButton: `${confirmBtnClass} text-white font-bold py-2.5 px-5 rounded-xl text-xs uppercase tracking-widest transition-transform active:scale-95 min-w-[120px] max-w-[155px]`,
-      cancelButton: 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold py-2.5 px-5 rounded-xl text-xs uppercase tracking-widest transition-transform active:scale-95 min-w-[120px] max-w-[155px]',
-    },
-    html: `<div class="text-[17px] font-black uppercase tracking-wide text-center m-0 p-0">${title}</div>${text ? `<div class="text-xs text-slate-500 dark:text-slate-400 mt-2 text-center leading-relaxed font-bold uppercase tracking-wider">${text}</div>` : ''}`
+    html: buildConfirmHtml(title, text ? escapeHtml(text) : '', tone),
   });
 
   return result.isConfirmed;

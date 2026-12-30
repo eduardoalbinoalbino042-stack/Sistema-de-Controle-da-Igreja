@@ -63,6 +63,8 @@ export default function Settings() {
   const [googleStatus, setGoogleStatus] = useState<'connected' | 'disconnected' | 'loading'>('loading');
   const [googleAccounts, setGoogleAccounts] = useState<string[]>([]);
   const [googleConfigured, setGoogleConfigured] = useState(false);
+  const [hasGoogleSecret, setHasGoogleSecret] = useState(false);
+  const [apiAvailable, setApiAvailable] = useState<boolean | null>(null);
   const [isExpended, setIsExpanded] = useState(false);
 
   // Form states
@@ -326,17 +328,23 @@ export default function Settings() {
     
     try {
       const res = await fetch('/api/auth/status');
-      if (res.ok) {
+      const contentType = res.headers.get('content-type') || '';
+      if (res.ok && contentType.includes('application/json')) {
         const data = await res.json();
+        setApiAvailable(true);
         setGoogleAccounts(data.googleAccounts || []);
         setGoogleStatus(data.google ? 'connected' : 'disconnected');
         setGoogleConfigured(data.config?.google || false);
+        setHasGoogleSecret(Boolean(data.config?.hasGoogleSecret || data.config?.googleSecret));
         if (data.config?.googleId) setGoogleId(data.config.googleId);
-        if (data.config?.googleSecret) setGoogleSecret(data.config.googleSecret);
         if (data.config?.mapsKey) setMapsKey(data.config.mapsKey);
+      } else {
+        setApiAvailable(false);
+        setGoogleStatus('disconnected');
       }
     } catch (err) {
       console.error('Erro ao verificar status:', err);
+      setApiAvailable(false);
       setGoogleStatus('disconnected');
     }
   };
@@ -347,26 +355,48 @@ export default function Settings() {
 
   const handleSaveKeys = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (apiAvailable === false) {
+      showError(
+        'Servidor indisponível neste endereço',
+        `O endereço atual (${window.location.hostname}) está hospedado sem o servidor de API. Para usar Google Calendar, Gmail ou Maps na versão da Vercel, configure as variáveis GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET e GOOGLE_MAPS_PLATFORM_KEY nas configurações do projeto na Vercel.`
+      );
+      return;
+    }
+
     const confirmed = await confirmAction(
       'Salvar chaves de API?',
-      'Deseja atualizar as credenciais do Google?'
+      'Deseja atualizar as credenciais do Google Calendar e Google Maps?',
+      'Salvar chaves',
+      'Cancelar',
+      '#10b981'
     );
     if (!confirmed) return;
 
     setIsSaving(true);
     try {
+      const payload: { googleId: string; mapsKey: string; googleSecret?: string } = {
+        googleId,
+        mapsKey
+      };
+      if (googleSecret.trim()) {
+        payload.googleSecret = googleSecret.trim();
+      }
       const res = await fetch('/api/config/keys', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          googleId,
-          googleSecret,
-          mapsKey
-        })
+        body: JSON.stringify(payload)
       });
-      if (res.ok) {
+      const contentType = res.headers.get('content-type') || '';
+      if (res.ok && contentType.includes('application/json')) {
+        setGoogleSecret('');
         showSuccess('Chaves Salvas!', 'As credenciais do Google foram salvas com sucesso. Agora vá até a aba "Conectar Contas" para autenticar sua conta.');
         checkStatus();
+      } else if (res.status === 405 || res.status === 404 || !contentType.includes('application/json')) {
+        setApiAvailable(false);
+        showError(
+          'Não é possível salvar neste endereço',
+          `Esta hospedagem (${window.location.hostname}) não executa a rota /api/config/keys (erro ${res.status}). Isso acontece em deploys estáticos da Vercel. Salve as chaves no ambiente principal com servidor ou configure as variáveis de ambiente na Vercel.`
+        );
       } else {
         const errData = await res.json().catch(() => ({}));
         showError('Erro ao Salvar', errData.error || 'Não foi possível salvar as chaves no servidor.');
@@ -381,6 +411,15 @@ export default function Settings() {
   const handleConnect = async (provider: 'google') => {
     try {
       const res = await fetch(`/api/auth/${provider}/url`);
+      const contentType = res.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        setApiAvailable(false);
+        showError(
+          'Servidor de autenticação indisponível',
+          `Esta hospedagem (${window.location.hostname}) não possui o servidor de API ativo para conectar contas Google.`
+        );
+        return;
+      }
       const data = await res.json();
       
       if (!res.ok) {
@@ -1565,148 +1604,291 @@ export default function Settings() {
 
           {activeTab === 'api' && (
             <div className="space-y-6">
-              <div className="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 rounded-2xl p-6">
-                <h4 className="font-semibold text-amber-900 dark:text-amber-400 flex items-center gap-2 mb-2">
-                  <AlertCircle className="w-5 h-5" />
-                  Configuração de Chaves de API
-                </h4>
-                <p className="text-sm text-amber-800 dark:text-amber-500/80 leading-relaxed mb-6">
-                  Insira as credenciais do Google Cloud Console para habilitar as integrações de calendário e mapas.
-                </p>
-
-                <form onSubmit={handleSaveKeys} className="space-y-8">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                    {/* Google Inputs */}
-                    <div className="space-y-4">
-                      <h5 className="font-bold flex items-center gap-2 text-red-600">
-                        <Key className="w-4 h-4" /> Google Calendar API
-                      </h5>
-                      <div className="space-y-4 bg-white dark:bg-slate-900 p-6 rounded-2xl border border-amber-200/50">
-                        <div className="p-4 bg-amber-50 dark:bg-amber-500/5 rounded-xl border border-amber-100 dark:border-amber-900/30">
-                          <p className="text-[10px] font-black text-amber-600 uppercase tracking-widest mb-2 flex items-center gap-1">
-                            <AlertCircle className="w-3 h-3" /> Checklist de Configuração (5 Minutos)
-                          </p>
-                          <ul className="text-[10px] text-slate-600 dark:text-slate-400 space-y-2 list-decimal list-inside">
-                            <li>Vá no <b>Google Cloud Console</b> e clique em <b>Credenciais</b>.</li>
-                            <li>Em <b>IDs do cliente OAuth 2.0</b>, clique no ícone de lápis ✏️ do seu cliente.</li>
-                            <li>Verifique o <b>Tipo de aplicativo</b>: deve ser <b>"Aplicativo da Web"</b>.</li>
-                            <li>Role até <b>URIs de redirecionamento autorizados</b> e cole a URL abaixo.</li>
-                          </ul>
-                        </div>
-
-                        <div className="space-y-1">
-                          <span className="text-[9px] font-bold text-red-500 uppercase flex items-center gap-1">
-                            <Globe className="w-2.5 h-2.5" /> URI de Redirecionamento 
-                          </span>
-                          <div className="flex items-center gap-2 bg-slate-50 dark:bg-black/20 p-2 rounded-lg border border-red-100">
-                            <code className="text-[10px] font-mono text-red-700 dark:text-red-400 truncate flex-1 font-bold">
-                              {`${window.location.protocol}//${window.location.hostname}/auth/google/callback`}
-                            </code>
-                            <button 
-                              type="button"
-                              onClick={() => {
-                                navigator.clipboard.writeText(`${window.location.protocol}//${window.location.hostname}/auth/google/callback`);
-                                showSuccess('Copiado!', 'URL principal copiada.');
-                              }}
-                              className="p-1 px-2 bg-red-600 text-white text-[10px] font-bold rounded hover:bg-red-700"
-                            >
-                              Copiar
-                            </button>
-                          </div>
-                        </div>
-
-                        <div>
-                          <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">OAuth Client ID</label>
-                          <input 
-                            type="text" 
-                            value={googleId}
-                            onChange={(e) => setGoogleId(e.target.value)}
-                            placeholder="Ex: 57766...apps.googleusercontent.com"
-                            className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-cyan-500 outline-none text-sm transition-all"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">OAuth Client Secret</label>
-                          <div className="relative">
-                            <input 
-                              type={showGoogleSecret ? "text" : "password"}
-                              value={googleSecret}
-                              onChange={(e) => setGoogleSecret(e.target.value)}
-                              placeholder="..."
-                              className="w-full pl-4 pr-12 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-cyan-500 outline-none text-sm transition-all"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => setShowGoogleSecret(!showGoogleSecret)}
-                              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-cyan-500 transition-colors p-1"
-                            >
-                              {showGoogleSecret ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="space-y-4">
-                      <h5 className="font-bold flex items-center gap-2 text-cyan-600">
-                        <MapPin className="w-4 h-4" /> Google Maps Platform
-                      </h5>
-                      <div className="space-y-4 bg-white dark:bg-slate-900 p-6 rounded-2xl border border-amber-200/50">
-                        <div className="p-4 bg-cyan-50 dark:bg-cyan-500/5 rounded-xl border border-cyan-100 dark:border-cyan-900/30">
-                          <p className="text-[10px] font-black text-cyan-600 uppercase tracking-widest mb-2 flex items-center gap-1">
-                            <AlertCircle className="w-3 h-3" /> Erros de Faturamento (Billing)?
-                          </p>
-                          <p className="text-[11px] text-slate-600 dark:text-slate-400 leading-relaxed italic">
-                            Se você vir o erro <b>"BillingNotEnabled"</b> ou <b>"ApiNotActivated"</b>, ative o faturamento no Google Cloud Console e ative a <b>"Places API"</b> e <b>"Geocoding API"</b>.
-                          </p>
-                        </div>
-
-                        <div>
-                          <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Google Maps API Key</label>
-                          <div className="relative">
-                            <input 
-                              type={showMapsKey ? "text" : "password"}
-                              value={mapsKey}
-                              onChange={(e) => setMapsKey(e.target.value)}
-                              placeholder="AIzaSy..."
-                              className="w-full pl-4 pr-12 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-cyan-500 outline-none text-sm transition-all"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => setShowMapsKey(!showMapsKey)}
-                              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-cyan-500 transition-colors p-1"
-                            >
-                              {showMapsKey ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                            </button>
-                          </div>
-                        </div>
-
-                        <div className="pt-2">
-                           <a 
-                            href="https://console.cloud.google.com/google/maps-apis/credentials" 
-                            target="_blank" 
-                            rel="noopener noreferrer"
-                            className="text-[11px] font-bold text-cyan-600 hover:underline flex items-center gap-1"
-                          >
-                            <ExternalLink className="w-3 h-3" /> Gerenciar chaves no Google Cloud
-                          </a>
-                        </div>
-                      </div>
-                    </div>
+              {/* Overview & Status Header */}
+              <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <h4 className="font-bold text-lg text-slate-900 dark:text-white flex items-center gap-2">
+                      <Key className="w-5 h-5 text-cyan-600 dark:text-cyan-400" />
+                      Configurações de API (Google Cloud)
+                    </h4>
+                    <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
+                      Configure as credenciais do Google Cloud Console para habilitar Google Calendar, envio de e-mails e Google Maps.
+                    </p>
                   </div>
 
-                  <div className="flex justify-end pt-4">
+                  {googleConfigured && (
                     <button
-                      type="submit"
-                      disabled={isSaving}
-                      className="flex items-center gap-2 px-8 py-3 bg-slate-900 dark:bg-white dark:text-slate-900 text-white rounded-xl font-bold hover:opacity-90 transition-all disabled:opacity-50 shadow-xl"
+                      type="button"
+                      onClick={() => setActiveTab('accounts')}
+                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold transition-colors shrink-0 cursor-pointer"
                     >
-                      {isSaving ? <RefreshCw className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
-                      Salvar Todas as Configurações
+                      <Calendar className="w-4 h-4" />
+                      Ir para Conectar Contas
                     </button>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div
+                    className={`flex items-center justify-between px-4 py-3 rounded-xl border ${
+                      googleConfigured
+                        ? 'bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/20 text-emerald-800 dark:text-emerald-300'
+                        : 'bg-amber-50 dark:bg-amber-500/10 border-amber-200 dark:border-amber-500/20 text-amber-800 dark:text-amber-300'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 text-xs font-semibold">
+                      {googleConfigured ? (
+                        <CheckCircle2 className="w-4 h-4 shrink-0" />
+                      ) : (
+                        <AlertCircle className="w-4 h-4 shrink-0" />
+                      )}
+                      <span>Google Calendar e Gmail (OAuth)</span>
+                    </div>
+                    <span className="text-[11px] font-bold uppercase">
+                      {googleConfigured ? 'Configurado' : 'Pendente'}
+                    </span>
                   </div>
-                </form>
+
+                  <div
+                    className={`flex items-center justify-between px-4 py-3 rounded-xl border ${
+                      Boolean(mapsKey.trim())
+                        ? 'bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/20 text-emerald-800 dark:text-emerald-300'
+                        : 'bg-amber-50 dark:bg-amber-500/10 border-amber-200 dark:border-amber-500/20 text-amber-800 dark:text-amber-300'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 text-xs font-semibold">
+                      {Boolean(mapsKey.trim()) ? (
+                        <CheckCircle2 className="w-4 h-4 shrink-0" />
+                      ) : (
+                        <AlertCircle className="w-4 h-4 shrink-0" />
+                      )}
+                      <span>Google Maps Platform</span>
+                    </div>
+                    <span className="text-[11px] font-bold uppercase">
+                      {Boolean(mapsKey.trim()) ? 'Configurado' : 'Pendente'}
+                    </span>
+                  </div>
+                </div>
               </div>
+
+              {apiAvailable === false && (
+                <div className="bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-2xl p-5 flex items-start gap-3">
+                  <AlertCircle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                  <div className="space-y-1.5 text-sm">
+                    <p className="font-bold text-amber-900 dark:text-amber-200">
+                      Este endereço está rodando sem servidor de API
+                    </p>
+                    <p className="text-xs text-amber-800 dark:text-amber-300 leading-relaxed">
+                      O domínio <b>{window.location.hostname}</b> serve apenas os arquivos estáticos do aplicativo, por isso o botão de salvar retorna erro <b>405</b>. Para configurar credenciais em produção na Vercel, adicione <code>GOOGLE_CLIENT_ID</code>, <code>GOOGLE_CLIENT_SECRET</code> e <code>GOOGLE_MAPS_PLATFORM_KEY</code> em <b>Settings → Environment Variables</b> do projeto (nunca no navegador) ou faça essa edição pelo endereço principal do AI Studio.
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              <form onSubmit={handleSaveKeys} className="space-y-6">
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  {/* Google Calendar & Gmail OAuth Card */}
+                  <div className="space-y-4 bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
+                    <h5 className="font-bold flex items-center gap-2 text-red-600 dark:text-red-400">
+                      <Key className="w-4 h-4" /> Google Calendar e Gmail (OAuth 2.0)
+                    </h5>
+
+                    <div className="p-4 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2.5">
+                      <p className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                        Passo a passo para obter as credenciais:
+                      </p>
+                      <ol className="text-xs text-slate-600 dark:text-slate-300 space-y-1.5 list-decimal list-inside leading-relaxed">
+                        <li>
+                          Abra <b>APIs e Serviços → Biblioteca</b> e ative a{' '}
+                          <b>Google Calendar API</b> e a <b>Gmail API</b>.
+                        </li>
+                        <li>
+                          Em <b>Tela de permissão OAuth</b>, escolha <b>Externo</b>, salve e adicione seu e-mail em <b>Usuários de teste</b>.
+                        </li>
+                        <li>
+                          Em <b>Credenciais → Criar credenciais → ID do cliente OAuth</b>, escolha o tipo <b>Aplicativo da Web</b>.
+                        </li>
+                        <li>
+                          Em <b>URIs de redirecionamento autorizados</b>, cole a URL abaixo e clique em <b>Criar</b>.
+                        </li>
+                        <li>
+                          Copie o <b>ID do cliente</b> e a <b>Chave secreta do cliente</b>, cole nos campos abaixo e salve.
+                        </li>
+                      </ol>
+
+                      <div className="flex flex-wrap gap-x-4 gap-y-2 pt-2">
+                        <a
+                          href="https://console.cloud.google.com/apis/library"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-xs font-semibold text-red-600 dark:text-red-400 hover:underline inline-flex items-center gap-1"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" /> Biblioteca de APIs
+                        </a>
+                        <a
+                          href="https://console.cloud.google.com/apis/credentials/consent"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-xs font-semibold text-red-600 dark:text-red-400 hover:underline inline-flex items-center gap-1"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" /> Tela OAuth
+                        </a>
+                        <a
+                          href="https://console.cloud.google.com/apis/credentials"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-xs font-semibold text-red-600 dark:text-red-400 hover:underline inline-flex items-center gap-1"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" /> Credenciais OAuth
+                        </a>
+                      </div>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <span className="text-[11px] font-bold text-red-600 dark:text-red-400 uppercase flex items-center gap-1">
+                        <Globe className="w-3 h-3" /> URI de Redirecionamento Autorizado
+                      </span>
+                      <div className="flex items-center gap-2 bg-slate-50 dark:bg-black/20 p-2.5 rounded-xl border border-red-200 dark:border-red-900/40">
+                        <code className="text-[11px] font-mono text-red-700 dark:text-red-400 truncate flex-1 font-bold">
+                          {`${window.location.origin}/auth/google/callback`}
+                        </code>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigator.clipboard.writeText(`${window.location.origin}/auth/google/callback`);
+                            showSuccess('Copiado!', 'URI de redirecionamento copiada.');
+                          }}
+                          className="px-3 py-1.5 bg-red-600 text-white text-xs font-bold rounded-lg hover:bg-red-700 shrink-0 cursor-pointer"
+                        >
+                          Copiar
+                        </button>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+                        OAuth Client ID
+                      </label>
+                      <input
+                        type="text"
+                        value={googleId}
+                        onChange={(e) => setGoogleId(e.target.value)}
+                        placeholder="Ex: 57766...apps.googleusercontent.com"
+                        className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-cyan-500 outline-none text-sm transition-all"
+                      />
+                    </div>
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                          OAuth Client Secret
+                        </label>
+                        {hasGoogleSecret && (
+                          <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                            <CheckCircle2 className="w-3.5 h-3.5" /> Salva no servidor
+                          </span>
+                        )}
+                      </div>
+                      <div className="relative">
+                        <input
+                          type={showGoogleSecret ? 'text' : 'password'}
+                          value={googleSecret}
+                          onChange={(e) => setGoogleSecret(e.target.value)}
+                          placeholder={hasGoogleSecret ? 'Deixe em branco para manter a chave salva' : 'GOCSPX-...'}
+                          className="w-full pl-4 pr-12 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-cyan-500 outline-none text-sm transition-all"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowGoogleSecret(!showGoogleSecret)}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-cyan-500 transition-colors p-1 cursor-pointer"
+                        >
+                          {showGoogleSecret ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Google Maps Card */}
+                  <div className="space-y-4 bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col">
+                    <h5 className="font-bold flex items-center gap-2 text-cyan-600 dark:text-cyan-400">
+                      <MapPin className="w-4 h-4" /> Google Maps Platform
+                    </h5>
+
+                    <div className="p-4 bg-slate-50 dark:bg-slate-800/60 rounded-xl border border-slate-200 dark:border-slate-700 space-y-2.5">
+                      <p className="text-xs font-bold text-slate-700 dark:text-slate-200">
+                        Passo a passo para configurar o mapa:
+                      </p>
+                      <ol className="text-xs text-slate-600 dark:text-slate-300 space-y-1.5 list-decimal list-inside leading-relaxed">
+                        <li>
+                          No <b>Google Cloud Console</b>, ative o faturamento (Billing) no projeto.
+                        </li>
+                        <li>
+                          Ative as APIs: <b>Maps JavaScript API</b>, <b>Places API</b> e <b>Geocoding API</b>.
+                        </li>
+                        <li>
+                          Em <b>Google Maps → Credenciais</b>, crie ou copie sua <b>Chave de API</b>.
+                        </li>
+                        <li>
+                          Cole a chave no campo abaixo e clique em <b>Salvar Todas as Configurações</b>.
+                        </li>
+                      </ol>
+
+                      <div className="pt-2">
+                        <a
+                          href="https://console.cloud.google.com/google/maps-apis/credentials"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-xs font-semibold text-cyan-600 dark:text-cyan-400 hover:underline inline-flex items-center gap-1"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" /> Gerenciar chaves no Google Cloud
+                        </a>
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+                        Google Maps API Key
+                      </label>
+                      <div className="relative">
+                        <input
+                          type={showMapsKey ? 'text' : 'password'}
+                          value={mapsKey}
+                          onChange={(e) => setMapsKey(e.target.value)}
+                          placeholder="AIzaSy..."
+                          className="w-full pl-4 pr-12 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-cyan-500 outline-none text-sm transition-all"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowMapsKey(!showMapsKey)}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-cyan-500 transition-colors p-1 cursor-pointer"
+                        >
+                          {showMapsKey ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="mt-auto p-4 bg-cyan-50 dark:bg-cyan-500/10 rounded-xl border border-cyan-100 dark:border-cyan-900/30">
+                      <p className="text-xs font-bold text-cyan-700 dark:text-cyan-300 mb-1 flex items-center gap-1.5">
+                        <AlertCircle className="w-3.5 h-3.5" /> Dica rápida
+                      </p>
+                      <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+                        Depois de salvar as chaves do Google, acesse a aba <b>Conectar Contas</b> (primeira opção à esquerda) para fazer login na conta Google e vincular sua agenda.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
+                  <button
+                    type="submit"
+                    disabled={isSaving}
+                    className="flex items-center gap-2 px-8 py-3 bg-slate-900 dark:bg-white dark:text-slate-900 text-white rounded-xl font-bold hover:opacity-90 transition-all disabled:opacity-50 shadow-lg cursor-pointer"
+                  >
+                    {isSaving ? <RefreshCw className="w-5 h-5 animate-spin" /> : <Save className="w-5 h-5" />}
+                    Salvar Todas as Configurações
+                  </button>
+                </div>
+              </form>
             </div>
           )}
         </motion.div>

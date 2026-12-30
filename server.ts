@@ -6,6 +6,7 @@ import { fileURLToPath } from 'url';
 import { google } from 'googleapis';
 import axios from 'axios';
 import cookieSession from 'cookie-session';
+import crypto from 'crypto';
 import dotenv from 'dotenv';
 import { GoogleGenAI } from "@google/genai";
 
@@ -30,14 +31,28 @@ async function startServer() {
 
   app.set('trust proxy', 1);
   app.use(express.json());
+  const sessionSecret = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
   app.use(cookieSession({
     name: 'session',
-    keys: ['calendar-sync-secret-key'],
+    keys: [sessionSecret],
     maxAge: 24 * 60 * 60 * 1000,
     secure: false, // Permite funcionamento mais estável no ambiente de teste do AI Studio
     sameSite: 'lax',
     httpOnly: true
   }));
+
+  const isSameOriginRequest = (req: express.Request) => {
+    const origin = req.get('origin');
+    if (!origin) return true;
+    try {
+      const originHost = new URL(origin).hostname.toLowerCase();
+      const rawHost = (req.get('x-forwarded-host') || req.get('host') || '').split(',')[0].trim();
+      const targetHost = rawHost.split(':')[0].toLowerCase();
+      return !targetHost || originHost === targetHost;
+    } catch {
+      return false;
+    }
+  };
 
   // --- CONFIGURATION HELPERS ---
   const SECRETS_FILE = path.join(_dirname, 'secrets.json');
@@ -370,32 +385,37 @@ async function startServer() {
       config: {
         google: !!keys.googleId && !!keys.googleSecret,
         googleId: keys.googleId || '',
-        googleSecret: keys.googleSecret || '',
+        hasGoogleSecret: !!keys.googleSecret,
         maps: !!keys.mapsKey,
-        mapsKey: keys.mapsKey || '' // Expose the key to the client
+        mapsKey: keys.mapsKey || ''
       }
     });
   });
 
   // Save Config Keys
   app.post('/api/config/keys', (req, res) => {
+    if (!isSameOriginRequest(req)) {
+      return res.status(403).json({ error: 'Origem da requisição não permitida.' });
+    }
     try {
-      const { googleId, googleSecret, mapsKey } = req.body;
+      const { googleId, googleSecret, mapsKey } = req.body || {};
       
       // Read current
-      let secrets: any = {};
+      let secrets: Record<string, string> = {};
       if (fs.existsSync(SECRETS_FILE)) {
         try {
           secrets = JSON.parse(fs.readFileSync(SECRETS_FILE, 'utf8'));
-        } catch (e) {
+        } catch {
           secrets = {};
         }
       }
 
-      // Update only sent ones
-      if (googleId !== undefined) secrets.GOOGLE_CLIENT_ID = googleId.trim();
-      if (googleSecret !== undefined) secrets.GOOGLE_CLIENT_SECRET = googleSecret.trim();
-      if (mapsKey !== undefined) secrets.GOOGLE_MAPS_PLATFORM_KEY = mapsKey.trim();
+      // Update only sent string values (keep existing secret if left blank)
+      if (typeof googleId === 'string') secrets.GOOGLE_CLIENT_ID = googleId.trim();
+      if (typeof googleSecret === 'string' && googleSecret.trim().length > 0) {
+        secrets.GOOGLE_CLIENT_SECRET = googleSecret.trim();
+      }
+      if (typeof mapsKey === 'string') secrets.GOOGLE_MAPS_PLATFORM_KEY = mapsKey.trim();
 
       fs.writeFileSync(SECRETS_FILE, JSON.stringify(secrets, null, 2));
       res.json({ success: true });
@@ -406,9 +426,12 @@ async function startServer() {
   });
 
   app.post('/api/auth/google/logout', (req, res) => {
-    const { email } = req.body;
+    if (!isSameOriginRequest(req)) {
+      return res.status(403).json({ error: 'Origem da requisição não permitida.' });
+    }
+    const { email } = req.body || {};
     let accounts = (req.session as any).googleAccounts || [];
-    if (email) {
+    if (typeof email === 'string' && email) {
       accounts = accounts.filter((a: any) => a.email !== email);
     } else {
       accounts = [];
