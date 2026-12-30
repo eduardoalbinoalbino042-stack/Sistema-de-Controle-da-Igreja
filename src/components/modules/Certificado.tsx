@@ -13,7 +13,9 @@ import {
   Palette,
   FileText,
   RotateCcw,
-  Sparkles
+  Sparkles,
+  PanelLeftClose,
+  PanelLeftOpen
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { db, auth } from '../../lib/firebase';
@@ -132,7 +134,39 @@ export default function Certificado() {
     location: '',
   });
 
+  const [isConfigOpen, setIsConfigOpen] = useState(true);
+  const [previewScale, setPreviewScale] = useState(0.75);
+
   const certificateRef = useRef<HTMLDivElement>(null);
+  const previewContainerRef = useRef<HTMLDivElement>(null);
+
+  // Exact A4 landscape dimensions in CSS pixels (297mm x 210mm at 96dpi)
+  const CERT_WIDTH = 1122.52;
+  const CERT_HEIGHT = 793.7;
+
+  useEffect(() => {
+    const el = previewContainerRef.current;
+    if (!el) return;
+
+    const updateScale = () => {
+      const rect = el.getBoundingClientRect();
+      const padX = 32;
+      const padY = 24;
+      const availW = Math.max(200, rect.width - padX);
+      const availH = Math.max(150, rect.height - padY);
+      const nextScale = Math.min(availW / CERT_WIDTH, availH / CERT_HEIGHT, 1);
+      setPreviewScale(nextScale);
+    };
+
+    updateScale();
+    const ro = new ResizeObserver(updateScale);
+    ro.observe(el);
+    window.addEventListener('resize', updateScale);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', updateScale);
+    };
+  }, [isConfigOpen]);
 
   useEffect(() => {
     if (!user) return;
@@ -254,21 +288,91 @@ export default function Certificado() {
     const recipient = manualName || selectedMember?.nome || 'Certificado';
     const html = buildStyledDocumentHtml(
       `Certificado - ${recipient}`,
-      `<div style="display:flex;align-items:center;justify-content:center;min-height:100vh;padding:12px;box-sizing:border-box;">
-        <div class="w-[297mm] h-[210mm] overflow-hidden shadow-md bg-white">
+      `<div class="cert-viewport">
+        <div class="cert-sheet" id="cert-sheet">
           ${printContent.outerHTML}
         </div>
-      </div>`,
-      `@media print {
-        @page { size: landscape; margin: 0; }
-        body > div { padding: 0 !important; min-height: auto !important; display: block !important; }
-        body > div > div { box-shadow: none !important; }
+      </div>
+      <script>
+        (function () {
+          var W = ${CERT_WIDTH};
+          var H = ${CERT_HEIGHT};
+          function fit() {
+            var el = document.getElementById('cert-sheet');
+            if (!el) return;
+            var vw = Math.max(200, window.innerWidth - 28);
+            var vh = Math.max(150, window.innerHeight - 28);
+            var scale = Math.min(vw / W, vh / H, 1);
+            el.style.transform = 'scale(' + scale + ')';
+          }
+          window.addEventListener('resize', fit);
+          window.addEventListener('load', fit);
+          fit();
+          setTimeout(fit, 120);
+        })();
+      </script>`,
+      `
+      html, body {
+        margin: 0 !important;
+        padding: 0 !important;
+        width: 100%;
+        height: 100%;
+        overflow: hidden !important;
+        background: #e2e8f0;
+      }
+      .cert-viewport {
+        width: 100vw;
+        height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        box-sizing: border-box;
+      }
+      .cert-sheet {
+        width: ${CERT_WIDTH}px;
+        height: ${CERT_HEIGHT}px;
+        background: #ffffff;
+        box-shadow: 0 18px 45px rgba(15, 23, 42, 0.22);
+        transform-origin: center center;
+        overflow: hidden;
+        flex-shrink: 0;
+      }
+      @media print {
+        @page { size: A4 landscape; margin: 0; }
+        html, body {
+          width: 297mm !important;
+          height: 210mm !important;
+          margin: 0 !important;
+          padding: 0 !important;
+          overflow: hidden !important;
+          background: #ffffff !important;
+        }
+        .cert-viewport {
+          width: 297mm !important;
+          height: 210mm !important;
+          display: block !important;
+          overflow: hidden !important;
+        }
+        .cert-sheet {
+          width: 297mm !important;
+          height: 210mm !important;
+          transform: none !important;
+          box-shadow: none !important;
+          page-break-inside: avoid !important;
+          break-inside: avoid !important;
+          margin: 0 !important;
+        }
+        .cert-sheet > div {
+          width: 297mm !important;
+          height: 210mm !important;
+        }
       }`
     );
 
     openPrintPreview({
       title: `Certificado - ${recipient}`,
-      subtitle: 'Visualização A4 Paisagem · Clique em Imprimir para enviar à impressora',
+      subtitle: 'Visualização A4 Paisagem ajustada à tela · Clique em Imprimir para enviar à impressora',
       html,
       orientation: 'landscape',
     });
@@ -293,17 +397,17 @@ export default function Certificado() {
   return (
     <div className="flex-1 flex flex-col h-full bg-slate-50 dark:bg-transparent overflow-hidden">
       {/* Horizontal Header for Category Selection */}
-      <div className="shrink-0 bg-white dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800/50 px-6 py-4 flex items-center justify-between z-30">
-        <div className="flex items-center gap-4">
-          <div className="w-10 h-10 bg-amber-600 rounded-xl flex items-center justify-center shadow-lg shadow-amber-600/20 mr-2">
+      <div className="shrink-0 bg-white dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800/50 px-4 sm:px-6 py-3 flex items-center justify-between gap-3 z-30">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-9 h-9 bg-amber-600 rounded-xl flex items-center justify-center shadow-lg shadow-amber-600/20 shrink-0">
             <Award className="text-white w-5 h-5" />
           </div>
-          <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide">
+          <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide min-w-0">
             {CATEGORIES.map((cat) => (
               <button
                 key={cat.id}
                 onClick={() => setCategory(cat)}
-                className={`flex items-center gap-2 px-4 py-2.5 rounded-xl border transition-all text-left whitespace-nowrap ${
+                className={`flex items-center gap-2 px-3.5 py-2 rounded-xl border transition-all text-left whitespace-nowrap cursor-pointer ${
                   category.id === cat.id 
                     ? 'bg-amber-600/10 border-amber-500 text-amber-700 dark:text-amber-400 shadow-sm' 
                     : 'bg-slate-50/50 dark:bg-slate-800/30 border-slate-200 dark:border-slate-700/50 text-slate-500 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-600'
@@ -312,25 +416,52 @@ export default function Certificado() {
                 <cat.icon className={`w-3.5 h-3.5 ${category.id === cat.id ? 'text-amber-600' : 'text-slate-400'}`} />
                 <span className="text-[11px] font-black uppercase tracking-tight">{cat.name}</span>
                 {category.id === cat.id && (
-                  <motion.div layoutId="activeCat" className="w-1.5 h-1.5 rounded-full bg-amber-600 ml-1" />
+                  <motion.div layoutId="activeCat" className="w-1.5 h-1.5 rounded-full bg-amber-600 ml-0.5" />
                 )}
               </button>
             ))}
           </div>
         </div>
 
-        <button 
-          onClick={handlePrint}
-          className="flex items-center gap-2 bg-amber-600 hover:bg-amber-700 text-white font-black py-2.5 px-6 rounded-xl transition-all shadow-lg shadow-amber-600/20 text-[10px] uppercase tracking-widest shrink-0"
-        >
-          <Printer className="w-4 h-4" />
-          Imprimir Certificado
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setIsConfigOpen((prev) => !prev)}
+            className="flex items-center gap-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold py-2.5 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 transition-all text-[10px] uppercase tracking-wider cursor-pointer"
+            title={isConfigOpen ? 'Recolher configurações' : 'Expandir configurações'}
+          >
+            {isConfigOpen ? <PanelLeftClose className="w-4 h-4" /> : <PanelLeftOpen className="w-4 h-4" />}
+            <span className="hidden sm:inline">{isConfigOpen ? 'Recolher' : 'Configurações'}</span>
+          </button>
+
+          <button 
+            onClick={handlePrint}
+            className="flex items-center gap-2 bg-amber-600 hover:bg-amber-700 text-white font-black py-2.5 px-5 rounded-xl transition-all shadow-lg shadow-amber-600/20 text-[10px] uppercase tracking-widest shrink-0 cursor-pointer"
+          >
+            <Printer className="w-4 h-4" />
+            <span className="hidden sm:inline">Imprimir Certificado</span>
+            <span className="sm:hidden">Imprimir</span>
+          </button>
+        </div>
       </div>
 
-      <div className="flex-1 flex overflow-hidden">
+      <div className="flex-1 flex overflow-hidden min-h-0">
         {/* Left: Form */}
-        <div className="w-96 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/20 overflow-y-auto scrollbar-hide p-6 space-y-8">
+        {isConfigOpen && (
+        <div className="w-80 xl:w-96 shrink-0 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/20 overflow-y-auto scrollbar-hide p-5 space-y-6">
+          <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+            <span className="text-[10px] font-black text-slate-500 uppercase tracking-[0.18em] flex items-center gap-1.5">
+              <Settings2 className="w-3.5 h-3.5 text-amber-600" /> Painel de Configurações
+            </span>
+            <button
+              type="button"
+              onClick={() => setIsConfigOpen(false)}
+              className="w-7 h-7 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 flex items-center justify-center transition-colors cursor-pointer"
+              title="Recolher painel"
+            >
+              <PanelLeftClose className="w-3.5 h-3.5" />
+            </button>
+          </div>
           
           {/* Unified Name Input */}
           <div className="space-y-4">
@@ -705,10 +836,28 @@ export default function Certificado() {
              </button>
           </div>
         </div>
+        )}
 
-        {/* Right: Preview */}
-        <div className="flex-1 bg-slate-200 dark:bg-slate-900 flex items-center justify-center p-8 overflow-auto CustomScroll">
-          <div className="bg-white shadow-2xl p-0 landscape" style={{ width: '297mm', height: '210mm', minWidth: '297mm', minHeight: '210mm' }}>
+        {/* Right: Auto-fitted Preview (no vertical or horizontal scroll) */}
+        <div
+          ref={previewContainerRef}
+          className="flex-1 min-w-0 min-h-0 bg-slate-200 dark:bg-slate-900 flex items-center justify-center p-4 overflow-hidden relative"
+        >
+          <div
+            className="relative shrink-0 overflow-hidden shadow-2xl bg-white"
+            style={{
+              width: `${CERT_WIDTH * previewScale}px`,
+              height: `${CERT_HEIGHT * previewScale}px`,
+            }}
+          >
+            <div
+              className="origin-top-left"
+              style={{
+                width: `${CERT_WIDTH}px`,
+                height: `${CERT_HEIGHT}px`,
+                transform: `scale(${previewScale})`,
+              }}
+            >
             <div 
               ref={certificateRef}
               className="w-full h-full p-12 bg-white relative flex flex-col items-center justify-between overflow-hidden transition-all duration-300"
@@ -818,6 +967,7 @@ export default function Certificado() {
                   </p>
                 </div>
               </div>
+            </div>
             </div>
           </div>
         </div>
