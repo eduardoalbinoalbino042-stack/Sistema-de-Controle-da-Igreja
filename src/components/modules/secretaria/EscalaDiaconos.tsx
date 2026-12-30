@@ -31,8 +31,6 @@ import {
   getMonth
 } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import html2canvas from 'html2canvas';
-import { jsPDF } from 'jspdf';
 import { motion, AnimatePresence } from 'motion/react';
 import { db } from '../../../lib/firebase';
 import { useAuth } from '../../../context/AuthContext';
@@ -262,100 +260,318 @@ export default function EscalaDiaconos() {
 
   const [isExporting, setIsExporting] = useState(false);
 
+  const escapeHtml = (value: string) =>
+    value
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+
+  const wrapCanvasText = (
+    ctx: CanvasRenderingContext2D,
+    text: string,
+    maxWidth: number
+  ): string[] => {
+    const words = text.split(/\s+/).filter(Boolean);
+    if (words.length === 0) return [''];
+    const lines: string[] = [];
+    let current = words[0];
+    for (let i = 1; i < words.length; i++) {
+      const candidate = `${current} ${words[i]}`;
+      if (ctx.measureText(candidate).width <= maxWidth) {
+        current = candidate;
+      } else {
+        lines.push(current);
+        current = words[i];
+      }
+    }
+    lines.push(current);
+    return lines;
+  };
+
   const exportJPG = async () => {
-    if (!scaleRef.current || isExporting) return;
+    if (scale.length === 0 || isExporting) return;
     setIsExporting(true);
-    
+
     try {
-      // Pequeno delay para garantir que o layout está estável
-      await new Promise(resolve => setTimeout(resolve, 500));
-      
-      const element = scaleRef.current;
-      
-      // Captura mais robusta ignorando o estado atual de scroll do usuário
-      const canvas = await (html2canvas as any)(element, {
-        useCORS: true,
-        scale: 2,
-        backgroundColor: '#ffffff',
-        logging: false,
-        scrollX: 0,
-        scrollY: -window.scrollY, // Compensa o scroll da página
-        onclone: (clonedDoc: any) => {
-          const el = clonedDoc.getElementById('scale-document');
-          if (el) {
-            el.style.margin = '0px';
-            el.style.boxShadow = 'none';
-            el.style.transform = 'none';
-            el.style.position = 'relative';
-            el.style.display = 'block';
-          }
-        }
+      const monthLabelRaw = format(selectedMonth, 'MMMM yyyy', { locale: ptBR });
+      const monthTitle = `Escala do Mês de ${monthLabelRaw.charAt(0).toUpperCase() + monthLabelRaw.slice(1)}`;
+      const fileName = `escala-diaconos-${format(selectedMonth, 'MMMM-yyyy', { locale: ptBR })}.jpg`;
+
+      // Logical width (px), rendered at 2x DPI for crisp print quality
+      const pixelRatio = 2;
+      const canvasW = 1120;
+      const padX = 48;
+      const padTop = 44;
+      const padBottom = 40;
+      const tableW = canvasW - padX * 2;
+      const colWidths = [
+        Math.round(tableW * 0.16), // Data
+        Math.round(tableW * 0.22), // Dia da Semana
+        Math.round(tableW * 0.31), // Porta 1
+        tableW - Math.round(tableW * 0.16) - Math.round(tableW * 0.22) - Math.round(tableW * 0.31), // Porta 2
+      ];
+      const cellPadX = 18;
+      const cellPadY = 11;
+      const lineHeight = 23;
+      const headerRowH = 48;
+      const titleAreaH = 56;
+
+      // Measure row heights dynamically so long names wrap cleanly
+      const measureCanvas = document.createElement('canvas');
+      const mCtx = measureCanvas.getContext('2d');
+      if (!mCtx) throw new Error('Canvas 2D não disponível');
+      mCtx.font = '500 18px "Segoe UI", Arial, sans-serif';
+
+      const rowsLayout = scale.map((item) => {
+        const isSunday = getDay(item.date) === 0;
+        const dateStr = format(item.date, 'dd/MM/yyyy');
+        const weekdayRaw = format(item.date, 'EEEE', { locale: ptBR });
+        const weekday = weekdayRaw.charAt(0).toUpperCase() + weekdayRaw.slice(1);
+        const d1Lines = wrapCanvasText(mCtx, item.deacon1.name || '', colWidths[2] - cellPadX * 2);
+        const d2Lines = wrapCanvasText(mCtx, item.deacon2.name || '', colWidths[3] - cellPadX * 2);
+        const maxLines = Math.max(1, d1Lines.length, d2Lines.length);
+        const rowH = Math.max(44, maxLines * lineHeight + cellPadY * 2);
+        return { isSunday, dateStr, weekday, d1Lines, d2Lines, rowH };
       });
-      
-      const imgData = canvas.toDataURL('image/jpeg', 0.95);
+
+      const tableH = headerRowH + rowsLayout.reduce((acc, r) => acc + r.rowH, 0);
+      const canvasH = padTop + titleAreaH + tableH + padBottom;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = canvasW * pixelRatio;
+      canvas.height = canvasH * pixelRatio;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('Canvas 2D não disponível');
+
+      ctx.scale(pixelRatio, pixelRatio);
+
+      // White page background
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvasW, canvasH);
+
+      // Serif underlined title (matching printed layout, larger font)
+      ctx.fillStyle = '#000000';
+      ctx.font = 'bold 28px Georgia, "Times New Roman", serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const titleY = padTop + 18;
+      ctx.fillText(monthTitle, canvasW / 2, titleY);
+
+      const titleWidth = ctx.measureText(monthTitle).width;
+      ctx.strokeStyle = '#000000';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(canvasW / 2 - titleWidth / 2, titleY + 17);
+      ctx.lineTo(canvasW / 2 + titleWidth / 2, titleY + 17);
+      ctx.stroke();
+
+      // Table header row (#235d91)
+      const tableX = padX;
+      let y = padTop + titleAreaH;
+      ctx.fillStyle = '#235d91';
+      ctx.fillRect(tableX, y, tableW, headerRowH);
+
+      const headers = ['Data', 'Dia da Semana', 'Porta 1', 'Porta 2'];
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 18px "Segoe UI", Arial, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      let colX = tableX;
+      headers.forEach((h, i) => {
+        ctx.fillText(h, colX + cellPadX, y + headerRowH / 2);
+        colX += colWidths[i];
+      });
+      y += headerRowH;
+
+      // Table body rows
+      ctx.font = '500 18px "Segoe UI", Arial, sans-serif';
+      rowsLayout.forEach((row) => {
+        ctx.fillStyle = row.isSunday ? '#f5cbae' : '#ffffff';
+        ctx.fillRect(tableX, y, tableW, row.rowH);
+
+        // Horizontal divider
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(tableX, y + row.rowH);
+        ctx.lineTo(tableX + tableW, y + row.rowH);
+        ctx.stroke();
+
+        // Vertical column dividers
+        let vx = tableX;
+        for (let i = 0; i < colWidths.length - 1; i++) {
+          vx += colWidths[i];
+          ctx.beginPath();
+          ctx.moveTo(vx, y);
+          ctx.lineTo(vx, y + row.rowH);
+          ctx.stroke();
+        }
+
+        // Draw texts
+        ctx.fillStyle = '#0f172a';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+
+        const midY = y + row.rowH / 2;
+        ctx.fillText(row.dateStr, tableX + cellPadX, midY);
+        ctx.fillText(row.weekday, tableX + colWidths[0] + cellPadX, midY);
+
+        const d1StartY = midY - ((row.d1Lines.length - 1) * lineHeight) / 2;
+        row.d1Lines.forEach((line, li) => {
+          ctx.fillText(line, tableX + colWidths[0] + colWidths[1] + cellPadX, d1StartY + li * lineHeight);
+        });
+
+        const d2StartY = midY - ((row.d2Lines.length - 1) * lineHeight) / 2;
+        row.d2Lines.forEach((line, li) => {
+          ctx.fillText(
+            line,
+            tableX + colWidths[0] + colWidths[1] + colWidths[2] + cellPadX,
+            d2StartY + li * lineHeight
+          );
+        });
+
+        y += row.rowH;
+      });
+
+      // Outer table border
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(tableX, padTop + titleAreaH, tableW, tableH);
+
+      const imgData = canvas.toDataURL('image/jpeg', 0.96);
       const link = document.createElement('a');
       link.href = imgData;
-      const fileName = `escala-diaconos-${format(selectedMonth, 'MMMM-yyyy', { locale: ptBR })}.jpg`;
       link.download = fileName;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      
-      showSuccess('Sucesso', 'Imagem da escala baixada.');
+
+      showSuccess('Sucesso', 'Imagem JPG da escala baixada.');
     } catch (error: any) {
       console.error('Erro detalhado na exportação JPG:', error);
-      showError('Erro de Exportação', 'Não conseguimos gerar o JPG. Use o botão PDF como alternativa.');
+      showError('Erro de Exportação', 'Não foi possível gerar o JPG. Tente novamente ou use PDF.');
     } finally {
       setIsExporting(false);
     }
   };
 
   const exportPDF = () => {
-    if (!scaleRef.current) return;
-    
-    // Using the same robust printable window logic as Certificado
-    const printContent = scaleRef.current;
+    if (scale.length === 0) return;
+
     const windowPrint = window.open('', '', 'width=1200,height=800');
     if (!windowPrint) {
-      alert('Por favor, permita pop-ups para gerar o documento.');
+      showError('Pop-up bloqueado', 'Permita pop-ups no navegador para gerar o PDF.');
       return;
     }
 
-    const churchName = churchData?.socialName || 'Igreja';
+    const monthLabelRaw = format(selectedMonth, 'MMMM yyyy', { locale: ptBR });
+    const monthTitle = `Escala do Mês de ${monthLabelRaw.charAt(0).toUpperCase() + monthLabelRaw.slice(1)}`;
     const monthYear = format(selectedMonth, 'MMMM-yyyy', { locale: ptBR });
 
+    const rowsHtml = scale
+      .map((item) => {
+        const isSunday = getDay(item.date) === 0;
+        const dateStr = format(item.date, 'dd/MM/yyyy');
+        const weekdayRaw = format(item.date, 'EEEE', { locale: ptBR });
+        const weekday = weekdayRaw.charAt(0).toUpperCase() + weekdayRaw.slice(1);
+        return `
+          <tr class="${isSunday ? 'sunday' : ''}">
+            <td>${escapeHtml(dateStr)}</td>
+            <td>${escapeHtml(weekday)}</td>
+            <td>${escapeHtml(item.deacon1.name || '')}</td>
+            <td>${escapeHtml(item.deacon2.name || '')}</td>
+          </tr>
+        `;
+      })
+      .join('');
+
     windowPrint.document.write(`
-      <html>
+      <!DOCTYPE html>
+      <html lang="pt-BR">
         <head>
-          <title>Escala de Diáconos - ${monthYear}</title>
-          <script src="https://cdn.tailwindcss.com"></script>
+          <meta charset="utf-8" />
+          <title>Escala de Diáconos - ${escapeHtml(monthYear)}</title>
           <style>
             @media print {
-              @page { size: landscape; margin: 5mm; }
-              body { margin: 0; -webkit-print-color-adjust: exact; }
-              .scale-container { transform: scale(1); transform-origin: top center; width: 100%; }
+              @page { size: landscape; margin: 8mm; }
+              body { margin: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
             }
-            body { 
-              font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-              background: white !important;
+            * { box-sizing: border-box; }
+            body {
+              font-family: "Segoe UI", ui-sans-serif, system-ui, -apple-system, Roboto, Arial, sans-serif;
+              background: #ffffff;
+              color: #0f172a;
+              margin: 0;
+              padding: 20px 24px;
             }
-            #scale-document {
-              box-shadow: none !important;
-              border: 1px solid #e2e8f0 !important;
-              border-radius: 0 !important;
-              width: 100% !important;
+            h2 {
+              text-align: center;
+              font-family: Georgia, "Times New Roman", serif;
+              font-size: 26px;
+              font-weight: 700;
+              margin: 0 0 18px;
+              text-decoration: underline;
+              text-underline-offset: 5px;
+              text-decoration-thickness: 1.5px;
+              color: #000000;
             }
+            table {
+              width: 100%;
+              border-collapse: collapse;
+              border: 1px solid #94a3b8;
+            }
+            thead tr {
+              background-color: #235d91;
+              color: #ffffff;
+            }
+            th {
+              padding: 11px 16px;
+              text-align: left;
+              font-size: 16px;
+              font-weight: 700;
+              border-right: 1px solid #1d4e7a;
+            }
+            th:last-child { border-right: none; }
+            tbody tr {
+              background-color: #ffffff;
+              border-top: 1px solid #cbd5e1;
+            }
+            tbody tr.sunday {
+              background-color: #f5cbae;
+            }
+            td {
+              padding: 9px 16px;
+              font-size: 16px;
+              font-weight: 500;
+              color: #0f172a;
+              border-right: 1px solid #cbd5e1;
+              vertical-align: middle;
+            }
+            td:last-child { border-right: none; }
           </style>
         </head>
-        <body class="bg-white">
-          <div class="scale-container mx-auto py-4 px-2">
-            ${printContent.outerHTML}
-          </div>
+        <body>
+          <h2>${escapeHtml(monthTitle)}</h2>
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 15%;">Data</th>
+                <th style="width: 21%;">Dia da Semana</th>
+                <th style="width: 32%;">Porta 1</th>
+                <th style="width: 32%;">Porta 2</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHtml}
+            </tbody>
+          </table>
           <script>
             window.onload = () => {
               setTimeout(() => {
                 window.print();
-              }, 800);
+              }, 350);
             };
           </script>
         </body>
@@ -608,7 +824,7 @@ export default function EscalaDiaconos() {
             <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 rounded-2xl px-4 py-3 shadow-xs">
               <div className="min-w-0">
                 <h3 className="text-sm font-bold text-slate-900 dark:text-white leading-tight">Visualização da Escala</h3>
-                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">A escala será exportada com o layout exibido abaixo.</p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Na impressão (PDF/JPG), o layout clássico é mantido com fonte maior.</p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 <AnimatePresence>
@@ -644,33 +860,111 @@ export default function EscalaDiaconos() {
               </div>
             </div>
 
-            {/* Scale Document Preview */}
-            <div id="scale-document" className="bg-white px-4 py-6 mx-auto max-w-[1000px] text-[#000000]" ref={scaleRef}>
-              <div className="text-center mb-4">
-                <h2 className="text-xl font-bold font-serif underline decoration-1 underline-offset-4">
-                  Escala do Mês de {format(selectedMonth, 'MMMM yyyy', { locale: ptBR })}
-                </h2>
+            {/* Modern On-Screen Scale Preview (PDF/JPG keep classic print table layout with larger font) */}
+            <div
+              id="scale-document"
+              ref={scaleRef}
+              className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden"
+            >
+              {/* Gradient Banner Header */}
+              <div className="bg-gradient-to-r from-[#1e4f7d] via-[#235d91] to-[#2d6fa8] text-white px-5 py-3.5 flex flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <h2 className="text-base font-bold tracking-tight capitalize leading-tight">
+                    Escala do Mês de {format(selectedMonth, 'MMMM yyyy', { locale: ptBR })}
+                  </h2>
+                  <p className="text-[11px] text-white/80 mt-0.5 tabular-nums">
+                    {scale.length} {scale.length === 1 ? 'dia escalado' : 'dias escalados'} ·{' '}
+                    {scale.filter((it) => getDay(it.date) === 0).length} domingos
+                  </p>
+                </div>
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 backdrop-blur-sm border border-white/20 text-[10.5px] font-semibold">
+                  <span className="w-2 h-2 rounded-full bg-[#f5cbae]" />
+                  Domingos em destaque
+                </span>
               </div>
 
-              <div className="overflow-hidden border border-slate-300">
-                <table className="w-full border-collapse">
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse min-w-[540px]">
                   <thead>
-                    <tr className="bg-[#235d91] text-white">
-                      <th className="py-2 px-4 text-left text-sm font-medium border-r border-[#235d91]">Data</th>
-                      <th className="py-2 px-4 text-left text-sm font-medium border-r border-[#235d91]">Dia da Semana</th>
-                      <th className="py-2 px-4 text-left text-sm font-medium border-r border-[#235d91]">Porta 1</th>
-                      <th className="py-2 px-4 text-left text-sm font-medium">Porta 2</th>
+                    <tr className="bg-slate-50 dark:bg-slate-800/70 border-b border-slate-200 dark:border-slate-700/80">
+                      <th className="py-2.5 px-4 text-left text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 w-[16%]">
+                        Data
+                      </th>
+                      <th className="py-2.5 px-4 text-left text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 w-[20%]">
+                        Dia da Semana
+                      </th>
+                      <th className="py-2.5 px-4 text-left text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 w-[32%]">
+                        Porta 1
+                      </th>
+                      <th className="py-2.5 px-4 text-left text-[10.5px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 w-[32%]">
+                        Porta 2
+                      </th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-200">
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                     {scale.map((item, index) => {
                       const isSunday = getDay(item.date) === 0;
+                      const initial1 = (item.deacon1.name || '?').trim().charAt(0).toUpperCase();
+                      const initial2 = (item.deacon2.name || '?').trim().charAt(0).toUpperCase();
                       return (
-                        <tr key={index} className={isSunday ? 'bg-[#f5cbae]' : 'bg-white'}>
-                          <td className="py-1.5 px-4 text-sm border-r border-slate-200">{format(item.date, 'dd/MM/yyyy')}</td>
-                          <td className="py-1.5 px-4 text-sm capitalize border-r border-slate-200">{format(item.date, 'EEEE', { locale: ptBR })}</td>
-                          <td className="py-1.5 px-4 text-sm border-r border-slate-200">{item.deacon1.name}</td>
-                          <td className="py-1.5 px-4 text-sm">{item.deacon2.name}</td>
+                        <tr
+                          key={index}
+                          className={`transition-colors ${
+                            isSunday
+                              ? 'bg-[#fde9d9]/75 dark:bg-amber-500/10 hover:bg-[#fbdcc3]/80 dark:hover:bg-amber-500/15'
+                              : 'bg-white dark:bg-slate-900 hover:bg-slate-50/90 dark:hover:bg-slate-800/50'
+                          }`}
+                        >
+                          <td className={`py-2.5 px-4 ${isSunday ? 'border-l-[3px] border-l-orange-400' : 'border-l-[3px] border-l-transparent'}`}>
+                            <span
+                              className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold tabular-nums ${
+                                isSunday
+                                  ? 'bg-orange-500/15 text-orange-800 dark:text-amber-300'
+                                  : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200'
+                              }`}
+                            >
+                              {format(item.date, 'dd/MM/yyyy')}
+                            </span>
+                          </td>
+                          <td className="py-2.5 px-4">
+                            <span
+                              className={`text-xs capitalize ${
+                                isSunday
+                                  ? 'font-bold text-orange-800 dark:text-amber-300'
+                                  : 'font-medium text-slate-600 dark:text-slate-300'
+                              }`}
+                            >
+                              {format(item.date, 'EEEE', { locale: ptBR })}
+                            </span>
+                          </td>
+                          <td className="py-2.5 px-4">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className={`w-6 h-6 rounded-full shrink-0 flex items-center justify-center text-[10px] font-bold ${
+                                isSunday
+                                  ? 'bg-orange-500/20 text-orange-800 dark:text-amber-200'
+                                  : 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400'
+                              }`}>
+                                {initial1}
+                              </span>
+                              <span className="text-xs font-semibold text-slate-800 dark:text-slate-100 leading-snug">
+                                {item.deacon1.name}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="py-2.5 px-4">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className={`w-6 h-6 rounded-full shrink-0 flex items-center justify-center text-[10px] font-bold ${
+                                isSunday
+                                  ? 'bg-orange-500/20 text-orange-800 dark:text-amber-200'
+                                  : 'bg-cyan-500/10 text-cyan-700 dark:text-cyan-400'
+                              }`}>
+                                {initial2}
+                              </span>
+                              <span className="text-xs font-semibold text-slate-800 dark:text-slate-100 leading-snug">
+                                {item.deacon2.name}
+                              </span>
+                            </div>
+                          </td>
                         </tr>
                       );
                     })}
