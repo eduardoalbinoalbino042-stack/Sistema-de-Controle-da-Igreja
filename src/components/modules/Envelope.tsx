@@ -35,9 +35,7 @@ import { AssembledEnvelopePreview } from './envelope/components/AssembledEnvelop
 import { SideBySidePreview } from './envelope/components/SideBySidePreview';
 import { CmStepper, ImageUploadSlot } from './envelope/components/StudioControls';
 import { CorrespondenciaEnvelope } from './envelope/components/CorrespondenciaEnvelope';
-import { DEFAULT_ENVELOPE_CONFIG, ENVELOPE_ART_PRESETS } from './envelope/constants/assets';
-import { exportEnvelopePdf } from './envelope/exporters/exportPdf';
-import { exportEnvelopePptx } from './envelope/exporters/exportPptx';
+import { DEFAULT_ENVELOPE_CONFIG } from './envelope/constants/assets';
 import {
   BottomFlapSize,
   EnvelopeConfig,
@@ -55,6 +53,51 @@ type AppPage = 'estudio' | 'arte' | 'medidas' | 'previa3d' | 'exportar' | 'corre
 type PreviewMode = 'assembled' | 'faces';
 
 const STORAGE_KEY = 'molde-envelope-a4:saved-settings:v1';
+const RECENT_ASSETS_KEY = 'molde-envelope-a4:recent-assets:v1';
+
+interface RecentAssetItem {
+  id: string;
+  label: string;
+  url: string;
+  target: 'front' | 'back' | 'logo';
+}
+
+function readRecentAssets(): RecentAssetItem[] {
+  try {
+    const raw = window.localStorage.getItem(RECENT_ASSETS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(
+        (item): item is RecentAssetItem =>
+          item &&
+          typeof item.url === 'string' &&
+          typeof item.label === 'string' &&
+          (item.target === 'front' || item.target === 'back' || item.target === 'logo')
+      )
+      .slice(0, 4);
+  } catch {
+    return [];
+  }
+}
+
+function persistRecentAssets(items: RecentAssetItem[]): void {
+  let list = items.slice(0, 4);
+  while (list.length > 0) {
+    try {
+      window.localStorage.setItem(RECENT_ASSETS_KEY, JSON.stringify(list));
+      return;
+    } catch {
+      list = list.slice(0, -1);
+    }
+  }
+  try {
+    window.localStorage.removeItem(RECENT_ASSETS_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 interface BaseMetrics {
   panelWidthCm: number;
@@ -304,6 +347,33 @@ export default function Envelope() {
   const [layers, setLayers] = useState<LayerVisibility>(
     initialSaved ? initialSaved.layers : { ...DEFAULT_LAYERS }
   );
+  const [recentAssets, setRecentAssets] = useState<RecentAssetItem[]>(() => readRecentAssets());
+
+  const recordRecentAsset = (target: 'front' | 'back' | 'logo', url: string, label?: string) => {
+    const defaultLabel =
+      target === 'front' ? 'Frente' : target === 'back' ? 'Verso' : 'Logo';
+    const nextItem: RecentAssetItem = {
+      id: `${target}-${Date.now()}`,
+      label: label || defaultLabel,
+      url,
+      target,
+    };
+    setRecentAssets((prev) => {
+      const deduped = prev.filter((item) => !(item.target === target && item.url === url));
+      const updated = [nextItem, ...deduped].slice(0, 4);
+      persistRecentAssets(updated);
+      return updated;
+    });
+  };
+
+  const handleClearRecentAssets = () => {
+    setRecentAssets([]);
+    try {
+      window.localStorage.removeItem(RECENT_ASSETS_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+  };
 
   useEffect(() => {
     if (!user?.uid) return;
@@ -411,18 +481,25 @@ export default function Envelope() {
     setLayers((prev) => ({ ...prev, [key]: !prev[key] }));
   };
 
-  const handleFrontImageSelect = (url: string) => {
+  const handleFrontImageSelect = (url: string, label?: string) => {
     setFrontRotation(0);
     setConfig((prev) => ({
       ...prev,
       frontImageDataUrl: url,
       textColorMode: prev.frontImageDataUrl ? prev.textColorMode : 'light',
     }));
+    recordRecentAsset('front', url, label || 'Frente');
   };
 
-  const handleBackImageSelect = (url: string) => {
+  const handleBackImageSelect = (url: string, label?: string) => {
     setBackRotation(0);
     updateConfig('backImageDataUrl', url);
+    recordRecentAsset('back', url, label || 'Verso');
+  };
+
+  const handleLogoSelect = (url: string, label?: string) => {
+    updateConfig('logoDataUrl', url);
+    recordRecentAsset('logo', url, label || 'Logo');
   };
 
   const handleRotateImage = async (side: 'front' | 'back', dir: 'ccw' | 'cw') => {
@@ -444,30 +521,13 @@ export default function Envelope() {
     }
   };
 
-  const handleApplyWatercolorModel = () => {
-    setFrontRotation(0);
-    setBackRotation(0);
-    setConfig((prev) => ({
-      ...prev,
-      frontImageDataUrl: ENVELOPE_ART_PRESETS.frontArt,
-      backImageDataUrl: ENVELOPE_ART_PRESETS.backArt,
-      logoDataUrl: ENVELOPE_ART_PRESETS.emblem,
-      textColorMode: 'dark',
-      frontImageFit: 'cover',
-      backImageFit: 'cover',
-      frontLogoSizeCm: 4.8,
-      backLogoSizeCm: 3.4,
-    }));
-    setFeedback({ type: 'ok', text: 'Artes aquarela e emblema padrão aplicados!' });
-  };
-
   const handleUseChurchLogo = () => {
     const churchLogo = churchData?.logos?.[0];
     if (!churchLogo) {
       setFeedback({ type: 'err', text: 'Nenhuma logo cadastrada em Configurações da Igreja.' });
       return;
     }
-    updateConfig('logoDataUrl', churchLogo);
+    handleLogoSelect(churchLogo, 'Logo da igreja');
     if (churchData?.socialName) {
       updateConfig('backSubtitleText', churchData.socialName);
     }
@@ -642,6 +702,7 @@ export default function Envelope() {
     setExportState('pdf');
     setFeedback(null);
     try {
+      const { exportEnvelopePdf } = await import('./envelope/exporters/exportPdf');
       await exportEnvelopePdf(config, geo, layers, mode);
       setFeedback({
         type: 'ok',
@@ -662,6 +723,7 @@ export default function Envelope() {
     setExportState('pptx');
     setFeedback(null);
     try {
+      const { exportEnvelopePptx } = await import('./envelope/exporters/exportPptx');
       await exportEnvelopePptx(config, geo, layers);
       setFeedback({ type: 'ok', text: 'PowerPoint editável (.pptx) gerado em A4 paisagem.' });
     } catch (err) {
@@ -1199,7 +1261,7 @@ export default function Envelope() {
             </div>
 
             <div className="xl:col-span-7 space-y-5">
-              {/* Quick Presets Card */}
+              {/* Quick Recent Shortcuts Card */}
               <section className="rounded-2xl border p-5 space-y-3" style={surfaceStyle}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2">
@@ -1209,18 +1271,6 @@ export default function Envelope() {
                     </h2>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={handleApplyWatercolorModel}
-                      className="px-3 py-1.5 text-xs font-semibold rounded-lg border cursor-pointer hover:opacity-85"
-                      style={{
-                        backgroundColor: 'var(--ui-surface-subtle)',
-                        borderColor: 'var(--ui-border-strong)',
-                        color: 'var(--ui-text)',
-                      }}
-                    >
-                      Restaurar artes aquarela
-                    </button>
                     {churchData?.logos?.[0] && (
                       <button
                         type="button"
@@ -1235,40 +1285,63 @@ export default function Envelope() {
                         Usar logo da igreja
                       </button>
                     )}
+                    {recentAssets.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={handleClearRecentAssets}
+                        className="px-2.5 py-1.5 text-xs font-semibold rounded-lg border cursor-pointer hover:opacity-85"
+                        style={{
+                          backgroundColor: 'var(--ui-surface-subtle)',
+                          borderColor: 'var(--ui-border-strong)',
+                          color: 'var(--ui-text-secondary)',
+                        }}
+                      >
+                        Limpar
+                      </button>
+                    )}
                   </div>
                 </div>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
-                  {[
-                    { label: 'Frente Aquarela', url: ENVELOPE_ART_PRESETS.frontArt, target: 'front' as const },
-                    { label: 'Verso Aquarela', url: ENVELOPE_ART_PRESETS.backArt, target: 'back' as const },
-                    { label: 'Trigo e Uvas', url: ENVELOPE_ART_PRESETS.wheatBorder, target: 'front' as const },
-                    { label: 'Emblema Dourado', url: ENVELOPE_ART_PRESETS.emblem, target: 'logo' as const },
-                  ].map((p) => (
-                    <button
-                      key={p.label}
-                      type="button"
-                      onClick={() => {
-                        if (p.target === 'front') handleFrontImageSelect(p.url);
-                        else if (p.target === 'back') handleBackImageSelect(p.url);
-                        else updateConfig('logoDataUrl', p.url);
-                      }}
-                      className="p-1.5 rounded-xl border flex flex-col items-center gap-1.5 cursor-pointer hover:opacity-85 transition-opacity"
-                      style={{
-                        backgroundColor: 'var(--ui-surface-subtle)',
-                        borderColor: 'var(--ui-border)',
-                      }}
-                    >
-                      <img
-                        src={p.url}
-                        alt={p.label}
-                        className="w-full h-14 object-cover rounded-lg bg-white"
-                      />
-                      <span className="text-[10.5px] font-semibold truncate w-full text-center" style={{ color: 'var(--ui-text-secondary)' }}>
-                        {p.label}
-                      </span>
-                    </button>
-                  ))}
-                </div>
+                {recentAssets.length > 0 ? (
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+                    {recentAssets.map((p) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => {
+                          if (p.target === 'front') handleFrontImageSelect(p.url, p.label);
+                          else if (p.target === 'back') handleBackImageSelect(p.url, p.label);
+                          else handleLogoSelect(p.url, p.label);
+                        }}
+                        className="p-1.5 rounded-xl border flex flex-col items-center gap-1.5 cursor-pointer hover:opacity-85 transition-opacity"
+                        style={{
+                          backgroundColor: 'var(--ui-surface-subtle)',
+                          borderColor: 'var(--ui-border)',
+                        }}
+                      >
+                        <img
+                          src={p.url}
+                          alt={p.label}
+                          className="w-full h-14 object-cover rounded-lg bg-white"
+                        />
+                        <span
+                          className="text-[10.5px] font-semibold truncate w-full text-center"
+                          style={{ color: 'var(--ui-text-secondary)' }}
+                        >
+                          {p.label}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <div
+                    className="h-16 rounded-xl border border-dashed"
+                    style={{
+                      backgroundColor: 'var(--ui-surface-subtle)',
+                      borderColor: 'var(--ui-border)',
+                    }}
+                    aria-label="Nenhum atalho recente"
+                  />
+                )}
               </section>
 
               {/* Images & Logo Card */}
@@ -1328,7 +1401,7 @@ export default function Envelope() {
                     hint="PNG ou JPG"
                     dataUrl={config.logoDataUrl}
                     accentColor="#0D9488"
-                    onSelect={(url) => updateConfig('logoDataUrl', url)}
+                    onSelect={handleLogoSelect}
                     onClear={() => updateConfig('logoDataUrl', null)}
                   />
 

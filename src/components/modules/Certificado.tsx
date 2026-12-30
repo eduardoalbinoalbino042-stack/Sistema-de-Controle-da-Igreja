@@ -24,8 +24,6 @@ import { useAuth } from '../../context/AuthContext';
 import { GoogleGenAI } from "@google/genai";
 import { openPrintPreview, buildStyledDocumentHtml } from '../../lib/printPreviewStore';
 
-// Initialize Gemini
-const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
 
 interface CertificateConfig {
   fontFamily: string;
@@ -211,14 +209,16 @@ export default function Certificado() {
   }, [category]);
 
   const handleAISuggest = async () => {
-    if (!process.env.GEMINI_API_KEY) {
+    const apiKey = typeof process !== 'undefined' ? process.env.GEMINI_API_KEY : '';
+    if (!apiKey) {
       alert('Configuração de IA não disponível.');
       return;
     }
 
     try {
       setIsGenerating(true);
-      
+      const ai = new GoogleGenAI({ apiKey });
+
       const prompt = `Atuação: Você é um especialista em design de documentos eclesiásticos e acadêmicos. 
       Sua função é gerar o conteúdo textual solene para um certificado.
       

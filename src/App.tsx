@@ -53,30 +53,71 @@ export default function App() {
     };
   }, [isAuthReady]);
 
-  // Sync mechanism: Auto-reload fullscreen tabs when the AI Studio preview reloads
+  // Sync mechanism: Auto-reload fullscreen tabs when the AI Studio preview reloads or dev files update
   useEffect(() => {
     const channel = new BroadcastChannel('app_sync_channel');
     
     if (window !== window.top) {
       // We are inside the AI Studio iframe preview. Broadcast reload signal on mount.
       channel.postMessage({ type: 'RELOAD_APP' });
-    } else {
-      // We are in a fullscreen tab. Listen for the reload signal.
-      const handleMessage = (event: MessageEvent) => {
-        if (event.data?.type === 'RELOAD_APP') {
-          console.log('🔄 Atualização detectada. Recarregando a tela cheia...');
+      return () => channel.close();
+    }
+
+    // We are in a fullscreen tab. Listen for the reload signal from iframe if open.
+    const handleMessage = (event: MessageEvent) => {
+      if (event.data?.type === 'RELOAD_APP') {
+        window.location.reload();
+      }
+    };
+    channel.addEventListener('message', handleMessage);
+
+    let initialVersion: string | null = null;
+    let isDisposed = false;
+    let intervalId: ReturnType<typeof setInterval> | null = null;
+
+    const isDev = Boolean((import.meta as any).env?.DEV);
+
+    const checkVersion = async () => {
+      if (isDisposed || !isDev) return;
+      try {
+        const res = await fetch('/api/dev-version', { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        const nextVersion = typeof data?.version === 'string' ? data.version : null;
+        if (!nextVersion) return;
+        if (initialVersion === null) {
+          initialVersion = nextVersion;
+        } else if (nextVersion !== initialVersion) {
           window.location.reload();
         }
-      };
-      channel.addEventListener('message', handleMessage);
-      
-      return () => {
-        channel.removeEventListener('message', handleMessage);
-        channel.close();
-      };
+      } catch {
+        // Ignore transient errors while server restarts
+      }
+    };
+
+    const handleVisibilityOrFocus = () => {
+      if (document.visibilityState === 'visible') {
+        void checkVersion();
+      }
+    };
+
+    if (isDev) {
+      void checkVersion();
+      intervalId = setInterval(() => {
+        void checkVersion();
+      }, 3000);
+      window.addEventListener('focus', handleVisibilityOrFocus);
+      document.addEventListener('visibilitychange', handleVisibilityOrFocus);
     }
-    
-    return () => channel.close();
+
+    return () => {
+      isDisposed = true;
+      if (intervalId) clearInterval(intervalId);
+      window.removeEventListener('focus', handleVisibilityOrFocus);
+      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
+      channel.removeEventListener('message', handleMessage);
+      channel.close();
+    };
   }, []);
 
   const handleNavigate = (module: string, data?: any) => {
