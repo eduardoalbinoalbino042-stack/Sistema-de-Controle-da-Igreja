@@ -85,7 +85,7 @@ export default function EscalaDiaconos() {
   const [isSaving, setIsSaving] = useState(false);
   const [isConfigLoading, setIsConfigLoading] = useState(true);
   const [isConfigCollapsed, setIsConfigCollapsed] = useState(false);
-  const [showOnlySelectedDays, setShowOnlySelectedDays] = useState(false);
+  const [showOnlySelectedDays, setShowOnlySelectedDays] = useState(true);
   const scaleRef = useRef<HTMLDivElement>(null);
 
   // Derived list of all deacons for the scale

@@ -397,57 +397,67 @@ export default function Certificado() {
   return (
     <div className="flex-1 flex flex-col h-full bg-slate-50 dark:bg-transparent overflow-hidden">
       {/* Horizontal Header for Category Selection */}
-      <div className="shrink-0 bg-white dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800/50 px-4 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5 z-30">
-        <div className="flex flex-wrap items-center gap-2 flex-1 min-w-0">
-          <div className="w-9 h-9 bg-amber-600 rounded-xl flex items-center justify-center shadow-lg shadow-amber-600/20 shrink-0">
+      <div className="shrink-0 bg-white dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800/50 px-6 py-4 flex items-center justify-between gap-4 z-30">
+        <div className="flex items-center gap-4 min-w-0 flex-1">
+          <div className="w-10 h-10 bg-amber-600 rounded-xl flex items-center justify-center shadow-lg shadow-amber-600/20 shrink-0">
             <Award className="text-white w-5 h-5" />
           </div>
-          {CATEGORIES.map((cat) => (
-            <button
-              key={cat.id}
-              type="button"
-              onClick={() => setCategory(cat)}
-              className={`shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-xl border transition-all text-left whitespace-nowrap cursor-pointer ${
-                category.id === cat.id 
-                  ? 'bg-amber-600/10 border-amber-500 text-amber-700 dark:text-amber-400 shadow-sm' 
-                  : 'bg-slate-50/50 dark:bg-slate-800/30 border-slate-200 dark:border-slate-700/50 text-slate-500 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-600'
-              }`}
-            >
-              <cat.icon className={`w-3.5 h-3.5 shrink-0 ${category.id === cat.id ? 'text-amber-600' : 'text-slate-400'}`} />
-              <span className="text-[10.5px] font-black uppercase tracking-tight">{cat.name}</span>
-              {category.id === cat.id && (
-                <motion.div layoutId="activeCat" className="w-1.5 h-1.5 rounded-full bg-amber-600 ml-0.5 shrink-0" />
-              )}
-            </button>
-          ))}
+          <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide min-w-0">
+            {CATEGORIES.map((cat) => (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => setCategory(cat)}
+                className={`shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl border transition-all text-left whitespace-nowrap cursor-pointer ${
+                  category.id === cat.id 
+                    ? 'bg-amber-600/10 border-amber-500 text-amber-700 dark:text-amber-400 shadow-sm' 
+                    : 'bg-slate-50/50 dark:bg-slate-800/30 border-slate-200 dark:border-slate-700/50 text-slate-500 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-600'
+                }`}
+              >
+                <cat.icon className={`w-3.5 h-3.5 shrink-0 ${category.id === cat.id ? 'text-amber-600' : 'text-slate-400'}`} />
+                <span className="text-[11px] font-black uppercase tracking-tight">{cat.name}</span>
+                {category.id === cat.id && (
+                  <motion.div layoutId="activeCat" className="w-1.5 h-1.5 rounded-full bg-amber-600 ml-1 shrink-0" />
+                )}
+              </button>
+            ))}
+          </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0 ml-auto">
-          <button
-            type="button"
-            onClick={() => setIsConfigOpen((prev) => !prev)}
-            className="h-9 flex items-center gap-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 transition-all text-[10px] uppercase tracking-wider whitespace-nowrap shrink-0 cursor-pointer"
-            title={isConfigOpen ? 'Recolher configurações' : 'Expandir configurações'}
-          >
-            {isConfigOpen ? <PanelLeftClose className="w-4 h-4 shrink-0" /> : <PanelLeftOpen className="w-4 h-4 shrink-0" />}
-            <span>{isConfigOpen ? 'Recolher' : 'Configurações'}</span>
-          </button>
-
-          <button 
-            type="button"
-            onClick={handlePrint}
-            className="h-9 flex items-center gap-2 bg-amber-600 hover:bg-amber-700 text-white font-black px-4 rounded-xl transition-all shadow-lg shadow-amber-600/20 text-[10px] uppercase tracking-widest whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <Printer className="w-4 h-4 shrink-0" />
-            <span className="hidden sm:inline">Imprimir Certificado</span>
-            <span className="sm:hidden">Imprimir</span>
-          </button>
-        </div>
+        <button 
+          type="button"
+          onClick={handlePrint}
+          className="flex items-center gap-2 bg-amber-600 hover:bg-amber-700 text-white font-black py-2.5 px-6 rounded-xl transition-all shadow-lg shadow-amber-600/20 text-[10px] uppercase tracking-widest whitespace-nowrap shrink-0 cursor-pointer"
+        >
+          <Printer className="w-4 h-4 shrink-0" />
+          <span className="hidden sm:inline">Imprimir Certificado</span>
+          <span className="sm:hidden">Imprimir</span>
+        </button>
       </div>
 
       <div className="flex-1 flex overflow-hidden min-h-0">
-        {/* Left: Form */}
-        {isConfigOpen && (
+        {/* Left: Form or slim collapsed rail matching official sidebar */}
+        {!isConfigOpen ? (
+          <div className="w-11 shrink-0 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/20 flex flex-col items-center py-3 gap-3">
+            <button
+              type="button"
+              onClick={() => setIsConfigOpen(true)}
+              className="w-8 h-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 hover:text-amber-600 dark:text-slate-400 dark:hover:text-amber-400 flex items-center justify-center transition-colors cursor-pointer"
+              title="Expandir configurações"
+              aria-label="Expandir configurações"
+            >
+              <PanelLeftOpen className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsConfigOpen(true)}
+              className="w-8 h-8 rounded-lg text-amber-600/80 hover:bg-amber-500/10 flex items-center justify-center transition-colors cursor-pointer"
+              title="Painel de Configurações"
+            >
+              <Settings2 className="w-4 h-4" />
+            </button>
+          </div>
+        ) : (
         <div className="w-80 xl:w-96 shrink-0 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950/20 overflow-y-auto scrollbar-hide p-5 space-y-6">
           <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
             <span className="text-[10px] font-black text-slate-500 uppercase tracking-[0.18em] flex items-center gap-1.5">
@@ -458,6 +468,7 @@ export default function Certificado() {
               onClick={() => setIsConfigOpen(false)}
               className="w-7 h-7 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 flex items-center justify-center transition-colors cursor-pointer"
               title="Recolher painel"
+              aria-label="Recolher painel"
             >
               <PanelLeftClose className="w-3.5 h-3.5" />
             </button>
@@ -472,7 +483,7 @@ export default function Certificado() {
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
               <input 
                 type="text" 
-                placeholder="Escalha um membro ou digite um nome..." 
+                placeholder="Escolha um membro ou digite um nome..." 
                 value={search}
                 onChange={(e) => {
                   setSearch(e.target.value);
