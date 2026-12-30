@@ -18,6 +18,8 @@ import {
   Save,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
+  ChevronUp,
   Share2,
   MessageCircle,
   Globe,
@@ -81,6 +83,7 @@ export default function EscalaDiaconos() {
   const [scale, setScale] = useState<ScaleItem[]>([]);
   const [isSaving, setIsSaving] = useState(false);
   const [isConfigLoading, setIsConfigLoading] = useState(true);
+  const [isConfigCollapsed, setIsConfigCollapsed] = useState(false);
   const scaleRef = useRef<HTMLDivElement>(null);
 
   // Derived list of all deacons for the scale
@@ -692,18 +695,55 @@ export default function EscalaDiaconos() {
       </AnimatePresence>
 
       {/* Configuration Column */}
-      <div className="lg:col-span-4 space-y-4">
-        <section className="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-200/70 dark:border-slate-800">
-          <div className="flex items-center gap-2 pb-3 mb-3.5 border-b border-slate-100 dark:border-slate-800">
-            <span className="w-7 h-7 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-              <CalendarIcon className="w-4 h-4" />
-            </span>
-            <h2 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight">
-              Configuração da Escala
-            </h2>
+      <div className={isConfigCollapsed ? 'lg:col-span-12' : 'lg:col-span-4 space-y-4'}>
+        <section className={`bg-white dark:bg-slate-900 rounded-2xl shadow-sm border border-slate-200/70 dark:border-slate-800 transition-all ${isConfigCollapsed ? 'px-4 py-3' : 'p-4 sm:p-5'}`}>
+          <div className={`flex items-center justify-between gap-3 ${isConfigCollapsed ? '' : 'pb-3 mb-3.5 border-b border-slate-100 dark:border-slate-800'}`}>
+            <button
+              type="button"
+              onClick={() => setIsConfigCollapsed((prev) => !prev)}
+              className="flex items-center gap-2 min-w-0 text-left cursor-pointer group"
+            >
+              <span className="w-7 h-7 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                <CalendarIcon className="w-4 h-4" />
+              </span>
+              <div className="min-w-0 flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
+                <h2 className="text-sm font-bold text-slate-900 dark:text-white tracking-tight">
+                  Configuração da Escala
+                </h2>
+                {isConfigCollapsed && (
+                  <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400 capitalize truncate">
+                    {format(selectedMonth, 'MMMM yyyy', { locale: ptBR })} · {selectedDays.length} {selectedDays.length === 1 ? 'dia/sem' : 'dias/sem'} · {deacons.length} {deacons.length === 1 ? 'selecionado' : 'selecionados'}
+                  </span>
+                )}
+              </div>
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsConfigCollapsed((prev) => !prev)}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-500/10 text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 text-[11px] font-semibold transition-colors cursor-pointer shrink-0"
+              aria-expanded={!isConfigCollapsed}
+              title={isConfigCollapsed ? 'Expandir configuração' : 'Recolher configuração'}
+            >
+              <span>{isConfigCollapsed ? 'Expandir' : 'Recolher'}</span>
+              {isConfigCollapsed ? (
+                <ChevronDown className="w-3.5 h-3.5" />
+              ) : (
+                <ChevronUp className="w-3.5 h-3.5" />
+              )}
+            </button>
           </div>
 
-          <div className="space-y-3.5">
+          <AnimatePresence initial={false}>
+            {!isConfigCollapsed && (
+              <motion.div
+                key="config-body"
+                initial={{ opacity: 0, height: 0 }}
+                animate={{ opacity: 1, height: 'auto' }}
+                exit={{ opacity: 0, height: 0 }}
+                transition={{ duration: 0.2, ease: 'easeInOut' }}
+                className="overflow-hidden"
+              >
+                <div className="space-y-3.5">
             {/* Month/Year Selection */}
             <div>
               <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">
@@ -900,12 +940,15 @@ export default function EscalaDiaconos() {
                 <span>Criar Escala</span>
               </button>
             </div>
-          </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </section>
       </div>
 
       {/* Preview/Scale Column */}
-      <div className="lg:col-span-8">
+      <div className={isConfigCollapsed ? 'lg:col-span-12' : 'lg:col-span-8'}>
         {scale.length === 0 ? (
           <div className="h-full flex flex-col items-center justify-center p-12 bg-slate-50/50 dark:bg-slate-800/20 rounded-3xl border-2 border-dashed border-slate-200 dark:border-slate-700 text-slate-400">
             <div className="bg-white dark:bg-slate-800 p-4 rounded-full shadow-sm mb-4">
