@@ -287,13 +287,13 @@ export default function Cadastro({ initialView, onClearInitialView }: CadastroPr
           onClick={() => setActiveTab('birthdays')}
           className={`px-6 py-3 text-xs font-black uppercase tracking-widest transition-all relative ${
             activeTab === 'birthdays' 
-              ? 'text-fuchsia-600 dark:text-fuchsia-400' 
+              ? 'text-cyan-600 dark:text-cyan-400' 
               : 'text-slate-400 dark:text-slate-500 hover:text-slate-600'
           }`}
         >
           Aniversariantes
           {activeTab === 'birthdays' && (
-            <motion.div layoutId="activeTab" className="absolute bottom-0 left-0 right-0 h-0.5 bg-fuchsia-500" />
+            <motion.div layoutId="activeTab" className="absolute bottom-0 left-0 right-0 h-0.5 bg-cyan-500" />
           )}
         </button>
       </div>
@@ -305,25 +305,25 @@ export default function Cadastro({ initialView, onClearInitialView }: CadastroPr
             <div className="flex items-center bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700">
               <button 
                 onClick={() => setBirthdayFilter('day')}
-                className={`px-4 py-1.5 rounded-lg text-[10px] font-black uppercase transition-all ${birthdayFilter === 'day' ? 'bg-fuchsia-500 text-white shadow-md' : 'text-slate-500 hover:text-slate-700 dark:text-slate-400'}`}
+                className={`px-4 py-1.5 rounded-lg text-[10px] font-black uppercase transition-all ${birthdayFilter === 'day' ? 'bg-cyan-500 text-white shadow-md' : 'text-slate-500 hover:text-slate-700 dark:text-slate-400'}`}
               >
                 Hoje
               </button>
               <button 
                 onClick={() => setBirthdayFilter('week')}
-                className={`px-4 py-1.5 rounded-lg text-[10px] font-black uppercase transition-all ${birthdayFilter === 'week' ? 'bg-fuchsia-500 text-white shadow-md' : 'text-slate-500 hover:text-slate-700 dark:text-slate-400'}`}
+                className={`px-4 py-1.5 rounded-lg text-[10px] font-black uppercase transition-all ${birthdayFilter === 'week' ? 'bg-cyan-500 text-white shadow-md' : 'text-slate-500 hover:text-slate-700 dark:text-slate-400'}`}
               >
                 Semana
               </button>
               <button 
                 onClick={() => setBirthdayFilter('month')}
-                className={`px-4 py-1.5 rounded-lg text-[10px] font-black uppercase transition-all ${birthdayFilter === 'month' ? 'bg-fuchsia-500 text-white shadow-md' : 'text-slate-500 hover:text-slate-700 dark:text-slate-400'}`}
+                className={`px-4 py-1.5 rounded-lg text-[10px] font-black uppercase transition-all ${birthdayFilter === 'month' ? 'bg-cyan-500 text-white shadow-md' : 'text-slate-500 hover:text-slate-700 dark:text-slate-400'}`}
               >
                 Mês
               </button>
               <button 
                 onClick={() => setBirthdayFilter('year')}
-                className={`px-4 py-1.5 rounded-lg text-[10px] font-black uppercase transition-all ${birthdayFilter === 'year' ? 'bg-fuchsia-500 text-white shadow-md' : 'text-slate-500 hover:text-slate-700 dark:text-slate-400'}`}
+                className={`px-4 py-1.5 rounded-lg text-[10px] font-black uppercase transition-all ${birthdayFilter === 'year' ? 'bg-cyan-500 text-white shadow-md' : 'text-slate-500 hover:text-slate-700 dark:text-slate-400'}`}
               >
                 Ano
               </button>
@@ -489,7 +489,7 @@ export default function Cadastro({ initialView, onClearInitialView }: CadastroPr
             <div className="flex-1 overflow-auto scrollbar-hide">
               {loading ? (
                 <div className="flex flex-col items-center justify-center h-full gap-4">
-                  <Loader2 className="w-10 h-10 text-fuchsia-500 animate-spin" />
+                  <Loader2 className="w-10 h-10 text-cyan-500 animate-spin" />
                   <p className="text-slate-500 font-medium">Carregando aniversariantes...</p>
                 </div>
               ) : birthdayMembers.length > 0 ? (
@@ -516,17 +516,17 @@ export default function Cadastro({ initialView, onClearInitialView }: CadastroPr
                           initial={{ opacity: 0, scale: 0.98 }}
                           animate={{ opacity: 1, scale: 1 }}
                           transition={{ delay: i * 0.01 }}
-                          className="hover:bg-fuchsia-50/30 dark:hover:bg-fuchsia-500/5 transition-colors group"
+                          className="hover:bg-cyan-50/40 dark:hover:bg-cyan-500/5 transition-colors group"
                         >
                           <td className="px-6 py-4">
                             <div className="flex flex-col">
-                              <span className="text-sm font-black text-fuchsia-600 dark:text-fuchsia-400">{dayMonth}</span>
+                              <span className="text-sm font-black text-cyan-600 dark:text-cyan-400">{dayMonth}</span>
                               <span className="text-[10px] text-slate-400 font-bold uppercase">{member.dataNascimento}</span>
                             </div>
                           </td>
                           <td className="px-6 py-4">
                             <div className="flex items-center gap-3">
-                              <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-fuchsia-600 dark:text-fuchsia-400 font-bold border border-slate-200 dark:border-slate-700 overflow-hidden">
+                              <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-cyan-600 dark:text-cyan-400 font-bold border border-slate-200 dark:border-slate-700 overflow-hidden">
                                 {member.fotoUrl ? (
                                   <img src={member.fotoUrl} alt={member.nome} className="w-full h-full object-cover" />
                                 ) : member.nome.charAt(0)}
@@ -547,7 +547,7 @@ export default function Cadastro({ initialView, onClearInitialView }: CadastroPr
                             <div className="flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                               <button 
                                 onClick={() => handleEdit(member)}
-                                className="p-2 hover:bg-fuchsia-50 dark:hover:bg-fuchsia-500/10 rounded-lg text-slate-400 hover:text-fuchsia-600 transition-colors"
+                                className="p-2 hover:bg-cyan-50 dark:hover:bg-cyan-500/10 rounded-lg text-slate-400 hover:text-cyan-600 transition-colors"
                                 title="Editar"
                               >
                                 <Edit2 className="w-4 h-4" />

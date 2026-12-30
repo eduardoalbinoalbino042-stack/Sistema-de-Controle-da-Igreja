@@ -457,10 +457,10 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
         {/* Today's Birthdays */}
         <div 
           onClick={() => onNavigate && onNavigate('cadastro', { view: 'birthday' })}
-          className="bg-white dark:bg-slate-900/40 border border-slate-200/60 dark:border-slate-800/60 rounded-xl p-3 shadow-sm min-h-[110px] cursor-pointer hover:border-fuchsia-500/50 transition-all hover:shadow-md"
+          className="bg-white dark:bg-slate-900/40 border border-slate-200/60 dark:border-slate-800/60 rounded-xl p-3 shadow-sm min-h-[110px] cursor-pointer hover:border-cyan-500/50 transition-all hover:shadow-md"
         >
           <div className="flex items-center gap-2 mb-2">
-            <div className="p-1.5 rounded-lg bg-fuchsia-500/10 text-fuchsia-500">
+            <div className="p-1.5 rounded-lg bg-cyan-500/10 text-cyan-500">
               <Gift className="w-4 h-4" />
             </div>
             <div>
@@ -474,7 +474,7 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
             ) : (
               todayData.birthdays.slice(0, 2).map(m => (
                 <div key={m.id} className="flex items-center gap-1.5 p-1 rounded-md bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-700/50">
-                  <User className="w-2.5 h-2.5 text-fuchsia-500 shrink-0" />
+                  <User className="w-2.5 h-2.5 text-cyan-500 shrink-0" />
                   <p className="text-[10px] font-bold text-slate-700 dark:text-slate-300 truncate">{m.nome}</p>
                 </div>
               ))
