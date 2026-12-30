@@ -892,7 +892,7 @@ export default function Envelope() {
 
   return (
     <div
-      className="envelope-studio-theme flex-1 h-full overflow-y-auto"
+      className="envelope-studio-theme flex-1 h-full flex flex-col overflow-hidden"
       style={{ backgroundColor: 'var(--ui-bg)', color: 'var(--ui-text)' }}
     >
       {/* Hidden exact 1:1 297×210 mm SVG for Print, PDF, and SVG export */}
@@ -912,7 +912,7 @@ export default function Envelope() {
 
       {/* Top Action Header */}
       <div
-        className="sticky top-0 z-20 border-b backdrop-blur-md px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3"
+        className="shrink-0 z-20 border-b backdrop-blur-md px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3"
         style={{
           backgroundColor: 'var(--ui-surface)',
           borderColor: 'var(--ui-border)',
@@ -975,11 +975,16 @@ export default function Envelope() {
         </div>
       </div>
 
-      {/* Main Content */}
-      <div className="w-full max-w-[1400px] mx-auto px-4 sm:px-6 py-5 space-y-5">
-        {/* Internal Tab Strip */}
+      {/* Fixed Internal Tab Strip */}
+      <div
+        className="shrink-0 z-10 border-b px-4 sm:px-6 py-2.5"
+        style={{
+          backgroundColor: 'var(--ui-bg)',
+          borderColor: 'var(--ui-border)',
+        }}
+      >
         <div
-          className="flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl border"
+          className="w-full max-w-[1400px] mx-auto flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl border"
           style={surfaceStyle}
           role="tablist"
           aria-label="Ferramentas do envelope"
@@ -1010,6 +1015,11 @@ export default function Envelope() {
             );
           })}
         </div>
+      </div>
+
+      {/* Scrollable Main Content */}
+      <div className="flex-1 overflow-y-auto">
+      <div className="w-full max-w-[1400px] mx-auto px-4 sm:px-6 py-5 space-y-5">
 
         {/* Status Feedback */}
         {feedback && (
@@ -1232,7 +1242,7 @@ export default function Envelope() {
         {/* ==================== ARTE E TEXTOS ==================== */}
         {activePage === 'arte' && (
           <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-            <div className="xl:col-span-5 xl:sticky xl:top-24 space-y-4">
+            <div className="xl:col-span-5 xl:sticky xl:top-5 space-y-4">
               <section className="rounded-2xl border overflow-hidden" style={surfaceStyle}>
                 <div
                   className="px-5 py-3.5 border-b flex items-center justify-between"
@@ -2620,6 +2630,7 @@ export default function Envelope() {
         {activePage === 'correspondencia' && (
           <CorrespondenciaEnvelope churchData={churchData} members={members} />
         )}
+      </div>
       </div>
     </div>
   );
