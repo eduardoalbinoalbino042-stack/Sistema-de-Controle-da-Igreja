@@ -19,6 +19,12 @@ import {
   AlertTriangle,
   CheckCircle2,
   Calendar as CalendarIcon,
+  Users,
+  PanelLeftClose,
+  PanelLeftOpen,
+  ChevronRight,
+  ArrowLeft,
+  SlidersHorizontal,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -76,6 +82,18 @@ const formatDateShort = (iso?: string) => {
 const formatNumber = (n: number) =>
   Number.isInteger(n) ? String(n) : n.toFixed(1).replace('.', ',');
 
+const calculateAge = (iso?: string): number | null => {
+  if (!iso) return null;
+  const parts = iso.split('-').map(Number);
+  if (parts.length !== 3 || parts.some((p) => Number.isNaN(p))) return null;
+  const [y, m, d] = parts;
+  const now = new Date();
+  let age = now.getFullYear() - y;
+  const mDiff = now.getMonth() + 1 - m;
+  if (mDiff < 0 || (mDiff === 0 && now.getDate() < d)) age--;
+  return age >= 0 && age < 130 ? age : null;
+};
+
 const escapeHtml = (value: string) =>
   value
     .replace(/&/g, '&amp;')
@@ -112,6 +130,12 @@ export default function Saude() {
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [ratingFilter, setRatingFilter] = useState<'all' | 'good' | 'attention'>('all');
 
+  const [profileSearch, setProfileSearch] = useState('');
+  const [profileRelFilter, setProfileRelFilter] = useState('all');
+  const [profileStatusFilter, setProfileStatusFilter] = useState<'all' | 'attention' | 'ok' | 'empty'>('all');
+  const [isListCollapsed, setIsListCollapsed] = useState(false);
+  const [mobileView, setMobileView] = useState<'list' | 'detail'>('list');
+
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [editingProfile, setEditingProfile] = useState<HealthProfile | null>(null);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
@@ -130,12 +154,12 @@ export default function Saude() {
     const profilesQ = query(
       collection(db, 'health_profiles'),
       where('userId', '==', user.uid),
-      limit(100)
+      limit(500)
     );
     const examsQ = query(
       collection(db, 'health_exams'),
       where('userId', '==', user.uid),
-      limit(500)
+      limit(2000)
     );
 
     const unsubProfiles = onSnapshot(
@@ -181,13 +205,89 @@ export default function Saude() {
     [profiles, selectedProfileId]
   );
 
-  const profileExamCounts = useMemo(() => {
-    const map: Record<string, number> = {};
+  const profileStatsMap = useMemo(() => {
+    const map: Record<
+      string,
+      {
+        count: number;
+        lastDate: string;
+        attentionTypes: number;
+        latestByType: Map<string, HealthExam>;
+      }
+    > = {};
+
     exams.forEach((e) => {
-      map[e.profileId] = (map[e.profileId] || 0) + 1;
+      if (!map[e.profileId]) {
+        map[e.profileId] = {
+          count: 0,
+          lastDate: '',
+          attentionTypes: 0,
+          latestByType: new Map(),
+        };
+      }
+      const entry = map[e.profileId];
+      entry.count += 1;
+      if ((e.examDate || '') > entry.lastDate) {
+        entry.lastDate = e.examDate || '';
+      }
+      const groupKey = e.examKey === 'custom' ? `custom:${e.examName.toLowerCase()}` : e.examKey;
+      const existing = entry.latestByType.get(groupKey);
+      if (
+        !existing ||
+        (e.examDate || '').localeCompare(existing.examDate || '') > 0 ||
+        ((e.examDate || '') === (existing.examDate || '') &&
+          (e.createdAt || '').localeCompare(existing.createdAt || '') > 0)
+      ) {
+        entry.latestByType.set(groupKey, e);
+      }
     });
+
+    Object.values(map).forEach((entry) => {
+      let attention = 0;
+      entry.latestByType.forEach((latest) => {
+        if (latest.rating !== 'otimo' && latest.rating !== 'bom') attention += 1;
+      });
+      entry.attentionTypes = attention;
+    });
+
     return map;
   }, [exams]);
+
+  const relationshipOptions = useMemo(() => {
+    const set = new Set<string>();
+    profiles.forEach((p) => {
+      if (p.relationship) set.add(p.relationship);
+    });
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [profiles]);
+
+  const filteredProfiles = useMemo(() => {
+    const term = profileSearch.trim().toLowerCase();
+    return profiles.filter((p) => {
+      if (profileRelFilter !== 'all' && p.relationship !== profileRelFilter) return false;
+      const st = profileStatsMap[p.id];
+      if (profileStatusFilter === 'attention' && (!st || st.attentionTypes === 0)) return false;
+      if (profileStatusFilter === 'ok' && (!st || st.count === 0 || st.attentionTypes > 0)) return false;
+      if (profileStatusFilter === 'empty' && st && st.count > 0) return false;
+      if (!term) return true;
+      return (
+        p.name.toLowerCase().includes(term) ||
+        (p.relationship || '').toLowerCase().includes(term) ||
+        (p.bloodType || '').toLowerCase().includes(term) ||
+        (p.notes || '').toLowerCase().includes(term)
+      );
+    });
+  }, [profiles, profileSearch, profileRelFilter, profileStatusFilter, profileStatsMap]);
+
+  const activeAge = calculateAge(activeProfile?.birthDate);
+  const totalAttentionProfiles = useMemo(
+    () =>
+      profiles.filter((p) => {
+        const st = profileStatsMap[p.id];
+        return st && st.attentionTypes > 0;
+      }).length,
+    [profiles, profileStatsMap]
+  );
 
   const profileExams = useMemo(() => {
     if (!activeProfile) return [];
@@ -372,6 +472,7 @@ export default function Saude() {
         updatedAt: nowIso,
       });
       setSelectedProfileId(id);
+      setMobileView('detail');
       setIsProfileModalOpen(false);
       showSuccess(editingProfile ? 'Perfil atualizado!' : 'Pessoa cadastrada!', data.name);
     } catch (err) {
@@ -601,123 +702,66 @@ export default function Saude() {
   }
 
   return (
-    <div className="h-full w-full overflow-y-auto overflow-x-hidden px-4 sm:px-6 py-4 space-y-4">
-      <div className="max-w-7xl mx-auto space-y-4 pb-16">
-        {/* Top Header + Profiles Strip */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 shadow-xs space-y-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3 min-w-0">
-              <span className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
-                <HeartPulse className="w-5 h-5" />
-              </span>
-              <div className="min-w-0">
-                <h1 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-tight truncate">
-                  Controle de Saúde e Exames
-                </h1>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
-                  Acompanhe exames, evolução em gráficos e parâmetros automáticos para você, família e conhecidos.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={() => {
-                  setEditingProfile(null);
-                  setIsProfileModalOpen(true);
-                }}
-                className="h-9 px-3.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
-              >
-                <UserPlus className="w-3.5 h-3.5" />
-                <span>Nova Pessoa</span>
-              </button>
-              {activeProfile && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditingExam(null);
-                    setInitialExamKey(activeSeries?.examKey !== 'custom' ? activeSeries?.examKey : 'glicemia_jejum');
-                    setIsExamModalOpen(true);
-                  }}
-                  className="h-9 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm transition-all cursor-pointer"
-                >
-                  <Plus className="w-3.5 h-3.5" />
-                  <span>Novo Exame</span>
-                </button>
-              )}
+    <div className="h-full w-full overflow-y-auto overflow-x-hidden px-4 sm:px-6 py-4">
+      <div className="max-w-[1440px] mx-auto space-y-4 pb-16">
+        {/* Compact Module Header */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+              <HeartPulse className="w-5 h-5" />
+            </span>
+            <div className="min-w-0">
+              <h1 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-tight truncate">
+                Controle de Saúde e Exames
+              </h1>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                Prontuários individuais, comparação de exames, gráficos e parâmetros automáticos.
+              </p>
             </div>
           </div>
 
-          {/* People Switcher */}
-          {profiles.length > 0 && (
-            <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide pt-2 border-t border-slate-100 dark:border-slate-800">
-              {profiles.map((p) => {
-                const isActive = p.id === selectedProfileId;
-                const count = profileExamCounts[p.id] || 0;
-                const initial = (p.name || '?').trim().charAt(0).toUpperCase();
-                return (
-                  <div
-                    key={p.id}
-                    className={`group flex items-center gap-2 pl-2 pr-2.5 py-1.5 rounded-xl border transition-all shrink-0 ${
-                      isActive
-                        ? 'bg-blue-50 dark:bg-blue-500/15 border-blue-400/70 dark:border-blue-500/50 text-blue-700 dark:text-blue-300 shadow-xs'
-                        : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:border-blue-300'
-                    }`}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setSelectedProfileId(p.id)}
-                      className="flex items-center gap-2 cursor-pointer text-left"
-                    >
-                      <span
-                        className={`w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-bold shrink-0 ${
-                          isActive
-                            ? 'bg-blue-600 text-white'
-                            : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
-                        }`}
-                      >
-                        {initial}
-                      </span>
-                      <div className="min-w-0 leading-tight">
-                        <p className="text-xs font-bold whitespace-nowrap">{p.name}</p>
-                        <p className="text-[10px] opacity-75 whitespace-nowrap">
-                          {p.relationship} · {count} {count === 1 ? 'exame' : 'exames'}
-                        </p>
-                      </div>
-                    </button>
-                    {isActive && (
-                      <div className="flex items-center gap-0.5 pl-1 border-l border-blue-200 dark:border-blue-500/30">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setEditingProfile(p);
-                            setIsProfileModalOpen(true);
-                          }}
-                          className="w-6 h-6 rounded-md hover:bg-blue-100 dark:hover:bg-blue-500/20 flex items-center justify-center cursor-pointer"
-                          title="Editar pessoa"
-                        >
-                          <Edit2 className="w-3 h-3" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteProfile(p)}
-                          className="w-6 h-6 rounded-md hover:bg-rose-100 dark:hover:bg-rose-500/20 text-rose-500 flex items-center justify-center cursor-pointer"
-                          title="Excluir pessoa"
-                        >
-                          <Trash2 className="w-3 h-3" />
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          )}
+          <div className="flex items-center gap-2 shrink-0">
+            {profiles.length > 0 && isListCollapsed && (
+              <button
+                type="button"
+                onClick={() => setIsListCollapsed(false)}
+                className="hidden lg:inline-flex h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold items-center gap-1.5 transition-colors cursor-pointer"
+                title="Mostrar lista de pessoas"
+              >
+                <PanelLeftOpen className="w-3.5 h-3.5" />
+                <span>Pessoas ({profiles.length})</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setEditingProfile(null);
+                setIsProfileModalOpen(true);
+              }}
+              className="h-9 px-3.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
+              <UserPlus className="w-3.5 h-3.5" />
+              <span>Nova Pessoa</span>
+            </button>
+            {activeProfile && (
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingExam(null);
+                  setInitialExamKey(activeSeries?.examKey !== 'custom' ? activeSeries?.examKey : 'glicemia_jejum');
+                  setIsExamModalOpen(true);
+                }}
+                className="h-9 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm transition-all cursor-pointer"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Novo Exame</span>
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Empty State if no person registered yet */}
-        {!activeProfile ? (
+        {profiles.length === 0 ? (
           <div className="bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 rounded-2xl py-16 px-6 flex flex-col items-center justify-center text-center">
             <span className="w-14 h-14 rounded-2xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center mb-4">
               <HeartPulse className="w-7 h-7" />
@@ -741,45 +785,324 @@ export default function Saude() {
             </button>
           </div>
         ) : (
-          <>
-            {/* Underline Navigation Tabs */}
-            <div className="flex items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 overflow-x-auto scrollbar-hide">
-              <div className="flex items-center gap-1">
-                {[
-                  { id: 'overview' as const, label: 'Resumo e Gráficos', icon: BarChart3 },
-                  { id: 'compare' as const, label: 'Comparação de Exames', icon: GitCompare },
-                  { id: 'history' as const, label: 'Histórico Completo', icon: History },
-                ].map((tab) => {
-                  const isActive = activeTab === tab.id;
-                  return (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => setActiveTab(tab.id)}
-                      className={`relative flex items-center gap-2 px-3.5 py-2.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
-                        isActive
-                          ? 'text-blue-600 dark:text-blue-400'
-                          : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
-                      }`}
-                    >
-                      <tab.icon className="w-3.5 h-3.5" />
-                      <span>{tab.label}</span>
-                      {isActive && (
-                        <motion.div
-                          layoutId="saude-tab-active"
-                          className="absolute left-0 right-0 bottom-0 h-0.5 bg-blue-600 dark:bg-blue-400 rounded-t-full"
-                        />
-                      )}
-                    </button>
-                  );
-                })}
+          <div className="flex flex-col lg:flex-row items-start gap-4">
+            {/* LEFT MASTER PANEL — Scalable Vertical ListView */}
+            <aside
+              className={`${
+                mobileView === 'detail' ? 'hidden lg:flex' : 'flex'
+              } ${
+                isListCollapsed ? 'lg:hidden' : 'lg:flex'
+              } w-full lg:w-[300px] xl:w-[320px] shrink-0 flex-col bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-xs overflow-hidden lg:sticky lg:top-0 lg:max-h-[calc(100vh-140px)]`}
+            >
+              {/* ListView Header */}
+              <div className="px-3.5 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="w-7 h-7 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+                    <Users className="w-3.5 h-3.5" />
+                  </span>
+                  <div className="min-w-0 leading-tight">
+                    <h2 className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                      Lista de Pessoas
+                    </h2>
+                    <p className="text-[10px] text-slate-500 dark:text-slate-400">
+                      {profiles.length} {profiles.length === 1 ? 'cadastro' : 'cadastros'}
+                      {totalAttentionProfiles > 0 ? ` · ${totalAttentionProfiles} c/ atenção` : ''}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingProfile(null);
+                      setIsProfileModalOpen(true);
+                    }}
+                    className="w-7 h-7 rounded-lg bg-blue-50 dark:bg-blue-500/15 hover:bg-blue-100 dark:hover:bg-blue-500/25 text-blue-600 dark:text-blue-400 flex items-center justify-center transition-colors cursor-pointer"
+                    title="Adicionar pessoa"
+                  >
+                    <UserPlus className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsListCollapsed(true)}
+                    className="hidden lg:flex w-7 h-7 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 items-center justify-center transition-colors cursor-pointer"
+                    title="Recolher lista"
+                  >
+                    <PanelLeftClose className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               </div>
-              {activeProfile.bloodType && (
-                <span className="hidden sm:inline-flex items-center px-2.5 py-1 rounded-md bg-rose-500/10 text-rose-600 dark:text-rose-400 text-[10.5px] font-bold shrink-0 mb-1">
-                  Sangue: {activeProfile.bloodType}
+
+              {/* Search & Filter Controls */}
+              <div className="p-2.5 space-y-2 border-b border-slate-100 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/30">
+                <div className="relative">
+                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
+                  <input
+                    type="text"
+                    value={profileSearch}
+                    onChange={(e) => setProfileSearch(e.target.value)}
+                    placeholder="Buscar nome, vínculo ou sangue..."
+                    className="w-full h-8 pl-8 pr-3 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 outline-none focus:ring-1 focus:ring-blue-500"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <select
+                    value={profileRelFilter}
+                    onChange={(e) => setProfileRelFilter(e.target.value)}
+                    className="h-7 px-2 text-[11px] font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 outline-none cursor-pointer"
+                    title="Filtrar por vínculo"
+                  >
+                    <option value="all">Todos vínculos</option>
+                    {relationshipOptions.map((rel) => (
+                      <option key={rel} value={rel}>
+                        {rel}
+                      </option>
+                    ))}
+                  </select>
+                  <select
+                    value={profileStatusFilter}
+                    onChange={(e) => setProfileStatusFilter(e.target.value as any)}
+                    className="h-7 px-2 text-[11px] font-medium rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 outline-none cursor-pointer"
+                    title="Filtrar por status"
+                  >
+                    <option value="all">Todos status</option>
+                    <option value="attention">Com atenção</option>
+                    <option value="ok">Tudo normal</option>
+                    <option value="empty">Sem exames</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Vertical ListView Rows */}
+              <div className="flex-1 overflow-y-auto max-h-[60vh] lg:max-h-[calc(100vh-310px)] divide-y divide-slate-100 dark:divide-slate-800/80">
+                {filteredProfiles.length === 0 ? (
+                  <div className="py-10 px-4 text-center space-y-1.5">
+                    <SlidersHorizontal className="w-5 h-5 text-slate-300 dark:text-slate-600 mx-auto" />
+                    <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                      Nenhuma pessoa encontrada
+                    </p>
+                    <p className="text-[11px] text-slate-400">
+                      Ajuste a busca ou os filtros acima.
+                    </p>
+                  </div>
+                ) : (
+                  filteredProfiles.map((p) => {
+                    const isActive = p.id === selectedProfileId;
+                    const st = profileStatsMap[p.id];
+                    const count = st?.count || 0;
+                    const hasAttention = (st?.attentionTypes || 0) > 0;
+                    const initial = (p.name || '?').trim().charAt(0).toUpperCase();
+                    const dotClass =
+                      count === 0
+                        ? 'bg-slate-300 dark:bg-slate-600'
+                        : hasAttention
+                          ? 'bg-amber-500'
+                          : 'bg-emerald-500';
+                    const statusTitle =
+                      count === 0
+                        ? 'Sem exames ainda'
+                        : hasAttention
+                          ? `${st.attentionTypes} indicador(es) com atenção`
+                          : 'Todos os últimos exames bons/ótimos';
+
+                    return (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedProfileId(p.id);
+                          setMobileView('detail');
+                        }}
+                        className={`w-full text-left px-3 py-2.5 flex items-center gap-2.5 transition-colors cursor-pointer ${
+                          isActive
+                            ? 'bg-blue-50/90 dark:bg-blue-500/15 border-l-[3px] border-l-blue-600 dark:border-l-blue-400'
+                            : 'border-l-[3px] border-l-transparent hover:bg-slate-50 dark:hover:bg-slate-800/60'
+                        }`}
+                      >
+                        <div className="relative shrink-0">
+                          <span
+                            className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold ${
+                              isActive
+                                ? 'bg-blue-600 text-white'
+                                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                            }`}
+                          >
+                            {initial}
+                          </span>
+                          <span
+                            title={statusTitle}
+                            className={`absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ring-2 ring-white dark:ring-slate-900 ${dotClass}`}
+                          />
+                        </div>
+
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between gap-1.5">
+                            <p
+                              className={`text-xs font-bold truncate ${
+                                isActive
+                                  ? 'text-blue-700 dark:text-blue-300'
+                                  : 'text-slate-900 dark:text-slate-100'
+                              }`}
+                            >
+                              {p.name}
+                            </p>
+                            <span className="text-[10px] font-semibold tabular-nums text-slate-400 shrink-0">
+                              {count}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between gap-1.5 mt-0.5">
+                            <p className="text-[10.5px] text-slate-500 dark:text-slate-400 truncate">
+                              {p.relationship}
+                              {p.bloodType ? ` · ${p.bloodType}` : ''}
+                            </p>
+                            {st?.lastDate ? (
+                              <span className="text-[10px] text-slate-400 tabular-nums shrink-0">
+                                {formatDateShort(st.lastDate)}
+                              </span>
+                            ) : (
+                              <span className="text-[9.5px] text-slate-400/80 shrink-0">Novo</span>
+                            )}
+                          </div>
+                        </div>
+
+                        <ChevronRight
+                          className={`w-3.5 h-3.5 shrink-0 lg:hidden ${
+                            isActive ? 'text-blue-500' : 'text-slate-300'
+                          }`}
+                        />
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+
+              {/* Footer Counter + Legend */}
+              <div className="px-3 py-2 border-t border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/30 flex items-center justify-between gap-2 text-[10px] text-slate-500 dark:text-slate-400">
+                <span className="tabular-nums font-medium">
+                  {filteredProfiles.length} de {profiles.length}
                 </span>
-              )}
-            </div>
+                <div className="flex items-center gap-2.5">
+                  <span className="inline-flex items-center gap-1" title="Normal">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                    OK
+                  </span>
+                  <span className="inline-flex items-center gap-1" title="Atenção">
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
+                    Atenção
+                  </span>
+                </div>
+              </div>
+            </aside>
+
+            {/* RIGHT DETAIL PANEL — Selected Person's Clinical Record */}
+            {activeProfile && (
+              <main
+                className={`${
+                  mobileView === 'list' ? 'hidden lg:block' : 'block'
+                } flex-1 min-w-0 w-full space-y-4`}
+              >
+                {/* Patient Summary Bar (Prontuário Header) */}
+                <div className="bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 shadow-xs">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="flex items-start gap-3 min-w-0">
+                      <button
+                        type="button"
+                        onClick={() => setMobileView('list')}
+                        className="lg:hidden mt-1 w-8 h-8 rounded-lg border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-300 shrink-0 cursor-pointer"
+                        title="Voltar à lista"
+                      >
+                        <ArrowLeft className="w-4 h-4" />
+                      </button>
+                      <span className="w-11 h-11 rounded-2xl bg-blue-600 text-white flex items-center justify-center text-base font-bold shrink-0">
+                        {(activeProfile.name || '?').trim().charAt(0).toUpperCase()}
+                      </span>
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h2 className="text-base font-bold text-slate-900 dark:text-white leading-tight truncate">
+                            {activeProfile.name}
+                          </h2>
+                          <span className="px-2 py-0.5 rounded-md bg-blue-500/10 text-blue-700 dark:text-blue-300 text-[10.5px] font-bold">
+                            {activeProfile.relationship}
+                          </span>
+                          {activeProfile.bloodType && (
+                            <span className="px-2 py-0.5 rounded-md bg-rose-500/10 text-rose-600 dark:text-rose-400 text-[10.5px] font-bold">
+                              Sangue {activeProfile.bloodType}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[11.5px] text-slate-500 dark:text-slate-400 mt-1">
+                          {activeAge !== null ? `${activeAge} anos` : ''}
+                          {activeAge !== null && activeProfile.birthDate ? ` (${formatDateBR(activeProfile.birthDate)})` : ''}
+                          {activeAge !== null ? ' · ' : ''}
+                          {stats.totalExams} {stats.totalExams === 1 ? 'exame registrado' : 'exames registrados'}
+                          {stats.lastDate ? ` · Último em ${formatDateBR(stats.lastDate)}` : ''}
+                        </p>
+                        {activeProfile.notes && (
+                          <p className="text-[11px] text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-200/70 dark:border-amber-500/25 rounded-lg px-2.5 py-1 mt-2 inline-block max-w-full">
+                            {activeProfile.notes}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingProfile(activeProfile);
+                          setIsProfileModalOpen(true);
+                        }}
+                        className="h-8 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
+                        title="Editar pessoa"
+                      >
+                        <Edit2 className="w-3.5 h-3.5" />
+                        <span className="hidden sm:inline">Editar</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteProfile(activeProfile)}
+                        className="w-8 h-8 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-rose-50 dark:hover:bg-rose-500/10 text-slate-400 hover:text-rose-600 flex items-center justify-center transition-colors cursor-pointer"
+                        title="Excluir pessoa"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Underline Navigation Tabs */}
+                <div className="flex items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800 overflow-x-auto scrollbar-hide">
+                  <div className="flex items-center gap-1">
+                    {[
+                      { id: 'overview' as const, label: 'Resumo e Gráficos', icon: BarChart3 },
+                      { id: 'compare' as const, label: 'Comparação de Exames', icon: GitCompare },
+                      { id: 'history' as const, label: 'Histórico Completo', icon: History },
+                    ].map((tab) => {
+                      const isActive = activeTab === tab.id;
+                      return (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => setActiveTab(tab.id)}
+                          className={`relative flex items-center gap-2 px-3.5 py-2.5 text-xs font-semibold whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
+                            isActive
+                              ? 'text-blue-600 dark:text-blue-400'
+                              : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                          }`}
+                        >
+                          <tab.icon className="w-3.5 h-3.5" />
+                          <span>{tab.label}</span>
+                          {isActive && (
+                            <motion.div
+                              layoutId="saude-tab-active"
+                              className="absolute left-0 right-0 bottom-0 h-0.5 bg-blue-600 dark:bg-blue-400 rounded-t-full"
+                            />
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
 
             {profileExams.length === 0 ? (
               <div className="bg-white dark:bg-slate-900 border border-dashed border-slate-300 dark:border-slate-700 rounded-2xl py-14 px-6 flex flex-col items-center justify-center text-center">
@@ -1301,7 +1624,9 @@ export default function Saude() {
                 )}
               </AnimatePresence>
             )}
-          </>
+              </main>
+            )}
+          </div>
         )}
       </div>
 
