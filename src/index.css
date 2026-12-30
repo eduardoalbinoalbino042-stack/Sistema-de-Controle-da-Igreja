@@ -355,3 +355,112 @@ html.theme-sepia button.bg-indigo-50 {
 .glass {
   @apply bg-white/70 backdrop-blur-md border border-white/20;
 }
+
+/* 3D Envelope Preview utilities */
+.perspective-1600 {
+  perspective: 1600px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* Scoped theme tokens for the A4 Tithe Envelope Studio */
+.envelope-studio-theme {
+  --ui-bg: #f3f5fa;
+  --ui-surface: #ffffff;
+  --ui-surface-subtle: #f6f8fc;
+  --ui-canvas: #e6ebf3;
+  --ui-input: #f8fafc;
+  --ui-border: #e2e8f0;
+  --ui-border-strong: #cbd5e1;
+  --ui-text: #0f172a;
+  --ui-text-secondary: #475569;
+  --ui-text-muted: #64748b;
+  --ui-accent: #2563eb;
+  --ui-accent-soft: #eff6ff;
+  --ui-accent-text: #1d4ed8;
+  --ui-save: #059669;
+  --ui-save-soft: #ecfdf5;
+  --ui-save-text: #047857;
+  --ui-pptx: #4f46e5;
+  --ui-svg: #0d9488;
+  --ui-warn-bg: #fffbeb;
+  --ui-warn-border: #fde68a;
+  --ui-warn-text: #92400e;
+  --ui-err-bg: #fef2f2;
+  --ui-err-border: #fecaca;
+  --ui-err-text: #991b1b;
+  --ui-ok-bg: #ecfdf5;
+  --ui-ok-border: #a7f3d0;
+  --ui-ok-text: #065f46;
+  --ui-shadow-sheet: 0 22px 50px -20px rgba(15, 23, 42, 0.24);
+}
+
+html.dark .envelope-studio-theme {
+  --ui-bg: #0f131b;
+  --ui-surface: #1e2636;
+  --ui-surface-subtle: #222b3d;
+  --ui-canvas: #151b26;
+  --ui-input: #141a24;
+  --ui-border: #324056;
+  --ui-border-strong: #41526e;
+  --ui-text: #f1f5f9;
+  --ui-text-secondary: #cbd5e1;
+  --ui-text-muted: #94a3b8;
+  --ui-accent: #3b82f6;
+  --ui-accent-soft: rgba(59, 130, 246, 0.16);
+  --ui-accent-text: #93c5fd;
+  --ui-save: #10b981;
+  --ui-save-soft: rgba(16, 185, 129, 0.16);
+  --ui-save-text: #6ee7b7;
+  --ui-pptx: #6366f1;
+  --ui-svg: #14b8a6;
+  --ui-warn-bg: rgba(217, 119, 6, 0.15);
+  --ui-warn-border: rgba(245, 158, 11, 0.35);
+  --ui-warn-text: #fcd34d;
+  --ui-err-bg: rgba(220, 38, 38, 0.16);
+  --ui-err-border: rgba(248, 113, 113, 0.35);
+  --ui-err-text: #fca5a5;
+  --ui-ok-bg: rgba(16, 185, 129, 0.16);
+  --ui-ok-border: rgba(52, 211, 153, 0.35);
+  --ui-ok-text: #6ee7b7;
+  --ui-shadow-sheet: 0 26px 56px -18px rgba(0, 0, 0, 0.6);
+}
+
+html.theme-sepia .envelope-studio-theme {
+  --ui-bg: #e4ddd0;
+  --ui-surface: #f6f2ea;
+  --ui-surface-subtle: #ece6da;
+  --ui-canvas: #dcd4c6;
+  --ui-input: #f2ece0;
+  --ui-border: #cdc3b3;
+  --ui-border-strong: #bbb09e;
+  --ui-text: #28221c;
+  --ui-text-secondary: #4c4237;
+  --ui-text-muted: #75685a;
+  --ui-accent: #7a512e;
+  --ui-accent-soft: #e8dcc8;
+  --ui-accent-text: #5f3c1e;
+  --ui-save: #3f6f46;
+  --ui-save-soft: #e2ede0;
+  --ui-save-text: #2e5634;
+  --ui-pptx: #6b4e71;
+  --ui-svg: #2e6e6b;
+  --ui-warn-bg: #f6e7c8;
+  --ui-warn-border: #d9bc82;
+  --ui-warn-text: #6e450e;
+  --ui-err-bg: #f7dfd9;
+  --ui-err-border: #dba597;
+  --ui-err-text: #7b2818;
+  --ui-ok-bg: #e1ecde;
+  --ui-ok-border: #a9c7a1;
+  --ui-ok-text: #264d2b;
+  --ui-shadow-sheet: 0 22px 48px -20px rgba(50, 36, 23, 0.28);
+}
+
