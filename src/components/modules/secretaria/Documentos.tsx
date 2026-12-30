@@ -34,6 +34,10 @@ import { useAuth } from '../../../context/AuthContext';
 import { handleFirestoreError, OperationType } from '../../../lib/firestoreUtils';
 import { confirmDeleteAction, showSuccess, showError } from '../../../lib/alerts';
 import ModernDatePicker from '../../ui/ModernDatePicker';
+import DocumentDataModal, {
+  type DocumentTemplateId,
+  categoryToDefaultTemplate,
+} from './DocumentDataModal';
 
 export type DocCategory =
   | 'Ata'
@@ -215,6 +219,9 @@ export default function Documentos() {
   const [editingDoc, setEditingDoc] = useState<SecretaryDocument | null>(null);
   const [form, setForm] = useState({ ...EMPTY_FORM });
   const [isSaving, setIsSaving] = useState(false);
+  const [activeTemplateId, setActiveTemplateId] = useState<DocumentTemplateId>('ata');
+  const [templateData, setTemplateData] = useState<Record<string, string>>({});
+  const [isDataModalOpen, setIsDataModalOpen] = useState(false);
 
   useEffect(() => {
     if (!user?.uid) {
@@ -296,8 +303,10 @@ export default function Documentos() {
 
   const openNewModal = (template?: TemplateDef) => {
     setEditingDoc(null);
+    setTemplateData({});
     if (template) {
       const dateIso = todayISO();
+      setActiveTemplateId(template.id as DocumentTemplateId);
       setForm({
         ...EMPTY_FORM,
         title: template.title,
@@ -306,6 +315,7 @@ export default function Documentos() {
         content: template.buildContent(churchName, churchCity, formatDateBR(dateIso)),
       });
     } else {
+      setActiveTemplateId('ata');
       setForm({ ...EMPTY_FORM, documentDate: todayISO() });
     }
     setIsModalOpen(true);
@@ -313,6 +323,8 @@ export default function Documentos() {
 
   const openEditModal = (item: SecretaryDocument) => {
     setEditingDoc(item);
+    setTemplateData({});
+    setActiveTemplateId(categoryToDefaultTemplate(item.category || 'Ata'));
     setForm({
       title: item.title || '',
       category: item.category || 'Ata',
@@ -329,12 +341,36 @@ export default function Documentos() {
   };
 
   const applyTemplate = (template: TemplateDef) => {
+    setActiveTemplateId(template.id as DocumentTemplateId);
     setForm((prev) => ({
       ...prev,
       title: prev.title.trim() ? prev.title : template.title,
       category: template.category,
       content: template.buildContent(churchName, churchCity, formatDateBR(prev.documentDate || todayISO())),
     }));
+  };
+
+  const handleApplyFormData = (payload: {
+    templateId: DocumentTemplateId;
+    values: Record<string, string>;
+    content: string;
+    title: string;
+    documentDate?: string;
+    relatedPerson?: string;
+    category: DocCategory;
+  }) => {
+    setActiveTemplateId(payload.templateId);
+    setTemplateData(payload.values);
+    setForm((prev) => ({
+      ...prev,
+      title: prev.title.trim() ? prev.title : payload.title,
+      category: payload.category,
+      documentDate: payload.documentDate || prev.documentDate,
+      relatedPerson: payload.relatedPerson || prev.relatedPerson,
+      content: payload.content,
+    }));
+    setIsDataModalOpen(false);
+    showSuccess('Dados aplicados!', 'O texto do documento foi preenchido automaticamente.');
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -865,7 +901,11 @@ export default function Documentos() {
                         </label>
                         <select
                           value={form.category}
-                          onChange={(e) => setForm({ ...form, category: e.target.value as DocCategory })}
+                          onChange={(e) => {
+                            const nextCat = e.target.value as DocCategory;
+                            setForm({ ...form, category: nextCat });
+                            setActiveTemplateId(categoryToDefaultTemplate(nextCat));
+                          }}
                           className="w-full h-9 px-2.5 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-1 focus:ring-indigo-500 outline-none"
                         >
                           {CATEGORIES.map((c) => (
@@ -944,15 +984,26 @@ export default function Documentos() {
                     </div>
 
                     <div>
-                      <label className="block text-[10.5px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1">
-                        Texto para Impressão / Resumo
-                      </label>
+                      <div className="flex items-center justify-between gap-2 mb-1">
+                        <label className="text-[10.5px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                          Texto para Impressão / Resumo
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => setIsDataModalOpen(true)}
+                          className="h-7 px-2.5 rounded-lg bg-indigo-50 dark:bg-indigo-500/15 hover:bg-indigo-100 dark:hover:bg-indigo-500/25 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-500/30 text-[11px] font-bold inline-flex items-center gap-1 transition-colors cursor-pointer shrink-0"
+                          title="Abrir formulário com campos para preencher automaticamente"
+                        >
+                          <Plus className="w-3 h-3" />
+                          <span>Add Dados</span>
+                        </button>
+                      </div>
                       <textarea
                         rows={5}
                         maxLength={12000}
                         value={form.content}
                         onChange={(e) => setForm({ ...form, content: e.target.value })}
-                        placeholder="Escreva o conteúdo da ata, declaração, certificado ou ofício..."
+                        placeholder="Clique em '+ Add Dados' para preencher pelo formulário ou digite aqui..."
                         className="w-full p-3 text-xs rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 focus:ring-1 focus:ring-indigo-500 outline-none resize-y leading-relaxed"
                       />
                     </div>
@@ -995,6 +1046,17 @@ export default function Documentos() {
           </AnimatePresence>,
           document.body
         )}
+
+      <DocumentDataModal
+        open={isDataModalOpen}
+        templateId={activeTemplateId}
+        onTemplateChange={setActiveTemplateId}
+        values={templateData}
+        churchName={churchName}
+        churchCity={churchCity}
+        onClose={() => setIsDataModalOpen(false)}
+        onApply={handleApplyFormData}
+      />
     </div>
   );
 }

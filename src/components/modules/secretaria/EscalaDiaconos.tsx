@@ -326,7 +326,7 @@ export default function EscalaDiaconos() {
     document.body.appendChild(anchor);
     anchor.click();
     document.body.removeChild(anchor);
-    showSuccess('Abrindo WhatsApp', 'A imagem JPG foi baixada — basta anexar ou colar na conversa.');
+    showSuccess('Abrindo WhatsApp', 'Clique em Baixar JPG no painel se precisar anexar a imagem.');
   };
 
   const handleCopyScheduleImage = async () => {
@@ -535,7 +535,6 @@ export default function EscalaDiaconos() {
       const pngBlob = await canvasToBlob(canvas, 'image/png');
       const shareText = buildWhatsAppSummary(monthTitle);
 
-      triggerDownloadDataUrl(imgData, fileName);
       setCopiedImage(false);
       setShareModalData({
         dataUrl: imgData,
@@ -546,7 +545,7 @@ export default function EscalaDiaconos() {
         shareText,
       });
 
-      showSuccess('JPG gerado com sucesso!', 'Escolha como deseja compartilhar no WhatsApp.');
+      showSuccess('JPG pronto!', 'Escolha se deseja compartilhar ou baixar a imagem.');
     } catch (error: any) {
       console.error('Erro detalhado na exportação JPG:', error);
       showError('Erro de Exportação', 'Não foi possível gerar o JPG. Tente novamente ou use PDF.');
@@ -1158,7 +1157,7 @@ export default function EscalaDiaconos() {
                           Compartilhar Escala
                         </h3>
                         <p className="text-white/90 text-[10px] font-bold uppercase tracking-widest mt-0.5 truncate">
-                          JPG salvo e pronto para envio
+                          Imagem pronta para enviar ou baixar
                         </p>
                       </div>
                     </div>
@@ -1176,7 +1175,7 @@ export default function EscalaDiaconos() {
                     </div>
 
                     <p className="text-[11.5px] text-slate-500 dark:text-slate-400 text-center leading-relaxed">
-                      A imagem foi baixada automaticamente. Escolha como deseja compartilhar:
+                      Escolha como deseja compartilhar ou baixar a escala em JPG:
                     </p>
 
                     {/* Primary WhatsApp Options */}
