@@ -28,6 +28,7 @@ import {
 import { handleFirestoreError, OperationType } from '../../lib/firestoreUtils';
 import { useAuth } from '../../context/AuthContext';
 import { Member } from '../../lib/member-types';
+import { openPdfPreview } from '../../lib/printPreviewStore';
 import jsPDF from 'jspdf';
 import { showSuccess, showError } from '../../lib/alerts';
 import { format, parseISO } from 'date-fns';
@@ -397,9 +398,13 @@ export default function Cracha() {
       });
 
       const blob = doc.output('blob');
-      const url = URL.createObjectURL(blob);
-      window.open(url, '_blank');
-      showSuccess("PDF gerado com sucesso!");
+      openPdfPreview({
+        title: 'Crachás',
+        subtitle: 'Visualização do PDF · Clique em Imprimir ou Baixar PDF',
+        blob,
+        fileName: 'crachas.pdf',
+      });
+      showSuccess("Crachás prontos para visualização!");
     } catch (e) {
       console.error(e);
       showError("Erro ao gerar PDF", "Ocorreu um problema ao gerar o arquivo.");

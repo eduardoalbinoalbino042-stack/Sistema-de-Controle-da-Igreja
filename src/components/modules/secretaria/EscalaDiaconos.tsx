@@ -46,6 +46,7 @@ import { collection, query, where, onSnapshot, doc, getDoc, setDoc } from 'fireb
 import { Member } from '../../../lib/member-types';
 import { handleFirestoreError, OperationType } from '../../../lib/firestoreUtils';
 import { showSuccess, showError } from '../../../lib/alerts';
+import { openPrintPreview } from '../../../lib/printPreviewStore';
 
 interface Deacon {
   id: string;
@@ -557,12 +558,6 @@ export default function EscalaDiaconos() {
   const exportPDF = () => {
     if (scale.length === 0) return;
 
-    const windowPrint = window.open('', '', 'width=1200,height=800');
-    if (!windowPrint) {
-      showError('Pop-up bloqueado', 'Permita pop-ups no navegador para gerar o PDF.');
-      return;
-    }
-
     const monthLabelRaw = format(selectedMonth, 'MMMM yyyy', { locale: ptBR });
     const monthTitle = `Escala do Mês de ${monthLabelRaw.charAt(0).toUpperCase() + monthLabelRaw.slice(1)}`;
     const monthYear = format(selectedMonth, 'MMMM-yyyy', { locale: ptBR });
@@ -584,7 +579,7 @@ export default function EscalaDiaconos() {
       })
       .join('');
 
-    windowPrint.document.write(`
+    const html = `
       <!DOCTYPE html>
       <html lang="pt-BR">
         <head>
@@ -664,17 +659,16 @@ export default function EscalaDiaconos() {
               ${rowsHtml}
             </tbody>
           </table>
-          <script>
-            window.onload = () => {
-              setTimeout(() => {
-                window.print();
-              }, 350);
-            };
-          </script>
         </body>
       </html>
-    `);
-    windowPrint.document.close();
+    `;
+
+    openPrintPreview({
+      title: monthTitle,
+      subtitle: 'Escala de Diáconos · Layout de impressão (A4 Paisagem)',
+      html,
+      orientation: 'landscape',
+    });
   };
 
   return (

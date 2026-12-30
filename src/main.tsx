@@ -7,6 +7,7 @@ import { AuthProvider } from './context/AuthContext';
 import { NotificationProvider } from './context/NotificationContext';
 import { ConfigProvider } from './context/ConfigContext';
 import { ToastHost } from './components/ui/ToastHost';
+import { PrintPreviewHost } from './components/ui/PrintPreviewHost';
 
 class ErrorBoundary extends React.Component<
   { children: React.ReactNode },
@@ -65,6 +66,7 @@ createRoot(document.getElementById('root')!).render(
             <ThemeProvider>
               <App />
               <ToastHost />
+              <PrintPreviewHost />
             </ThemeProvider>
           </NotificationProvider>
         </ConfigProvider>

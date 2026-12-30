@@ -20,6 +20,7 @@ import { db, auth } from '../../lib/firebase';
 import { collection, query, onSnapshot, getDocs, doc, where } from 'firebase/firestore';
 import { useAuth } from '../../context/AuthContext';
 import { GoogleGenAI } from "@google/genai";
+import { openPrintPreview, buildStyledDocumentHtml } from '../../lib/printPreviewStore';
 
 // Initialize Gemini
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || '' });
@@ -250,41 +251,27 @@ export default function Certificado() {
     const printContent = certificateRef.current;
     if (!printContent) return;
 
-    const windowPrint = window.open('', '', 'width=1200,height=800');
-    if (!windowPrint) return;
+    const recipient = manualName || selectedMember?.nome || 'Certificado';
+    const html = buildStyledDocumentHtml(
+      `Certificado - ${recipient}`,
+      `<div style="display:flex;align-items:center;justify-content:center;min-height:100vh;padding:12px;box-sizing:border-box;">
+        <div class="w-[297mm] h-[210mm] overflow-hidden shadow-md bg-white">
+          ${printContent.outerHTML}
+        </div>
+      </div>`,
+      `@media print {
+        @page { size: landscape; margin: 0; }
+        body > div { padding: 0 !important; min-height: auto !important; display: block !important; }
+        body > div > div { box-shadow: none !important; }
+      }`
+    );
 
-    windowPrint.document.write(`
-      <html>
-        <head>
-          <title>Certificado - ${manualName || selectedMember?.nome || 'Impressão'}</title>
-          <link rel="preconnect" href="https://fonts.googleapis.com">
-          <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-          <link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Cinzel:wght@400;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Inter:wght@400;700&display=swap" rel="stylesheet">
-          <script src="https://cdn.tailwindcss.com"></script>
-          <style>
-            @media print {
-              @page { size: landscape; margin: 0; }
-              body { margin: 0; -webkit-print-color-adjust: exact; }
-            }
-            body { font-family: 'Inter', sans-serif; }
-          </style>
-        </head>
-        <body class="bg-white">
-          <div class="w-[297mm] h-[210mm] overflow-hidden">
-            ${printContent.outerHTML}
-          </div>
-          <script>
-            window.onload = () => {
-              setTimeout(() => {
-                window.print();
-                window.close();
-              }, 1000);
-            };
-          </script>
-        </body>
-      </html>
-    `);
-    windowPrint.document.close();
+    openPrintPreview({
+      title: `Certificado - ${recipient}`,
+      subtitle: 'Visualização A4 Paisagem · Clique em Imprimir para enviar à impressora',
+      html,
+      orientation: 'landscape',
+    });
   };
 
   const handleBackgroundUpload = (e: React.ChangeEvent<HTMLInputElement>) => {

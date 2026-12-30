@@ -240,6 +240,75 @@ html.theme-sepia .bg-white.rounded-2xl {
   box-shadow: 0 1px 0 rgba(255, 252, 245, 0.7) inset, 0 4px 12px -4px rgba(56, 48, 40, 0.08);
 }
 
+/* Harmonized warm bronze/espresso accent for selected states in Sepia theme */
+html.theme-sepia .bg-indigo-600,
+html.theme-sepia .bg-indigo-500,
+html.theme-sepia .bg-violet-600 {
+  background-color: #7a512e;
+}
+html.theme-sepia .hover\:bg-indigo-700:hover,
+html.theme-sepia .hover\:bg-indigo-600:hover {
+  background-color: #634022;
+}
+html.theme-sepia .bg-indigo-50,
+html.theme-sepia .bg-indigo-50\/50,
+html.theme-sepia .bg-indigo-50\/60,
+html.theme-sepia .bg-indigo-50\/80,
+html.theme-sepia .bg-indigo-100 {
+  background-color: #e8dcc8;
+}
+html.theme-sepia .bg-indigo-500\/10,
+html.theme-sepia .bg-indigo-500\/15,
+html.theme-sepia .bg-violet-500\/10 {
+  background-color: rgba(122, 81, 46, 0.13);
+}
+html.theme-sepia .hover\:bg-indigo-50:hover,
+html.theme-sepia .hover\:bg-indigo-100:hover,
+html.theme-sepia .hover\:bg-indigo-500\/10:hover,
+html.theme-sepia .hover\:bg-indigo-500\/15:hover {
+  background-color: rgba(122, 81, 46, 0.16);
+}
+html.theme-sepia .text-indigo-700,
+html.theme-sepia .text-indigo-600,
+html.theme-sepia .text-indigo-500,
+html.theme-sepia .text-violet-700 {
+  color: #5f3c1e;
+}
+html.theme-sepia .hover\:text-indigo-600:hover,
+html.theme-sepia .hover\:text-indigo-700:hover {
+  color: #4a2e16;
+}
+html.theme-sepia .border-indigo-600,
+html.theme-sepia .border-indigo-500 {
+  border-color: #7a512e;
+}
+html.theme-sepia .border-indigo-200,
+html.theme-sepia .border-indigo-200\/70,
+html.theme-sepia .border-indigo-200\/80,
+html.theme-sepia .border-indigo-100,
+html.theme-sepia .hover\:border-indigo-400:hover {
+  border-color: #b79b7c;
+}
+html.theme-sepia .ring-indigo-500\/15,
+html.theme-sepia .ring-indigo-500\/60 {
+  --tw-ring-color: rgba(122, 81, 46, 0.35);
+}
+html.theme-sepia .focus\:ring-indigo-500:focus,
+html.theme-sepia .focus-visible\:ring-indigo-500:focus-visible,
+html.theme-sepia .focus-within\:border-indigo-400:focus-within {
+  --tw-ring-color: #7a512e;
+  border-color: #7a512e;
+}
+html.theme-sepia .shadow-indigo-500\/20,
+html.theme-sepia .shadow-indigo-100 {
+  --tw-shadow-color: rgba(122, 81, 46, 0.25);
+}
+/* Also ensure unselected member rows/buttons in Escala never fall back to white vs parchment clash */
+html.theme-sepia button.bg-indigo-50 {
+  border-left: 3px solid #7a512e;
+}
+
+
 @layer utilities {
   .scrollbar-hide::-webkit-scrollbar {
     display: none !important;

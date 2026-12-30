@@ -28,6 +28,7 @@ import { handleFirestoreError, OperationType } from '../../lib/firestoreUtils';
 import { useAuth } from '../../context/AuthContext';
 import { Member } from '../../lib/member-types';
 import jsPDF from 'jspdf';
+import { openPdfPreview } from '../../lib/printPreviewStore';
 import { showSuccess, showError } from '../../lib/alerts';
 import { format, parseISO } from 'date-fns';
 
@@ -430,9 +431,13 @@ export default function Credencial() {
       });
 
       const blob = doc.output('blob');
-      const url = URL.createObjectURL(blob);
-      window.open(url, '_blank');
-      showSuccess("Credenciais geradas com sucesso!");
+      openPdfPreview({
+        title: 'Credenciais de Membros',
+        subtitle: 'Visualização do PDF · Clique em Imprimir ou Baixar PDF',
+        blob,
+        fileName: 'credenciais.pdf',
+      });
+      showSuccess("Credenciais prontas para visualização!");
     } catch (e) {
       console.error(e);
       showError("Erro ao gerar PDF", "Ocorreu um problema ao gerar o arquivo das credenciais.");

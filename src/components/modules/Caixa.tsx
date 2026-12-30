@@ -33,6 +33,7 @@ import {
   Upload,
   PieChart as PieChartIcon
 } from 'lucide-react';
+import { openPdfPreview } from '../../lib/printPreviewStore';
 import ModernDatePicker from '../ui/ModernDatePicker';
 import { ModernMonthPicker, ModernYearPicker } from '../ui/ModernPeriodPicker';
 import { 
@@ -286,10 +287,13 @@ export default function Caixa() {
       doc.line(120, signatureY, 180, signatureY);
       doc.text("Presidência", 150, signatureY + 5, { align: 'center' });
 
-      // Em vez de salvar, abre em uma nova aba
       const blob = doc.output('blob');
-      const url = URL.createObjectURL(blob);
-      window.open(url, '_blank');
+      openPdfPreview({
+        title: `Relatório de Caixa`,
+        subtitle: 'Visualização do PDF · Clique em Imprimir ou Baixar PDF',
+        blob,
+        fileName: 'relatorio-caixa.pdf',
+      });
     } catch (err) {
       console.error("Erro ao gerar PDF:", err);
       showError("Erro técnico", "Não foi possível gerar o PDF. Verifique se o bloqueador de pop-ups está ativo.");
@@ -473,8 +477,12 @@ export default function Caixa() {
       });
 
       const blob = doc.output('blob');
-      const url = URL.createObjectURL(blob);
-      window.open(url, '_blank');
+      openPdfPreview({
+        title: `Carnê - ${t.payerRecipient || 'Contribuição'}`,
+        subtitle: 'Visualização do PDF · Clique em Imprimir ou Baixar PDF',
+        blob,
+        fileName: 'carne.pdf',
+      });
     } catch (err) {
       console.error("Erro ao gerar Carnê:", err);
       showError("Erro ao gerar Carnê", "Verifique se o bloqueador de pop-ups está ativo.");
@@ -660,8 +668,12 @@ export default function Caixa() {
       drawReceipt(0);
       
       const blob = doc.output('blob');
-      const url = URL.createObjectURL(blob);
-      window.open(url, '_blank');
+      openPdfPreview({
+        title: `Recibo - ${t.payerRecipient || 'Movimentação'}`,
+        subtitle: 'Visualização do PDF · Clique em Imprimir ou Baixar PDF',
+        blob,
+        fileName: 'recibo.pdf',
+      });
     } catch (err) {
       console.error("Erro ao gerar Recibo:", err);
       showError("Erro ao gerar Recibo", "Verifique se o bloqueador de pop-ups está ativo.");
@@ -799,8 +811,12 @@ export default function Caixa() {
       });
 
       const blob = doc.output('blob');
-      const url = URL.createObjectURL(blob);
-      window.open(url, '_blank');
+      openPdfPreview({
+        title: 'Capas de Carnê',
+        subtitle: 'Visualização do PDF · Clique em Imprimir ou Baixar PDF',
+        blob,
+        fileName: 'capas-carne.pdf',
+      });
     } catch (err) {
       console.error("Erro ao gerar Capas:", err);
     }

@@ -28,6 +28,7 @@ import {
   doc
 } from 'firebase/firestore';
 import { useAuth } from '../../context/AuthContext';
+import { openPrintPreview, buildStyledDocumentHtml } from '../../lib/printPreviewStore';
 import { Member } from '../../lib/member-types';
 import { showSuccess, showError } from '../../lib/alerts';
 import { format } from 'date-fns';
@@ -139,7 +140,30 @@ export default function Carta() {
   }, [members, search]);
 
   const handlePrint = () => {
-    window.print();
+    const letterEl = document.getElementById('printable-letter');
+    if (!letterEl) {
+      window.print();
+      return;
+    }
+
+    const html = buildStyledDocumentHtml(
+      `Carta - ${selectedMember?.nome || 'Apresentação'}`,
+      `<div style="display:flex;justify-content:center;padding:16px;background:#f1f5f9;">
+        ${letterEl.outerHTML}
+      </div>`,
+      `@media print {
+        @page { size: A4; margin: 0; }
+        body > div { padding: 0 !important; background: #fff !important; }
+        #printable-letter { box-shadow: none !important; margin: 0 !important; }
+      }`
+    );
+
+    openPrintPreview({
+      title: `Carta - ${selectedMember?.nome || 'Apresentação'}`,
+      subtitle: 'Visualização A4 · Clique em Imprimir para enviar à impressora',
+      html,
+      orientation: 'portrait',
+    });
   };
 
   const renderLetterContent = () => {

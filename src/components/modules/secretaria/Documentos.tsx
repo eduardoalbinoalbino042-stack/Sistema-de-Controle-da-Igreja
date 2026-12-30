@@ -38,6 +38,7 @@ import DocumentDataModal, {
   type DocumentTemplateId,
   categoryToDefaultTemplate,
 } from './DocumentDataModal';
+import { openPrintPreview } from '../../../lib/printPreviewStore';
 
 export type DocCategory =
   | 'Ata'
@@ -437,15 +438,6 @@ export default function Documentos() {
   };
 
   const handlePrint = (item: SecretaryDocument) => {
-    const iframe = document.createElement('iframe');
-    iframe.style.position = 'fixed';
-    iframe.style.right = '0';
-    iframe.style.bottom = '0';
-    iframe.style.width = '0';
-    iframe.style.height = '0';
-    iframe.style.border = '0';
-    document.body.appendChild(iframe);
-
     const paragraphs = (item.content || item.notes || 'Sem conteúdo registrado para impressão.')
       .split('\n')
       .map((line) => (line.trim() ? `<p>${escapeHtml(line)}</p>` : '<p class="spacer">&nbsp;</p>'))
@@ -538,17 +530,12 @@ export default function Documentos() {
 </body>
 </html>`;
 
-    iframe.onload = () => {
-      try {
-        iframe.contentWindow?.focus();
-        iframe.contentWindow?.print();
-      } finally {
-        setTimeout(() => {
-          if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
-        }, 1200);
-      }
-    };
-    iframe.srcdoc = html;
+    openPrintPreview({
+      title: item.title,
+      subtitle: `${item.category} · Emitido em ${formatDateBR(item.documentDate)}`,
+      html,
+      orientation: 'portrait',
+    });
   };
 
   return (
