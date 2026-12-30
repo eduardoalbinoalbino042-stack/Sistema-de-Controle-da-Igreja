@@ -113,6 +113,39 @@ service cloud.firestore {
         && (!data.keys().hasAny(['updatedAt']) || (data.updatedAt is string && data.updatedAt.size() <= 64));
     }
 
+    function isValidHealthProfile(data) {
+      return data.keys().hasAll(['userId', 'name', 'relationship'])
+        && data.userId == request.auth.uid
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 200
+        && data.relationship is string && data.relationship.size() > 0 && data.relationship.size() <= 64
+        && (!data.keys().hasAny(['birthDate']) || (data.birthDate is string && data.birthDate.size() <= 32))
+        && (!data.keys().hasAny(['bloodType']) || (data.bloodType is string && data.bloodType.size() <= 12))
+        && (!data.keys().hasAny(['notes']) || (data.notes is string && data.notes.size() <= 2000))
+        && (!data.keys().hasAny(['createdAt']) || (data.createdAt is string && data.createdAt.size() <= 64))
+        && (!data.keys().hasAny(['updatedAt']) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+    }
+
+    function isValidHealthExam(data) {
+      return data.keys().hasAll(['userId', 'profileId', 'examKey', 'examName', 'value', 'unit', 'examDate', 'rating'])
+        && data.userId == request.auth.uid
+        && data.profileId is string && data.profileId.size() > 0 && data.profileId.size() <= 128
+        && data.examKey is string && data.examKey.size() > 0 && data.examKey.size() <= 64
+        && data.examName is string && data.examName.size() > 0 && data.examName.size() <= 200
+        && data.value is number
+        && data.unit is string && data.unit.size() <= 32
+        && data.examDate is string && data.examDate.size() > 0 && data.examDate.size() <= 32
+        && data.rating in ['otimo', 'bom', 'regular', 'abaixo', 'alto']
+        && (!data.keys().hasAny(['category']) || (data.category is string && data.category.size() <= 80))
+        && (!data.keys().hasAny(['lab']) || (data.lab is string && data.lab.size() <= 200))
+        && (!data.keys().hasAny(['doctor']) || (data.doctor is string && data.doctor.size() <= 200))
+        && (!data.keys().hasAny(['notes']) || (data.notes is string && data.notes.size() <= 2000))
+        && (!data.keys().hasAny(['ratingLabel']) || (data.ratingLabel is string && data.ratingLabel.size() <= 64))
+        && (!data.keys().hasAny(['customMin']) || data.customMin is number || data.customMin == null)
+        && (!data.keys().hasAny(['customMax']) || data.customMax is number || data.customMax == null)
+        && (!data.keys().hasAny(['createdAt']) || (data.createdAt is string && data.createdAt.size() <= 64))
+        && (!data.keys().hasAny(['updatedAt']) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+    }
+
     // --- Collections ---
 
     match /church_transactions/{txId} {
@@ -242,6 +275,26 @@ service cloud.firestore {
       allow list: if isOwner(resource.data.userId);
       allow update: if isOwner(existing().userId)
         && isValidVisitor(incoming())
+        && incoming().userId == existing().userId;
+      allow delete: if isOwner(existing().userId);
+    }
+
+    match /health_profiles/{profileId} {
+      allow create: if isSignedIn() && isValidId(profileId) && isValidHealthProfile(incoming());
+      allow get: if isOwner(existing().userId);
+      allow list: if isOwner(resource.data.userId);
+      allow update: if isOwner(existing().userId)
+        && isValidHealthProfile(incoming())
+        && incoming().userId == existing().userId;
+      allow delete: if isOwner(existing().userId);
+    }
+
+    match /health_exams/{examId} {
+      allow create: if isSignedIn() && isValidId(examId) && isValidHealthExam(incoming());
+      allow get: if isOwner(existing().userId);
+      allow list: if isOwner(resource.data.userId);
+      allow update: if isOwner(existing().userId)
+        && isValidHealthExam(incoming())
         && incoming().userId == existing().userId;
       allow delete: if isOwner(existing().userId);
     }

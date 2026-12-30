@@ -22,6 +22,7 @@ import Certificado from './components/modules/Certificado';
 import Secretaria from './components/modules/Secretaria';
 import Placeholder from './components/modules/Placeholder';
 import BuscaCep from './components/modules/BuscaCep';
+import Saude from './components/modules/Saude';
 
 import { sidebarItems } from './constants';
 import { useTheme } from './context/ThemeContext';
@@ -111,6 +112,8 @@ export default function App() {
         return <Settings />;
       case 'selecionar':
         return <BuscaCep />;
+      case 'saude':
+        return <Saude />;
       default:
         const item = sidebarItems.find(i => i.id === activeItem);
         return <Placeholder title={item?.label || activeItem} />;

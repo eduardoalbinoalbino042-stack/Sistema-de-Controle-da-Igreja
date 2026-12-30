@@ -197,6 +197,47 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["userId", "name", "visitDate", "status"]
+    },
+    "HealthProfile": {
+      "title": "Health Profile",
+      "description": "A person tracked in the health module (self, family, neighbor, etc.)",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string", "maxLength": 200 },
+        "relationship": { "type": "string", "maxLength": 64 },
+        "birthDate": { "type": "string", "maxLength": 32 },
+        "bloodType": { "type": "string", "maxLength": 12 },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "relationship"]
+    },
+    "HealthExam": {
+      "title": "Health Exam",
+      "description": "Clinical exam measurement with automatic reference classification",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "profileId": { "type": "string", "maxLength": 128 },
+        "examKey": { "type": "string", "maxLength": 64 },
+        "examName": { "type": "string", "maxLength": 200 },
+        "category": { "type": "string", "maxLength": 80 },
+        "value": { "type": "number" },
+        "unit": { "type": "string", "maxLength": 32 },
+        "examDate": { "type": "string", "maxLength": 32 },
+        "lab": { "type": "string", "maxLength": 200 },
+        "doctor": { "type": "string", "maxLength": 200 },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "rating": { "type": "string", "enum": ["otimo", "bom", "regular", "abaixo", "alto"] },
+        "ratingLabel": { "type": "string", "maxLength": 64 },
+        "customMin": { "type": "number" },
+        "customMax": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "profileId", "examKey", "examName", "value", "unit", "examDate", "rating"]
     }
   },
   "firestore": {
@@ -259,6 +300,14 @@
     "visitors": {
       "schema": "Visitor",
       "description": "Church visitors and follow-up records"
+    },
+    "health_profiles": {
+      "schema": "HealthProfile",
+      "description": "Tracked people in the health control module"
+    },
+    "health_exams": {
+      "schema": "HealthExam",
+      "description": "Exam history and comparisons per person"
     }
   }
 }
