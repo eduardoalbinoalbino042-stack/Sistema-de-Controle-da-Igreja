@@ -85,6 +85,7 @@ export default function EscalaDiaconos() {
   const [isSaving, setIsSaving] = useState(false);
   const [isConfigLoading, setIsConfigLoading] = useState(true);
   const [isConfigCollapsed, setIsConfigCollapsed] = useState(false);
+  const [showOnlySelectedDays, setShowOnlySelectedDays] = useState(false);
   const scaleRef = useRef<HTMLDivElement>(null);
 
   // Derived list of all deacons for the scale
@@ -787,24 +788,55 @@ export default function EscalaDiaconos() {
 
             {/* Days of Week */}
             <div>
-              <label className="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">
-                Dias da Semana
-              </label>
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <label className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider truncate">
+                  Dias da Semana
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setShowOnlySelectedDays((prev) => !prev)}
+                  className="shrink-0 whitespace-nowrap px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-500/15 text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 text-[10px] font-semibold transition-colors cursor-pointer"
+                  title={showOnlySelectedDays ? 'Exibir todos os dias da semana' : 'Exibir apenas os dias selecionados'}
+                >
+                  {showOnlySelectedDays ? 'Mostrar todos' : 'Somente selecionados'}
+                </button>
+              </div>
               <div className="flex flex-wrap gap-1.5">
-                {DAYS_OF_WEEK.map((day) => (
-                  <button
-                    key={day.id}
-                    type="button"
-                    onClick={() => toggleDay(day.id)}
-                    className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all cursor-pointer ${
-                      selectedDays.includes(day.id)
-                        ? 'bg-indigo-600 text-white shadow-sm'
-                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
-                    }`}
-                  >
-                    {day.label}
-                  </button>
-                ))}
+                {(() => {
+                  const visibleDays = showOnlySelectedDays
+                    ? DAYS_OF_WEEK.filter((d) => selectedDays.includes(d.id))
+                    : DAYS_OF_WEEK;
+
+                  if (visibleDays.length === 0) {
+                    return (
+                      <div className="w-full py-2 px-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/50 border border-dashed border-slate-200 dark:border-slate-700 text-[11px] text-slate-500 dark:text-slate-400 flex items-center justify-between gap-2">
+                        <span>Nenhum dia selecionado.</span>
+                        <button
+                          type="button"
+                          onClick={() => setShowOnlySelectedDays(false)}
+                          className="text-indigo-600 dark:text-indigo-400 font-semibold hover:underline cursor-pointer shrink-0"
+                        >
+                          Mostrar todos
+                        </button>
+                      </div>
+                    );
+                  }
+
+                  return visibleDays.map((day) => (
+                    <button
+                      key={day.id}
+                      type="button"
+                      onClick={() => toggleDay(day.id)}
+                      className={`px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-all cursor-pointer ${
+                        selectedDays.includes(day.id)
+                          ? 'bg-indigo-600 text-white shadow-sm'
+                          : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700'
+                      }`}
+                    >
+                      {day.label}
+                    </button>
+                  ));
+                })()}
               </div>
             </div>
 
