@@ -1,20 +1,16 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
-  Users, 
   Calendar as CalendarIcon, 
   FileText, 
-  UserSquare2,
-  FileDown,
-  Printer,
-  ChevronRight,
-  Plus
+  UserSquare2
 } from 'lucide-react';
 import EscalaDiaconos from './secretaria/EscalaDiaconos';
+import Documentos from './secretaria/Documentos';
+import Visitantes from './secretaria/Visitantes';
 
 const tabs = [
   { id: 'escala', label: 'Escala de Diáconos', icon: CalendarIcon },
-  { id: 'membros', label: 'Membros', icon: Users },
   { id: 'documentos', label: 'Documentos', icon: FileText },
   { id: 'visitantes', label: 'Visitantes', icon: UserSquare2 },
 ];
@@ -26,13 +22,12 @@ export default function Secretaria() {
     switch (activeTab) {
       case 'escala':
         return <EscalaDiaconos />;
+      case 'documentos':
+        return <Documentos />;
+      case 'visitantes':
+        return <Visitantes />;
       default:
-        return (
-          <div className="flex flex-col items-center justify-center h-64 text-slate-400">
-            <p className="text-lg font-medium">Conteúdo em desenvolvimento</p>
-            <p className="text-sm">A aba {tabs.find(t => t.id === activeTab)?.label} estará disponível em breve.</p>
-          </div>
-        );
+        return <EscalaDiaconos />;
     }
   };
 

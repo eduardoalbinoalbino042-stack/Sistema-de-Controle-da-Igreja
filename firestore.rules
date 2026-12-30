@@ -80,6 +80,39 @@ service cloud.firestore {
         && (data.updatedAt is string || !data.keys().hasAny(['updatedAt']));
     }
 
+    function isValidSecretaryDocument(data) {
+      return data.keys().hasAll(['userId', 'title', 'category', 'documentDate', 'status'])
+        && data.userId == request.auth.uid
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 200
+        && data.category in ['Ata', 'Estatuto', 'Certificado', 'Declaração', 'Ofício', 'Outro']
+        && data.documentDate is string && data.documentDate.size() > 0 && data.documentDate.size() <= 32
+        && data.status in ['Vigente', 'Pendente', 'Arquivado', 'Vencido']
+        && (!data.keys().hasAny(['expirationDate']) || (data.expirationDate is string && data.expirationDate.size() <= 32))
+        && (!data.keys().hasAny(['referenceNumber']) || (data.referenceNumber is string && data.referenceNumber.size() <= 64))
+        && (!data.keys().hasAny(['relatedPerson']) || (data.relatedPerson is string && data.relatedPerson.size() <= 200))
+        && (!data.keys().hasAny(['content']) || (data.content is string && data.content.size() <= 12000))
+        && (!data.keys().hasAny(['externalUrl']) || (data.externalUrl is string && data.externalUrl.size() <= 1000))
+        && (!data.keys().hasAny(['notes']) || (data.notes is string && data.notes.size() <= 2000))
+        && (!data.keys().hasAny(['createdAt']) || (data.createdAt is string && data.createdAt.size() <= 64))
+        && (!data.keys().hasAny(['updatedAt']) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+    }
+
+    function isValidVisitor(data) {
+      return data.keys().hasAll(['userId', 'name', 'visitDate', 'status'])
+        && data.userId == request.auth.uid
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 200
+        && data.visitDate is string && data.visitDate.size() > 0 && data.visitDate.size() <= 32
+        && data.status in ['Primeira Visita', 'Em Contato', 'Retornou', 'Virou Membro']
+        && (!data.keys().hasAny(['phone']) || (data.phone is string && data.phone.size() <= 40))
+        && (!data.keys().hasAny(['email']) || (data.email is string && data.email.size() <= 200))
+        && (!data.keys().hasAny(['lastContactDate']) || (data.lastContactDate is string && data.lastContactDate.size() <= 32))
+        && (!data.keys().hasAny(['invitedBy']) || (data.invitedBy is string && data.invitedBy.size() <= 200))
+        && (!data.keys().hasAny(['prayerRequest']) || (data.prayerRequest is string && data.prayerRequest.size() <= 2000))
+        && (!data.keys().hasAny(['notes']) || (data.notes is string && data.notes.size() <= 2000))
+        && (!data.keys().hasAny(['createdAt']) || (data.createdAt is string && data.createdAt.size() <= 64))
+        && (!data.keys().hasAny(['updatedAt']) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+    }
+
     // --- Collections ---
 
     match /church_transactions/{txId} {
@@ -191,6 +224,26 @@ service cloud.firestore {
     match /scale_configurations/{userId} {
       allow read: if isOwner(userId);
       allow write: if isOwner(userId) && isValidScaleConfig(incoming());
+    }
+
+    match /secretary_documents/{docId} {
+      allow create: if isSignedIn() && isValidId(docId) && isValidSecretaryDocument(incoming());
+      allow get: if isOwner(existing().userId);
+      allow list: if isOwner(resource.data.userId);
+      allow update: if isOwner(existing().userId)
+        && isValidSecretaryDocument(incoming())
+        && incoming().userId == existing().userId;
+      allow delete: if isOwner(existing().userId);
+    }
+
+    match /visitors/{visitorId} {
+      allow create: if isSignedIn() && isValidId(visitorId) && isValidVisitor(incoming());
+      allow get: if isOwner(existing().userId);
+      allow list: if isOwner(resource.data.userId);
+      allow update: if isOwner(existing().userId)
+        && isValidVisitor(incoming())
+        && incoming().userId == existing().userId;
+      allow delete: if isOwner(existing().userId);
     }
   }
 }
