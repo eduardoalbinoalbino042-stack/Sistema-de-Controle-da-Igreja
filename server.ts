@@ -2,7 +2,7 @@ import express from 'express';
 import { createServer as createViteServer } from 'vite';
 import path from 'path';
 import fs from 'fs';
-import { createApiApp } from './server/app';
+import { createApiApp } from './api/index';
 
 async function startServer() {
   const app = createApiApp();
