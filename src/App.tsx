@@ -76,8 +76,12 @@ export default function App() {
     let intervalId: ReturnType<typeof setInterval> | null = null;
 
     const isDev = Boolean((import.meta as any).env?.DEV);
+    const currentBuildId =
+      typeof (globalThis as any).__APP_BUILD_ID__ === 'string'
+        ? (globalThis as any).__APP_BUILD_ID__
+        : '';
 
-    const checkVersion = async () => {
+    const checkDevVersion = async () => {
       if (isDisposed || !isDev) return;
       try {
         const res = await fetch('/api/dev-version', { cache: 'no-store' });
@@ -95,20 +99,61 @@ export default function App() {
       }
     };
 
+    const checkProdVersion = async () => {
+      if (isDisposed || isDev || !currentBuildId) return;
+      try {
+        const res = await fetch(`/version.json?t=${Date.now()}`, { cache: 'no-store' });
+        const contentType = res.headers.get('content-type') || '';
+        if (!res.ok || !contentType.includes('application/json')) return;
+        const data = await res.json();
+        const remoteVersion = typeof data?.version === 'string' ? data.version : '';
+        if (!remoteVersion || remoteVersion === currentBuildId) return;
+
+        // Guard against reload loops if CDN propagates asynchronously
+        try {
+          if (window.sessionStorage.getItem('app_reloaded_version') === remoteVersion) return;
+          window.sessionStorage.setItem('app_reloaded_version', remoteVersion);
+        } catch {
+          // Ignore storage errors
+        }
+
+        if ('caches' in window) {
+          const keys = await window.caches.keys();
+          await Promise.all(keys.map((key) => window.caches.delete(key)));
+        }
+        if ('serviceWorker' in navigator) {
+          const reg = await navigator.serviceWorker.getRegistration();
+          await reg?.update().catch(() => {});
+        }
+        window.location.reload();
+      } catch {
+        // Ignore network errors when offline
+      }
+    };
+
     const handleVisibilityOrFocus = () => {
       if (document.visibilityState === 'visible') {
-        void checkVersion();
+        if (isDev) {
+          void checkDevVersion();
+        } else {
+          void checkProdVersion();
+        }
       }
     };
 
     if (isDev) {
-      void checkVersion();
+      void checkDevVersion();
       intervalId = setInterval(() => {
-        void checkVersion();
+        void checkDevVersion();
       }, 3000);
-      window.addEventListener('focus', handleVisibilityOrFocus);
-      document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+    } else {
+      void checkProdVersion();
+      intervalId = setInterval(() => {
+        void checkProdVersion();
+      }, 60000);
     }
+    window.addEventListener('focus', handleVisibilityOrFocus);
+    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
 
     return () => {
       isDisposed = true;

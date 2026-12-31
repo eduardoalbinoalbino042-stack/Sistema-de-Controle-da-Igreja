@@ -1,4 +1,4 @@
-// sw-v3
+// sw-v4
 self.addEventListener('install', () => {
   self.skipWaiting();
 });
