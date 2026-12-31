@@ -32,7 +32,7 @@ import { openPrintPreview, buildStyledDocumentHtml } from '../../lib/printPrevie
 import { Member } from '../../lib/member-types';
 import { showSuccess, showError } from '../../lib/alerts';
 import { format } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
+import { ptBR } from 'date-fns/locale/pt-BR';
 import ModernDatePicker from '../ui/ModernDatePicker';
 
 interface ChurchData {

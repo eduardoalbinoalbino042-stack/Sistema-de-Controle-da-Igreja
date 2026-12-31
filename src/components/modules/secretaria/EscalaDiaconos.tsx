@@ -38,7 +38,7 @@ import {
   getYear,
   getMonth
 } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
+import { ptBR } from 'date-fns/locale/pt-BR';
 import { motion, AnimatePresence } from 'motion/react';
 import { db } from '../../../lib/firebase';
 import { useAuth } from '../../../context/AuthContext';

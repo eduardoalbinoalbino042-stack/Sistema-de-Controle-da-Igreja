@@ -6,6 +6,7 @@ import { useState, useEffect } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { format, parseISO } from 'date-fns';
 import { exportBackup, importBackup } from '../lib/backupService';
+import { showPwaInstructions } from '../lib/alerts';
 import { sidebarItems } from '../constants';
 
 interface HeaderProps {
@@ -31,7 +32,6 @@ export default function Header({ onNavigate, onToggleActivity, isActivityOpen, a
     const promptEvent = (window as any).deferredPrompt;
     if (!promptEvent) {
       // Abre as instruções personalizadas do PWA
-      const { showPwaInstructions } = await import('../lib/alerts');
       showPwaInstructions();
       return;
     }
@@ -43,7 +43,6 @@ export default function Header({ onNavigate, onToggleActivity, isActivityOpen, a
       (window as any).deferredPrompt = null;
     } catch (err) {
       console.error(err);
-      const { showPwaInstructions } = await import('../lib/alerts');
       showPwaInstructions();
     }
   };

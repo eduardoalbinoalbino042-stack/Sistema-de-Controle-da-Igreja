@@ -383,7 +383,7 @@ async function startServer() {
       google: googleAccounts.length > 0,
       googleAccounts: googleAccounts.map((a: any) => a.email),
       config: {
-        google: !!keys.googleId && !!keys.googleSecret,
+        google: !!keys.googleId && keys.googleId.endsWith('.apps.googleusercontent.com') && !!keys.googleSecret,
         googleId: keys.googleId || '',
         hasGoogleSecret: !!keys.googleSecret,
         maps: !!keys.mapsKey,
@@ -410,10 +410,24 @@ async function startServer() {
         }
       }
 
-      // Update only sent string values (keep existing secret if left blank)
-      if (typeof googleId === 'string') secrets.GOOGLE_CLIENT_ID = googleId.trim();
+      // Update only sent valid string values (keep existing secret if left blank)
+      if (typeof googleId === 'string') {
+        const cleanId = googleId.trim();
+        if (cleanId && (!cleanId.endsWith('.apps.googleusercontent.com') || /\s/.test(cleanId))) {
+          return res.status(400).json({
+            error: 'O OAuth Client ID deve terminar com ".apps.googleusercontent.com" (não cole a URL de redirecionamento).'
+          });
+        }
+        secrets.GOOGLE_CLIENT_ID = cleanId;
+      }
       if (typeof googleSecret === 'string' && googleSecret.trim().length > 0) {
-        secrets.GOOGLE_CLIENT_SECRET = googleSecret.trim();
+        const cleanSecret = googleSecret.trim();
+        if (/^https?:\/\//i.test(cleanSecret)) {
+          return res.status(400).json({
+            error: 'O OAuth Client Secret não pode ser uma URL. Cole a chave secreta gerada no Google Cloud Console.'
+          });
+        }
+        secrets.GOOGLE_CLIENT_SECRET = cleanSecret;
       }
       if (typeof mapsKey === 'string') secrets.GOOGLE_MAPS_PLATFORM_KEY = mapsKey.trim();
 

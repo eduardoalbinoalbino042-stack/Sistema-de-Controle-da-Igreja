@@ -37,7 +37,8 @@ import {
   Receipt,
   ShieldAlert,
   AlertOctagon,
-  Zap
+  Zap,
+  Lock
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { motion, AnimatePresence } from 'motion/react';
@@ -70,6 +71,7 @@ export default function Settings() {
   // Form states
   const [googleId, setGoogleId] = useState('');
   const [googleSecret, setGoogleSecret] = useState('');
+  const [isEditingGoogleSecret, setIsEditingGoogleSecret] = useState(false);
   const [mapsKey, setMapsKey] = useState('');
   const [showGoogleSecret, setShowGoogleSecret] = useState(false);
   const [showMapsKey, setShowMapsKey] = useState(false);
@@ -363,6 +365,25 @@ export default function Settings() {
       return;
     }
 
+    const trimmedId = googleId.trim();
+    const trimmedSecret = googleSecret.trim();
+    if (trimmedId && (!trimmedId.endsWith('.apps.googleusercontent.com') || /\s/.test(trimmedId))) {
+      showError(
+        'OAuth Client ID inválido',
+        /^https?:\/\//i.test(trimmedId) || trimmedId.includes('/auth/google/callback')
+          ? 'Você colou a URL de redirecionamento no campo OAuth Client ID. Essa URL vai apenas no Google Cloud Console. No campo OAuth Client ID, cole o código que termina em ".apps.googleusercontent.com".'
+          : 'O OAuth Client ID do Google deve terminar com ".apps.googleusercontent.com" (sem espaços).'
+      );
+      return;
+    }
+    if (trimmedSecret && /^https?:\/\//i.test(trimmedSecret)) {
+      showError(
+        'OAuth Client Secret inválido',
+        'Você colou uma URL no campo OAuth Client Secret. Cole a chave secreta gerada no Google Cloud Console (geralmente começa com "GOCSPX-").'
+      );
+      return;
+    }
+
     const confirmed = await confirmAction(
       'Salvar chaves de API?',
       'Deseja atualizar as credenciais do Google Calendar e Google Maps?',
@@ -388,7 +409,12 @@ export default function Settings() {
       });
       const contentType = res.headers.get('content-type') || '';
       if (res.ok && contentType.includes('application/json')) {
+        if (googleSecret.trim()) {
+          setHasGoogleSecret(true);
+        }
         setGoogleSecret('');
+        setIsEditingGoogleSecret(false);
+        setShowGoogleSecret(false);
         showSuccess('Chaves Salvas!', 'As credenciais do Google foram salvas com sucesso. Agora vá até a aba "Conectar Contas" para autenticar sua conta.');
         checkStatus();
       } else if (res.status === 405 || res.status === 404 || !contentType.includes('application/json')) {
@@ -1632,13 +1658,17 @@ export default function Settings() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div
                     className={`flex items-center justify-between px-4 py-3 rounded-xl border ${
-                      googleConfigured
-                        ? 'bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/20 text-emerald-800 dark:text-emerald-300'
-                        : 'bg-amber-50 dark:bg-amber-500/10 border-amber-200 dark:border-amber-500/20 text-amber-800 dark:text-amber-300'
+                      googleId.trim() && (!googleId.trim().endsWith('.apps.googleusercontent.com') || /\s/.test(googleId.trim()))
+                        ? 'bg-red-50 dark:bg-red-500/10 border-red-200 dark:border-red-500/30 text-red-800 dark:text-red-300'
+                        : googleConfigured
+                          ? 'bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/20 text-emerald-800 dark:text-emerald-300'
+                          : 'bg-amber-50 dark:bg-amber-500/10 border-amber-200 dark:border-amber-500/20 text-amber-800 dark:text-amber-300'
                     }`}
                   >
                     <div className="flex items-center gap-2 text-xs font-semibold">
-                      {googleConfigured ? (
+                      {googleId.trim() && (!googleId.trim().endsWith('.apps.googleusercontent.com') || /\s/.test(googleId.trim())) ? (
+                        <AlertCircle className="w-4 h-4 shrink-0" />
+                      ) : googleConfigured ? (
                         <CheckCircle2 className="w-4 h-4 shrink-0" />
                       ) : (
                         <AlertCircle className="w-4 h-4 shrink-0" />
@@ -1646,7 +1676,11 @@ export default function Settings() {
                       <span>Google Calendar e Gmail (OAuth)</span>
                     </div>
                     <span className="text-[11px] font-bold uppercase">
-                      {googleConfigured ? 'Configurado' : 'Pendente'}
+                      {googleId.trim() && (!googleId.trim().endsWith('.apps.googleusercontent.com') || /\s/.test(googleId.trim()))
+                        ? 'Client ID inválido'
+                        : googleConfigured
+                          ? 'Configurado'
+                          : 'Pendente'}
                     </span>
                   </div>
 
@@ -1767,44 +1801,110 @@ export default function Settings() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
-                        OAuth Client ID
-                      </label>
+                      <div className="flex items-center justify-between mb-2">
+                        <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
+                          OAuth Client ID
+                        </label>
+                        {googleId.trim() && googleId.trim().endsWith('.apps.googleusercontent.com') && !/\s/.test(googleId.trim()) ? (
+                          <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                            <CheckCircle2 className="w-3.5 h-3.5" /> Formato válido
+                          </span>
+                        ) : googleId.trim() ? (
+                          <span className="text-[11px] font-bold text-red-600 dark:text-red-400 flex items-center gap-1">
+                            <AlertCircle className="w-3.5 h-3.5" /> Formato inválido
+                          </span>
+                        ) : null}
+                      </div>
                       <input
                         type="text"
                         value={googleId}
                         onChange={(e) => setGoogleId(e.target.value)}
                         placeholder="Ex: 57766...apps.googleusercontent.com"
-                        className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-cyan-500 outline-none text-sm transition-all"
+                        className={`w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border focus:ring-2 outline-none text-sm transition-all ${
+                          googleId.trim() && (!googleId.trim().endsWith('.apps.googleusercontent.com') || /\s/.test(googleId.trim()))
+                            ? 'border-red-400 dark:border-red-500 focus:ring-red-500'
+                            : 'border-slate-200 dark:border-slate-700 focus:ring-cyan-500'
+                        }`}
                       />
+                      {googleId.trim() && (!googleId.trim().endsWith('.apps.googleusercontent.com') || /\s/.test(googleId.trim())) && (
+                        <p className="mt-1.5 text-xs text-red-600 dark:text-red-400 leading-relaxed">
+                          {/^https?:\/\//i.test(googleId.trim()) || googleId.trim().includes('/auth/google/callback')
+                            ? 'Isso é a URL de redirecionamento, não o Client ID. Cole essa URL somente no Google Cloud Console. Aqui vai o código que termina em ".apps.googleusercontent.com".'
+                            : 'O OAuth Client ID correto vem do Google Cloud Console e termina com ".apps.googleusercontent.com".'}
+                        </p>
+                      )}
                     </div>
                     <div>
                       <div className="flex items-center justify-between mb-2">
                         <label className="block text-xs font-bold uppercase tracking-wider text-slate-500">
                           OAuth Client Secret
                         </label>
-                        {hasGoogleSecret && (
+                        {hasGoogleSecret && !isEditingGoogleSecret ? (
                           <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
                             <CheckCircle2 className="w-3.5 h-3.5" /> Salva no servidor
                           </span>
-                        )}
+                        ) : hasGoogleSecret && isEditingGoogleSecret ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsEditingGoogleSecret(false);
+                              setGoogleSecret('');
+                              setShowGoogleSecret(false);
+                            }}
+                            className="text-[11px] font-bold text-slate-500 hover:text-cyan-600 dark:hover:text-cyan-400 transition-colors cursor-pointer"
+                          >
+                            Manter atual
+                          </button>
+                        ) : null}
                       </div>
-                      <div className="relative">
-                        <input
-                          type={showGoogleSecret ? 'text' : 'password'}
-                          value={googleSecret}
-                          onChange={(e) => setGoogleSecret(e.target.value)}
-                          placeholder={hasGoogleSecret ? 'Deixe em branco para manter a chave salva' : 'GOCSPX-...'}
-                          className="w-full pl-4 pr-12 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 focus:ring-2 focus:ring-cyan-500 outline-none text-sm transition-all"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowGoogleSecret(!showGoogleSecret)}
-                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-cyan-500 transition-colors p-1 cursor-pointer"
-                        >
-                          {showGoogleSecret ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                        </button>
-                      </div>
+
+                      {hasGoogleSecret && !isEditingGoogleSecret ? (
+                        <div className="flex items-center gap-2 pl-3.5 pr-2 py-2 rounded-xl bg-emerald-50/70 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30">
+                          <Lock className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                          <span className="text-sm font-mono tracking-widest text-slate-700 dark:text-slate-200 select-none flex-1 truncate">
+                            ••••••••••••••••••••••••
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setIsEditingGoogleSecret(true);
+                              setGoogleSecret('');
+                              setShowGoogleSecret(false);
+                            }}
+                            className="px-3 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-cyan-400 hover:text-cyan-600 dark:hover:text-cyan-400 transition-colors shrink-0 cursor-pointer"
+                          >
+                            Alterar
+                          </button>
+                        </div>
+                      ) : (
+                        <>
+                          <div className="relative">
+                            <input
+                              type={showGoogleSecret ? 'text' : 'password'}
+                              value={googleSecret}
+                              onChange={(e) => setGoogleSecret(e.target.value)}
+                              placeholder="Cole a chave secreta (GOCSPX-...)"
+                              className={`w-full pl-4 pr-12 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border focus:ring-2 outline-none text-sm transition-all ${
+                                /^https?:\/\//i.test(googleSecret.trim())
+                                  ? 'border-red-400 dark:border-red-500 focus:ring-red-500'
+                                  : 'border-slate-200 dark:border-slate-700 focus:ring-cyan-500'
+                              }`}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setShowGoogleSecret(!showGoogleSecret)}
+                              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-cyan-500 transition-colors p-1 cursor-pointer"
+                            >
+                              {showGoogleSecret ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                            </button>
+                          </div>
+                          {/^https?:\/\//i.test(googleSecret.trim()) && (
+                            <p className="mt-1.5 text-xs text-red-600 dark:text-red-400 leading-relaxed">
+                              Isso parece ser uma URL, não a chave secreta. Copie a Chave secreta do cliente no Google Cloud Console (normalmente começa com "GOCSPX-").
+                            </p>
+                          )}
+                        </>
+                      )}
                     </div>
                   </div>
 

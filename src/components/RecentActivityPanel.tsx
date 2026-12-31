@@ -4,7 +4,7 @@ import { Activity, X, Clock, User, Mail, Calendar, CheckCircle2 } from 'lucide-r
 import { useAuth } from '../context/AuthContext';
 import { subscribeToRecentActivity, ActivityLog } from '../lib/activityService';
 import { format, formatDistanceToNow } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
+import { ptBR } from 'date-fns/locale/pt-BR';
 
 export const RecentActivityPanel = ({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) => {
   const { user } = useAuth();

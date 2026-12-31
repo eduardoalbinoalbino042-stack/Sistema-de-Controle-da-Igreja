@@ -56,7 +56,7 @@ import {
   Area
 } from 'recharts';
 import { format, addMonths, setDate, isAfter, parseISO, startOfMonth, endOfMonth, differenceInDays } from 'date-fns';
-import { ptBR } from 'date-fns/locale';
+import { ptBR } from 'date-fns/locale/pt-BR';
 import { db } from '../../lib/firebase';
 import { handleFirestoreError, OperationType } from '../../lib/firestoreUtils';
 import { collection, query, where, onSnapshot, addDoc, updateDoc, doc, getDocs, Timestamp, orderBy, deleteDoc, getDoc, increment } from 'firebase/firestore';

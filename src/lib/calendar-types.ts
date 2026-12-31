@@ -1,4 +1,4 @@
-import { ptBR } from 'date-fns/locale';
+import { ptBR } from 'date-fns/locale/pt-BR';
 
 export interface Event {
   id: string | number;

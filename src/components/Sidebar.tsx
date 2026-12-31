@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { useTheme, Theme } from '../context/ThemeContext';
+import { showPwaInstructions } from '../lib/alerts';
 
 interface SidebarItem {
   id: string;
@@ -67,7 +68,6 @@ export default function Sidebar({
   const handleInstallClick = async () => {
     const promptEvent = (window as any).deferredPrompt;
     if (!promptEvent) {
-      const { showPwaInstructions } = await import('../lib/alerts');
       showPwaInstructions();
       return;
     }
@@ -78,7 +78,6 @@ export default function Sidebar({
       (window as any).deferredPrompt = null;
     } catch (err) {
       console.error(err);
-      const { showPwaInstructions } = await import('../lib/alerts');
       showPwaInstructions();
     }
   };
