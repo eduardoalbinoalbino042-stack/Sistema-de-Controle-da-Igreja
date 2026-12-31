@@ -24,11 +24,18 @@ export interface FirestoreErrorInfo {
   }
 }
 
-export function handleFirestoreError(error: any, operationType: OperationType, path: string | null = null): never {
+export function handleFirestoreError(error: any, operationType: OperationType, path: string | null = null): void {
   const user = auth.currentUser;
+  const errCode = String(error?.code || '').toLowerCase();
+  const errMessage = error instanceof Error ? error.message : String(error);
+
+  if (errCode === 'unavailable' || errMessage.toLowerCase().includes('the client is offline')) {
+    console.warn('Firestore indisponível temporariamente (modo offline):', { operationType, path });
+    return;
+  }
   
   const errorInfo: FirestoreErrorInfo = {
-    error: error instanceof Error ? error.message : String(error),
+    error: errMessage,
     operationType,
     path,
     authInfo: {

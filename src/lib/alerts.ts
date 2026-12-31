@@ -27,17 +27,17 @@ const getModalTheme = () => {
     return {
       isDark: false,
       isSepia: true,
-      background: '#f6f2ea',
-      color: '#28221c',
-      border: '#cdc3b3',
-      titleColor: '#28221c',
-      subtitleColor: '#665a4d',
-      cancelBg: '#eae2d3',
-      cancelHoverBg: '#dfd5c3',
-      cancelText: '#3e352c',
-      cancelBorder: '#cdc3b3',
-      shadow: '0 24px 52px -18px rgba(48, 36, 24, 0.28)',
-      divider: '#ded6c7',
+      background: '#faf7f0',
+      color: '#231a11',
+      border: '#cbb89d',
+      titleColor: '#231a11',
+      subtitleColor: '#6b5035',
+      cancelBg: '#f1e9db',
+      cancelHoverBg: '#e7dcc9',
+      cancelText: '#453424',
+      cancelBorder: '#bba58b',
+      shadow: '0 24px 52px -18px rgba(35, 26, 17, 0.28)',
+      divider: '#dfd2be',
     };
   }
   return {
@@ -132,14 +132,14 @@ const getToneStyles = (tone: ModalTone) => {
         iconBg: isDark
           ? 'rgba(6, 182, 212, 0.16)'
           : isSepia
-            ? '#e7dfd0'
+            ? '#efe7d8'
             : '#ecfeff',
         iconBorder: isDark
           ? 'rgba(6, 182, 212, 0.30)'
           : isSepia
-            ? '#c9bea9'
+            ? '#cbb89d'
             : '#cffafe',
-        iconColor: isDark ? '#22d3ee' : isSepia ? '#6d4b2a' : '#0891b2',
+        iconColor: isDark ? '#22d3ee' : isSepia ? '#7a5328' : '#0891b2',
         svg: `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>`,
       };
   }

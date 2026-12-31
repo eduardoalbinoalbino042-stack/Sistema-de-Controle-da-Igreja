@@ -49,6 +49,8 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
   const [visitors, setVisitors] = useState<any[]>([]);
   const [secDocs, setSecDocs] = useState<any[]>([]);
   const [weather, setWeather] = useState<any>(null);
+  const [weatherError, setWeatherError] = useState(false);
+  const [weatherRetryKey, setWeatherRetryKey] = useState(0);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -122,25 +124,6 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
       () => {}
     );
 
-    // Weather Fetch (One time)
-    const fetchWeather = async () => {
-      try {
-        // Default to Maracaí/Assis region based on sample data
-        const res = await fetch('https://api.open-meteo.com/v1/forecast?latitude=-22.6139&longitude=-50.6384&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=America%2FSao_Paulo');
-        const data = await res.json();
-        if (data.daily) {
-          setWeather({
-            max: data.daily.temperature_2m_max[0],
-            min: data.daily.temperature_2m_min[0],
-            rainProb: data.daily.precipitation_probability_max[0]
-          });
-        }
-      } catch (error) {
-        console.error('Weather error:', error);
-      }
-    };
-    fetchWeather();
-
     return () => {
       unsubActivity();
       unsubTrans();
@@ -153,6 +136,72 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
       unsubSecDocs();
     };
   }, [user]);
+
+  useEffect(() => {
+    let active = true;
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 8000);
+
+    const fetchWeather = async () => {
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        if (active) setWeatherError(true);
+        window.clearTimeout(timeoutId);
+        return;
+      }
+
+      if (active) setWeatherError(false);
+
+      try {
+        // Default to Maracaí/Assis region based on sample data
+        const res = await fetch(
+          'https://api.open-meteo.com/v1/forecast?latitude=-22.6139&longitude=-50.6384&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=America%2FSao_Paulo',
+          { signal: controller.signal }
+        );
+        if (!res.ok) {
+          throw new Error(`HTTP ${res.status}`);
+        }
+        const contentType = res.headers.get('content-type') || '';
+        if (!contentType.includes('application/json')) {
+          throw new Error('Invalid weather response');
+        }
+        const data = await res.json();
+        const max = data?.daily?.temperature_2m_max?.[0];
+        const min = data?.daily?.temperature_2m_min?.[0];
+        const rainProb = data?.daily?.precipitation_probability_max?.[0];
+        if (
+          active &&
+          typeof max === 'number' &&
+          typeof min === 'number' &&
+          typeof rainProb === 'number'
+        ) {
+          setWeather({ max, min, rainProb });
+          setWeatherError(false);
+        } else if (active) {
+          setWeatherError(true);
+        }
+      } catch {
+        if (active) {
+          setWeatherError(true);
+        }
+      } finally {
+        window.clearTimeout(timeoutId);
+      }
+    };
+
+    fetchWeather();
+
+    const handleOnline = () => {
+      setWeatherRetryKey((prev) => prev + 1);
+    };
+    window.addEventListener('online', handleOnline);
+
+    return () => {
+      active = false;
+      controller.abort();
+      window.clearTimeout(timeoutId);
+      window.removeEventListener('online', handleOnline);
+    };
+  }, [weatherRetryKey]);
 
   const todayData = useMemo(() => {
     const now = new Date();
@@ -596,6 +645,17 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
                 <span className="text-[9px] font-bold text-slate-400">CHUVA</span>
                 <span className="text-[11px] font-black text-slate-900 dark:text-white">{weather.rainProb}%</span>
               </div>
+            </div>
+          ) : weatherError ? (
+            <div className="flex flex-col items-center justify-center gap-1 pt-1 text-center">
+              <span className="text-[10px] font-bold text-slate-400">Sem conexão</span>
+              <button
+                type="button"
+                onClick={() => setWeatherRetryKey((prev) => prev + 1)}
+                className="text-[9px] font-bold text-indigo-500 hover:text-indigo-600 dark:text-indigo-400 dark:hover:text-indigo-300 underline cursor-pointer"
+              >
+                Tentar novamente
+              </button>
             </div>
           ) : (
             <div className="flex items-center justify-center p-1">
