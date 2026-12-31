@@ -29,7 +29,7 @@
   ],
   "rewrites": [
     {
-      "source": "/api/(.*)",
+      "source": "/api/((?!index$).*)",
       "destination": "/api/index?__vercel_path=/api/$1"
     },
     {
@@ -37,7 +37,7 @@
       "destination": "/api/index?__vercel_path=/auth/$1"
     },
     {
-      "source": "/(.*)",
+      "source": "/((?!api/).*)",
       "destination": "/index.html"
     }
   ]
