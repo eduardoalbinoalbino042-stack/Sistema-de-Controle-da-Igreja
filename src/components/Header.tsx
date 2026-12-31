@@ -61,13 +61,13 @@ export default function Header({ onNavigate, onToggleActivity, isActivityOpen, a
     return filteredWords.join(' ');
   };
 
-  const firstName = user?.displayName?.split(' ')[0] || 'Visitante';
+  const greetingName = user?.displayName ? formatDisplayName(user.displayName) : 'Eduardo Albino';
 
   const getPageContext = () => {
     switch (activeItem) {
       case 'home':
         return { 
-          title: `Olá, ${firstName}! 👋`, 
+          title: `Olá, ${greetingName}! 👋`, 
           subtitle: 'Aqui está o que está acontecendo hoje no seu painel.' 
         };
       case 'agenda':
