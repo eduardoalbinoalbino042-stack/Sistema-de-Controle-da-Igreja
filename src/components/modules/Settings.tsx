@@ -418,6 +418,7 @@ export default function Settings() {
       });
       const contentType = res.headers.get('content-type') || '';
       if (res.ok && contentType.includes('application/json')) {
+        const resData = await res.json().catch(() => ({}));
         if (googleSecret.trim()) {
           setHasGoogleSecret(true);
           setHasInvalidGoogleSecret(false);
@@ -425,7 +426,12 @@ export default function Settings() {
         setGoogleSecret('');
         setIsEditingGoogleSecret(false);
         setShowGoogleSecret(false);
-        showSuccess('Chaves Salvas!', 'As credenciais do Google foram salvas com sucesso. Agora vá até a aba "Conectar Contas" para autenticar sua conta.');
+        showSuccess(
+          'Chaves Salvas!',
+          resData?.isEphemeral
+            ? 'Credenciais aplicadas agora. Para não perdê-las quando a Vercel reiniciar ou atualizar, mantenha GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET e GOOGLE_MAPS_PLATFORM_KEY nas Environment Variables do projeto na Vercel.'
+            : 'As credenciais do Google foram salvas com sucesso. Agora vá até a aba "Conectar Contas" para autenticar sua conta.'
+        );
         checkStatus();
       } else if (res.status === 405 || res.status === 404 || !contentType.includes('application/json')) {
         setApiAvailable(false);
