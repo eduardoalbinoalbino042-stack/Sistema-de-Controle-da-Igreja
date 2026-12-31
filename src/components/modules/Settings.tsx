@@ -65,6 +65,7 @@ export default function Settings() {
   const [googleAccounts, setGoogleAccounts] = useState<string[]>([]);
   const [googleConfigured, setGoogleConfigured] = useState(false);
   const [hasGoogleSecret, setHasGoogleSecret] = useState(false);
+  const [hasInvalidGoogleSecret, setHasInvalidGoogleSecret] = useState(false);
   const [apiAvailable, setApiAvailable] = useState<boolean | null>(null);
   const [isExpended, setIsExpanded] = useState(false);
 
@@ -338,6 +339,7 @@ export default function Settings() {
         setGoogleStatus(data.google ? 'connected' : 'disconnected');
         setGoogleConfigured(data.config?.google || false);
         setHasGoogleSecret(Boolean(data.config?.hasGoogleSecret || data.config?.googleSecret));
+        setHasInvalidGoogleSecret(Boolean(data.config?.hasInvalidGoogleSecret));
         if (data.config?.googleId) setGoogleId(data.config.googleId);
         if (data.config?.mapsKey) setMapsKey(data.config.mapsKey);
       } else {
@@ -383,6 +385,13 @@ export default function Settings() {
       );
       return;
     }
+    if (trimmedSecret && (/^AIza/i.test(trimmedSecret) || (mapsKey.trim() && trimmedSecret === mapsKey.trim()))) {
+      showError(
+        'OAuth Client Secret inválido',
+        'Você colou a chave do Google Maps ("AIza...") no campo OAuth Client Secret. Esse campo precisa da Chave secreta do cliente OAuth (normalmente começa com "GOCSPX-").'
+      );
+      return;
+    }
 
     const confirmed = await confirmAction(
       'Salvar chaves de API?',
@@ -411,6 +420,7 @@ export default function Settings() {
       if (res.ok && contentType.includes('application/json')) {
         if (googleSecret.trim()) {
           setHasGoogleSecret(true);
+          setHasInvalidGoogleSecret(false);
         }
         setGoogleSecret('');
         setIsEditingGoogleSecret(false);
@@ -1658,7 +1668,7 @@ export default function Settings() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div
                     className={`flex items-center justify-between px-4 py-3 rounded-xl border ${
-                      googleId.trim() && (!googleId.trim().endsWith('.apps.googleusercontent.com') || /\s/.test(googleId.trim()))
+                      (googleId.trim() && (!googleId.trim().endsWith('.apps.googleusercontent.com') || /\s/.test(googleId.trim()))) || hasInvalidGoogleSecret
                         ? 'bg-red-50 dark:bg-red-500/10 border-red-200 dark:border-red-500/30 text-red-800 dark:text-red-300'
                         : googleConfigured
                           ? 'bg-emerald-50 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/20 text-emerald-800 dark:text-emerald-300'
@@ -1666,7 +1676,7 @@ export default function Settings() {
                     }`}
                   >
                     <div className="flex items-center gap-2 text-xs font-semibold">
-                      {googleId.trim() && (!googleId.trim().endsWith('.apps.googleusercontent.com') || /\s/.test(googleId.trim())) ? (
+                      {(googleId.trim() && (!googleId.trim().endsWith('.apps.googleusercontent.com') || /\s/.test(googleId.trim()))) || hasInvalidGoogleSecret ? (
                         <AlertCircle className="w-4 h-4 shrink-0" />
                       ) : googleConfigured ? (
                         <CheckCircle2 className="w-4 h-4 shrink-0" />
@@ -1678,9 +1688,11 @@ export default function Settings() {
                     <span className="text-[11px] font-bold uppercase">
                       {googleId.trim() && (!googleId.trim().endsWith('.apps.googleusercontent.com') || /\s/.test(googleId.trim()))
                         ? 'Client ID inválido'
-                        : googleConfigured
-                          ? 'Configurado'
-                          : 'Pendente'}
+                        : hasInvalidGoogleSecret
+                          ? 'Client Secret inválido'
+                          : googleConfigured
+                            ? 'Configurado'
+                            : 'Pendente'}
                     </span>
                   </div>
 
@@ -1840,9 +1852,15 @@ export default function Settings() {
                           OAuth Client Secret
                         </label>
                         {hasGoogleSecret && !isEditingGoogleSecret ? (
-                          <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-                            <CheckCircle2 className="w-3.5 h-3.5" /> Salva no servidor
-                          </span>
+                          hasInvalidGoogleSecret ? (
+                            <span className="text-[11px] font-bold text-red-600 dark:text-red-400 flex items-center gap-1">
+                              <AlertCircle className="w-3.5 h-3.5" /> Chave inválida salva
+                            </span>
+                          ) : (
+                            <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                              <CheckCircle2 className="w-3.5 h-3.5" /> Salva no servidor
+                            </span>
+                          )
                         ) : hasGoogleSecret && isEditingGoogleSecret ? (
                           <button
                             type="button"
@@ -1859,22 +1877,43 @@ export default function Settings() {
                       </div>
 
                       {hasGoogleSecret && !isEditingGoogleSecret ? (
-                        <div className="flex items-center gap-2 pl-3.5 pr-2 py-2 rounded-xl bg-emerald-50/70 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30">
-                          <Lock className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                          <span className="text-sm font-mono tracking-widest text-slate-700 dark:text-slate-200 select-none flex-1 truncate">
-                            ••••••••••••••••••••••••
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setIsEditingGoogleSecret(true);
-                              setGoogleSecret('');
-                              setShowGoogleSecret(false);
-                            }}
-                            className="px-3 py-1 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 hover:border-cyan-400 hover:text-cyan-600 dark:hover:text-cyan-400 transition-colors shrink-0 cursor-pointer"
+                        <div className="space-y-1.5">
+                          <div
+                            className={`flex items-center gap-2 pl-3.5 pr-2 py-2 rounded-xl border ${
+                              hasInvalidGoogleSecret
+                                ? 'bg-red-50 dark:bg-red-500/10 border-red-300 dark:border-red-500/40'
+                                : 'bg-emerald-50/70 dark:bg-emerald-500/10 border-emerald-200 dark:border-emerald-500/30'
+                            }`}
                           >
-                            Alterar
-                          </button>
+                            {hasInvalidGoogleSecret ? (
+                              <AlertCircle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0" />
+                            ) : (
+                              <Lock className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                            )}
+                            <span className="text-sm font-mono tracking-widest text-slate-700 dark:text-slate-200 select-none flex-1 truncate">
+                              ••••••••••••••••••••••••
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setIsEditingGoogleSecret(true);
+                                setGoogleSecret('');
+                                setShowGoogleSecret(false);
+                              }}
+                              className={`px-3 py-1 rounded-lg text-xs font-bold transition-colors shrink-0 cursor-pointer ${
+                                hasInvalidGoogleSecret
+                                  ? 'bg-red-600 hover:bg-red-700 text-white'
+                                  : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-cyan-400 hover:text-cyan-600 dark:hover:text-cyan-400'
+                              }`}
+                            >
+                              {hasInvalidGoogleSecret ? 'Corrigir' : 'Alterar'}
+                            </button>
+                          </div>
+                          {hasInvalidGoogleSecret && (
+                            <p className="text-xs text-red-600 dark:text-red-400 leading-relaxed">
+                              O valor salvo parece ser a chave do Google Maps ("AIza...") em vez da Chave secreta do cliente OAuth. Clique em <b>Corrigir</b> e cole o segredo que começa com <b>GOCSPX-</b>.
+                            </p>
+                          )}
                         </div>
                       ) : (
                         <>
@@ -1885,7 +1924,9 @@ export default function Settings() {
                               onChange={(e) => setGoogleSecret(e.target.value)}
                               placeholder="Cole a chave secreta (GOCSPX-...)"
                               className={`w-full pl-4 pr-12 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border focus:ring-2 outline-none text-sm transition-all ${
-                                /^https?:\/\//i.test(googleSecret.trim())
+                                /^https?:\/\//i.test(googleSecret.trim()) ||
+                                /^AIza/i.test(googleSecret.trim()) ||
+                                (mapsKey.trim() && googleSecret.trim() === mapsKey.trim())
                                   ? 'border-red-400 dark:border-red-500 focus:ring-red-500'
                                   : 'border-slate-200 dark:border-slate-700 focus:ring-cyan-500'
                               }`}
@@ -1901,6 +1942,11 @@ export default function Settings() {
                           {/^https?:\/\//i.test(googleSecret.trim()) && (
                             <p className="mt-1.5 text-xs text-red-600 dark:text-red-400 leading-relaxed">
                               Isso parece ser uma URL, não a chave secreta. Copie a Chave secreta do cliente no Google Cloud Console (normalmente começa com "GOCSPX-").
+                            </p>
+                          )}
+                          {(/^AIza/i.test(googleSecret.trim()) || (mapsKey.trim() && googleSecret.trim() === mapsKey.trim())) && (
+                            <p className="mt-1.5 text-xs text-red-600 dark:text-red-400 leading-relaxed">
+                              Isso é a chave do Google Maps ("AIza..."), não o OAuth Client Secret. Copie a Chave secreta do cliente OAuth (normalmente começa com "GOCSPX-").
                             </p>
                           )}
                         </>

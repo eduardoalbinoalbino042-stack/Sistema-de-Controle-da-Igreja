@@ -127,9 +127,23 @@ async function startServer() {
     console.log('X-Forwarded-Host:', req.get('x-forwarded-host'));
     console.log('Full URL:', req.protocol + '://' + req.get('host') + req.originalUrl);
     
+    const isValidGoogleId = (id?: string) => !!id && id.endsWith('.apps.googleusercontent.com') && !/\s/.test(id);
+    const isValidGoogleSecret = (secret?: string, mapsKey?: string) =>
+      !!secret && !/^https?:\/\//i.test(secret) && !/^AIza/i.test(secret) && (!mapsKey || secret !== mapsKey);
+
     if (!keys.googleId || !keys.googleSecret) {
       console.warn('[Google OAuth] Missing keys in /url request');
-      return res.status(400).json({ error: 'Chaves do Google não configuradas. Verifique a aba API.' });
+      return res.status(400).json({ error: 'Chaves do Google não configuradas. Verifique a aba Configurações de API.' });
+    }
+    if (!isValidGoogleId(keys.googleId)) {
+      return res.status(400).json({
+        error: 'O OAuth Client ID configurado é inválido. Ele deve terminar com ".apps.googleusercontent.com".'
+      });
+    }
+    if (!isValidGoogleSecret(keys.googleSecret, keys.mapsKey)) {
+      return res.status(400).json({
+        error: 'O OAuth Client Secret configurado é inválido (parece ser a chave do Google Maps "AIza..." em vez do segredo OAuth "GOCSPX-..."). Atualize em Configurações de API.'
+      });
     }
 
     const redirectUri = getRedirectUri(req, 'google');
@@ -242,24 +256,42 @@ async function startServer() {
       (req.session as any).googleAccounts = accounts;
       console.log(`Google account ${email} saved to session.`);
       
+      const safeEmailText = email.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch] || ch));
+      const safeEmailJson = JSON.stringify(email);
       res.send(`
         <html>
-          <body>
+          <body style="font-family: system-ui, sans-serif; padding: 32px; text-align: center;">
             <script>
               if (window.opener) {
-                window.opener.postMessage({ type: 'OAUTH_AUTH_SUCCESS', provider: 'google', email: '${email}' }, '*');
+                window.opener.postMessage({ type: 'OAUTH_AUTH_SUCCESS', provider: 'google', email: ${safeEmailJson} }, '*');
                 window.close();
               } else {
                 window.location.href = '/';
               }
             </script>
-            <p>Conexão com a conta ${email} realizada com sucesso!</p>
+            <p>Conexão com a conta ${safeEmailText} realizada com sucesso!</p>
           </body>
         </html>
       `);
-    } catch (error) {
-      console.error('Google Auth Error:', error);
-      res.status(500).send('Erro na autenticação com Google.');
+    } catch (error: any) {
+      const errData = error?.response?.data || {};
+      const errCode = errData?.error || error?.code || '';
+      const errDesc = errData?.error_description || error?.message || 'Erro desconhecido';
+      console.error('Google Auth Error:', errCode, errDesc);
+
+      const userMessage = errCode === 'invalid_client'
+        ? 'O OAuth Client ID ou OAuth Client Secret informado é inválido. Confira no Google Cloud Console se o Client Secret começa com "GOCSPX-" (não use a chave do Google Maps "AIza...").'
+        : 'Não foi possível concluir a autenticação com o Google. Verifique as credenciais em Configurações de API.';
+
+      res.status(400).send(`
+        <html>
+          <body style="font-family: system-ui, sans-serif; max-width: 460px; margin: 48px auto; padding: 24px; border: 1px solid #fecaca; background: #fef2f2; border-radius: 16px; color: #991b1b;">
+            <h2 style="margin-top: 0;">Erro na autenticação com o Google</h2>
+            <p style="line-height: 1.5; font-size: 14px;">${userMessage}</p>
+            <button onclick="window.close()" style="margin-top: 12px; padding: 10px 18px; border: none; border-radius: 10px; background: #dc2626; color: #fff; font-weight: 700; cursor: pointer;">Fechar janela</button>
+          </body>
+        </html>
+      `);
     }
   });
 
@@ -383,9 +415,20 @@ async function startServer() {
       google: googleAccounts.length > 0,
       googleAccounts: googleAccounts.map((a: any) => a.email),
       config: {
-        google: !!keys.googleId && keys.googleId.endsWith('.apps.googleusercontent.com') && !!keys.googleSecret,
+        google:
+          !!keys.googleId &&
+          keys.googleId.endsWith('.apps.googleusercontent.com') &&
+          !!keys.googleSecret &&
+          !/^https?:\/\//i.test(keys.googleSecret) &&
+          !/^AIza/i.test(keys.googleSecret) &&
+          (!keys.mapsKey || keys.googleSecret !== keys.mapsKey),
         googleId: keys.googleId || '',
         hasGoogleSecret: !!keys.googleSecret,
+        hasInvalidGoogleSecret:
+          !!keys.googleSecret &&
+          (/^https?:\/\//i.test(keys.googleSecret) ||
+            /^AIza/i.test(keys.googleSecret) ||
+            (!!keys.mapsKey && keys.googleSecret === keys.mapsKey)),
         maps: !!keys.mapsKey,
         mapsKey: keys.mapsKey || ''
       }
@@ -410,6 +453,8 @@ async function startServer() {
         }
       }
 
+      const nextMapsKey = typeof mapsKey === 'string' ? mapsKey.trim() : secrets.GOOGLE_MAPS_PLATFORM_KEY;
+
       // Update only sent valid string values (keep existing secret if left blank)
       if (typeof googleId === 'string') {
         const cleanId = googleId.trim();
@@ -427,9 +472,14 @@ async function startServer() {
             error: 'O OAuth Client Secret não pode ser uma URL. Cole a chave secreta gerada no Google Cloud Console.'
           });
         }
+        if (/^AIza/i.test(cleanSecret) || (nextMapsKey && cleanSecret === nextMapsKey)) {
+          return res.status(400).json({
+            error: 'Você colou a chave do Google Maps ("AIza...") no campo OAuth Client Secret. Cole a chave secreta do cliente OAuth (normalmente começa com "GOCSPX-").'
+          });
+        }
         secrets.GOOGLE_CLIENT_SECRET = cleanSecret;
       }
-      if (typeof mapsKey === 'string') secrets.GOOGLE_MAPS_PLATFORM_KEY = mapsKey.trim();
+      if (typeof mapsKey === 'string') secrets.GOOGLE_MAPS_PLATFORM_KEY = nextMapsKey || '';
 
       fs.writeFileSync(SECRETS_FILE, JSON.stringify(secrets, null, 2));
       res.json({ success: true });
