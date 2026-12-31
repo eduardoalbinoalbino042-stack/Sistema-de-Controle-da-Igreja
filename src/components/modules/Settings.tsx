@@ -475,9 +475,24 @@ export default function Settings() {
         const popup = window.open(data.url, 'oauth_popup', 'width=600,height=700');
         
         // Listen for success message
-        const messageHandler = (event: MessageEvent) => {
+        const messageHandler = async (event: MessageEvent) => {
+          if (event.origin !== window.location.origin) return;
           if (event.data?.type === 'OAUTH_AUTH_SUCCESS' && event.data?.provider === provider) {
-            checkStatus();
+            window.removeEventListener('message', messageHandler);
+
+            if (provider === 'google' && typeof event.data?.handoff === 'string' && event.data.handoff) {
+              try {
+                await fetch('/api/auth/google/claim', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ handoff: event.data.handoff })
+                });
+              } catch (err) {
+                console.error('Erro ao confirmar sessão OAuth:', err);
+              }
+            }
+
+            await checkStatus();
             
             if (user) {
               logActivity({
@@ -488,8 +503,6 @@ export default function Settings() {
                 type: 'account'
               });
             }
-
-            window.removeEventListener('message', messageHandler);
           }
         };
         window.addEventListener('message', messageHandler);

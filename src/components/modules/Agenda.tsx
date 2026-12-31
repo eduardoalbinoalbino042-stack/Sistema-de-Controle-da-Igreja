@@ -957,10 +957,23 @@ const EventModal = ({ event, onClose, onSave, onDelete, isNew, allEvents, catego
     checkAuth();
 
     // Listen for OAuth success messages from popups
-    const handleMessage = (event: MessageEvent) => {
+    const handleMessage = async (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
       if (event.data?.type === 'OAUTH_AUTH_SUCCESS') {
         const provider = event.data.provider;
         if (provider === 'google') {
+          if (typeof event.data?.handoff === 'string' && event.data.handoff) {
+            try {
+              await fetch('/api/auth/google/claim', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ handoff: event.data.handoff })
+              });
+            } catch (err) {
+              console.error('Erro ao confirmar sessão OAuth:', err);
+            }
+          }
+          await checkAuth();
           setAuthStatus(prev => ({ ...prev, google: true }));
         }
       }

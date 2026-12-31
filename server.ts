@@ -32,14 +32,50 @@ async function startServer() {
   app.set('trust proxy', 1);
   app.use(express.json());
   const sessionSecret = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
+  app.use((req, res, next) => {
+    const forwardedProto = String(req.get('x-forwarded-proto') || '').split(',')[0].trim().toLowerCase();
+    const isHttps = req.secure || forwardedProto === 'https';
+    if (isHttps) {
+      const originalSetHeader = res.setHeader.bind(res);
+      res.setHeader = ((name: string, value: any) => {
+        if (name.toLowerCase() === 'set-cookie') {
+          const rewriteCookie = (cookieStr: string) => {
+            if (!/^session(\.sig)?=/.test(cookieStr)) return cookieStr;
+            let updated = cookieStr
+              .replace(/;\s*samesite=[^;]*/gi, '')
+              .replace(/;\s*secure/gi, '')
+              .replace(/;\s*partitioned/gi, '');
+            return `${updated}; SameSite=None; Secure; Partitioned`;
+          };
+          if (Array.isArray(value)) {
+            value = value.map((item) => (typeof item === 'string' ? rewriteCookie(item) : item));
+          } else if (typeof value === 'string') {
+            value = rewriteCookie(value);
+          }
+        }
+        return originalSetHeader(name, value);
+      }) as any;
+    }
+    next();
+  });
+
   app.use(cookieSession({
     name: 'session',
     keys: [sessionSecret],
     maxAge: 24 * 60 * 60 * 1000,
-    secure: false, // Permite funcionamento mais estável no ambiente de teste do AI Studio
+    secure: false,
     sameSite: 'lax',
     httpOnly: true
   }));
+
+  // Single-use short-lived OAuth handoff store for cross-site partitioned iframes
+  const oauthHandoffs = new Map<string, { email: string; tokens: any; expiresAt: number }>();
+  const cleanupExpiredHandoffs = () => {
+    const now = Date.now();
+    for (const [key, entry] of oauthHandoffs.entries()) {
+      if (entry.expiresAt <= now) oauthHandoffs.delete(key);
+    }
+  };
 
   const isSameOriginRequest = (req: express.Request) => {
     const origin = req.get('origin');
@@ -255,15 +291,27 @@ async function startServer() {
 
       (req.session as any).googleAccounts = accounts;
       console.log(`Google account ${email} saved to session.`);
+
+      cleanupExpiredHandoffs();
+      const handoff = crypto.randomBytes(32).toString('hex');
+      oauthHandoffs.set(handoff, {
+        email,
+        tokens: strippedTokens,
+        expiresAt: Date.now() + 60 * 1000
+      });
       
       const safeEmailText = email.replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch] || ch));
       const safeEmailJson = JSON.stringify(email);
+      const safeHandoffJson = JSON.stringify(handoff);
       res.send(`
         <html>
           <body style="font-family: system-ui, sans-serif; padding: 32px; text-align: center;">
             <script>
               if (window.opener) {
-                window.opener.postMessage({ type: 'OAUTH_AUTH_SUCCESS', provider: 'google', email: ${safeEmailJson} }, '*');
+                window.opener.postMessage(
+                  { type: 'OAUTH_AUTH_SUCCESS', provider: 'google', email: ${safeEmailJson}, handoff: ${safeHandoffJson} },
+                  window.location.origin
+                );
                 window.close();
               } else {
                 window.location.href = '/';
@@ -487,6 +535,33 @@ async function startServer() {
       console.error('Erro ao salvar chaves:', err);
       res.status(500).json({ error: err?.message || 'Erro interno ao salvar as chaves.' });
     }
+  });
+
+  app.post('/api/auth/google/claim', (req, res) => {
+    if (!isSameOriginRequest(req)) {
+      return res.status(403).json({ error: 'Origem da requisição não permitida.' });
+    }
+    cleanupExpiredHandoffs();
+    const { handoff } = req.body || {};
+    if (typeof handoff !== 'string' || !handoff) {
+      return res.status(400).json({ error: 'Código de confirmação inválido.' });
+    }
+    const entry = oauthHandoffs.get(handoff);
+    if (!entry || entry.expiresAt <= Date.now()) {
+      oauthHandoffs.delete(handoff);
+      return res.status(401).json({ error: 'Código de autenticação expirado. Tente conectar novamente.' });
+    }
+    oauthHandoffs.delete(handoff);
+
+    let accounts = (req.session as any).googleAccounts || [];
+    const existingIndex = accounts.findIndex((a: any) => a.email === entry.email);
+    if (existingIndex > -1) {
+      accounts[existingIndex].tokens = entry.tokens;
+    } else {
+      accounts.push({ email: entry.email, tokens: entry.tokens });
+    }
+    (req.session as any).googleAccounts = accounts;
+    res.json({ success: true, email: entry.email });
   });
 
   app.post('/api/auth/google/logout', (req, res) => {
