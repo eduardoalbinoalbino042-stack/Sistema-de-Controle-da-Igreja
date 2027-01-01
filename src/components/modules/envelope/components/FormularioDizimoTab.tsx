@@ -8,7 +8,6 @@ import {
   FolderDown,
   HardDriveDownload,
   Printer,
-  Scissors,
   Users,
 } from 'lucide-react';
 import { jsPDF } from 'jspdf';
@@ -85,8 +84,7 @@ function chunkArray<T>(arr: T[], size: number): T[][] {
 function buildSlipHtml(
   memberName: string,
   yearText: string,
-  rows: string[],
-  showCutGuides: boolean
+  rows: string[]
 ): string {
   const safeName = escapeHtml(memberName);
   const safeYear = escapeHtml(yearText);
@@ -103,7 +101,7 @@ function buildSlipHtml(
     .join('');
 
   return `
-  <div class="slip-wrap${showCutGuides ? ' has-cut' : ''}">
+  <div class="slip-wrap">
     <div class="slip">
       <div class="slip-header">DÍZIMO</div>
       <div class="slip-info">
@@ -142,17 +140,8 @@ function drawFormSlipPdf(
   h: number,
   memberName: string,
   yearText: string,
-  rows: string[],
-  showCutGuides: boolean
+  rows: string[]
 ) {
-  if (showCutGuides) {
-    pdf.setDrawColor(160, 160, 160);
-    pdf.setLineWidth(0.2);
-    pdf.setLineDashPattern([1.5, 1.5], 0);
-    pdf.rect(x - 1.2, y - 1.2, w + 2.4, h + 2.4);
-    pdf.setLineDashPattern([], 0);
-  }
-
   const headerH = 16.5;
   const infoTopH = 9.5;
   const nameH = 12.5;
@@ -291,7 +280,6 @@ export const FormularioDizimoTab: React.FC<FormularioDizimoTabProps> = ({
   onOpenMembersTab,
 }) => {
   const [lastRowLabel, setLastRowLabel] = useState('10º Terc.');
-  const [showCutGuides, setShowCutGuides] = useState(true);
   const [fillLastPageBlank, setFillLastPageBlank] = useState(false);
   const [previewPageIndex, setPreviewPageIndex] = useState(0);
   const [busyAction, setBusyAction] = useState<'idle' | 'print' | 'pc' | 'app' | 'preview'>('idle');
@@ -368,7 +356,7 @@ export const FormularioDizimoTab: React.FC<FormularioDizimoTabProps> = ({
       if (pIdx > 0) pdf.addPage('a4', 'landscape');
       group.forEach((name, sIdx) => {
         const x = marginX + sIdx * (cardW + gapX);
-        drawFormSlipPdf(pdf, x, marginY, cardW, cardH, name, yearClean, rows, showCutGuides);
+        drawFormSlipPdf(pdf, x, marginY, cardW, cardH, name, yearClean, rows);
       });
     });
 
@@ -394,7 +382,7 @@ export const FormularioDizimoTab: React.FC<FormularioDizimoTabProps> = ({
           (group) => `
           <div class="form-page">
             <div class="slips-row">
-              ${group.map((name) => buildSlipHtml(name, yearClean, rows, showCutGuides)).join('\n')}
+              ${group.map((name) => buildSlipHtml(name, yearClean, rows)).join('\n')}
             </div>
           </div>`
         )
@@ -428,10 +416,6 @@ export const FormularioDizimoTab: React.FC<FormularioDizimoTabProps> = ({
         }
         .slip-wrap {
           box-sizing: border-box;
-        }
-        .slip-wrap.has-cut {
-          outline: 0.25mm dashed #A1A1AA;
-          outline-offset: 1mm;
         }
         .slip {
           width: 93mm;
@@ -755,10 +739,7 @@ export const FormularioDizimoTab: React.FC<FormularioDizimoTabProps> = ({
           >
             <div className="grid grid-cols-3 h-[76.2%]" style={{ gap: '1.7%' }}>
               {currentPageSlips.map((name, idx) => (
-                <div
-                  key={`${safePageIndex}-${idx}`}
-                  className={showCutGuides ? 'outline outline-1 outline-dashed outline-zinc-400 outline-offset-2' : ''}
-                >
+                <div key={`${safePageIndex}-${idx}`}>
                   <div className="w-full h-full flex flex-col bg-white text-[#111111] font-sans">
                     {/* Header */}
                     <div
@@ -985,19 +966,6 @@ export const FormularioDizimoTab: React.FC<FormularioDizimoTabProps> = ({
 
           {/* Options */}
           <div className="space-y-2 text-xs">
-            <label className="flex items-center gap-2.5 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={showCutGuides}
-                onChange={(e) => setShowCutGuides(e.target.checked)}
-                className="w-4 h-4 rounded accent-[#4F46E5] cursor-pointer shrink-0"
-              />
-              <span className="inline-flex items-center gap-1.5" style={{ color: 'var(--ui-text-secondary)' }}>
-                <Scissors className="w-3.5 h-3.5 opacity-70" />
-                Mostrar linha pontilhada de corte
-              </span>
-            </label>
-
             <label className="flex items-center gap-2.5 cursor-pointer select-none">
               <input
                 type="checkbox"
