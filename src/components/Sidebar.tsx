@@ -126,19 +126,19 @@ export default function Sidebar({
   const asideSurfaceClasses = hasCustomBg
     ? 'bg-transparent border-white/15 text-slate-100'
     : isSepiaShell
-      ? 'bg-gradient-to-b from-[#3c2817] via-[#342416] to-[#281e12] border-[#5a412a] text-[#efe7d8]'
+      ? 'bg-[#f3ece0] border-[#cbb89d] text-[#231a11]'
       : 'bg-white dark:bg-[#0f172a] border-slate-200/80 dark:border-slate-800/80 text-slate-700 dark:text-slate-200';
 
   const dividerClasses = hasCustomBg
     ? 'border-white/10'
     : isSepiaShell
-      ? 'border-[#cbb89d]/18'
+      ? 'border-[#cbb89d]/70'
       : 'border-slate-200/75 dark:border-slate-800/80';
 
   const sectionLabelClasses = hasCustomBg
     ? 'text-slate-300/75'
     : isSepiaShell
-      ? 'text-[#cbb89d]/75'
+      ? 'text-[#7a5328]/80'
       : 'text-slate-400 dark:text-slate-500';
 
   const getItemClasses = (isActive: boolean, variant: 'default' | 'danger' | 'install' = 'default') => {
@@ -146,7 +146,7 @@ export default function Sidebar({
       return hasCustomBg
         ? 'text-emerald-300 hover:bg-emerald-500/15 hover:text-emerald-200 border border-emerald-400/25'
         : isSepiaShell
-          ? 'text-[#c9ebd0] bg-[#263120] hover:bg-[#2f3e27] border border-[#496342]/60'
+          ? 'text-[#2c522c] bg-[#e6f0e4] hover:bg-[#d8e7d5] border border-[#b7ceb3]'
           : 'text-emerald-700 dark:text-emerald-400 bg-emerald-50/80 dark:bg-emerald-500/10 hover:bg-emerald-100/80 dark:hover:bg-emerald-500/15 border border-emerald-200/70 dark:border-emerald-500/20';
     }
 
@@ -155,13 +155,13 @@ export default function Sidebar({
         return hasCustomBg
           ? 'bg-rose-500/20 text-rose-200'
           : isSepiaShell
-            ? 'bg-rose-500/20 text-rose-200'
+            ? 'bg-[#f7dfd9] text-[#7b2818]'
             : 'bg-rose-50 dark:bg-rose-500/15 text-rose-700 dark:text-rose-300';
       }
       return hasCustomBg
         ? 'text-slate-300 hover:text-rose-300 hover:bg-rose-500/15'
         : isSepiaShell
-          ? 'text-[#e0d3be]/80 hover:text-rose-200 hover:bg-rose-500/15'
+          ? 'text-[#6b5035] hover:text-[#7b2818] hover:bg-[#f7dfd9]/70'
           : 'text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50/80 dark:hover:bg-rose-500/10';
     }
 
@@ -176,7 +176,7 @@ export default function Sidebar({
     return hasCustomBg
       ? 'text-slate-200/80 hover:text-white hover:bg-white/10'
       : isSepiaShell
-        ? 'text-[#efe7d8]/85 hover:text-[#faf7f0] hover:bg-[#faf7f0]/10'
+        ? 'text-[#453424] hover:text-[#231a11] hover:bg-[#e7dcc9]'
         : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-100/90 dark:hover:bg-slate-800/60';
   };
 
@@ -219,7 +219,7 @@ export default function Sidebar({
               hasCustomBg
                 ? 'bg-white/18 backdrop-blur-sm ring-1 ring-inset ring-white/20'
                 : isSepiaShell
-                  ? 'bg-[#faf7f0] shadow-xs ring-1 ring-inset ring-[#cbb89d]/60'
+                  ? 'bg-[#faf7f0] shadow-xs ring-1 ring-inset ring-[#cbb89d]'
                   : 'bg-indigo-50 dark:bg-indigo-500/15 ring-1 ring-inset ring-indigo-500/15 dark:ring-indigo-400/20'
             }`}
           />
@@ -296,9 +296,11 @@ export default function Sidebar({
           >
             <div
               className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 p-1 overflow-hidden transition-transform duration-150 hover:scale-[1.03] ${
-                hasCustomBg || isSepiaShell
+                hasCustomBg
                   ? 'bg-[#faf7f0] shadow-sm'
-                  : 'bg-white dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/70 shadow-xs'
+                  : isSepiaShell
+                    ? 'bg-[#faf7f0] border border-[#cbb89d] shadow-xs'
+                    : 'bg-white dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/70 shadow-xs'
               }`}
             >
               <img
@@ -311,7 +313,11 @@ export default function Sidebar({
             {isSidebarOpen && (
               <span
                 className={`font-display font-bold text-[15px] tracking-tight truncate whitespace-nowrap ${
-                  hasCustomBg || isSepiaShell ? 'text-[#faf7f0]' : 'text-slate-900 dark:text-white'
+                  hasCustomBg
+                    ? 'text-[#faf7f0]'
+                    : isSepiaShell
+                      ? 'text-[#231a11]'
+                      : 'text-slate-900 dark:text-white'
                 }`}
                 translate="no"
               >
@@ -332,9 +338,11 @@ export default function Sidebar({
             onMouseLeave={hideTooltip}
             aria-label={isSidebarOpen ? 'Recolher menu lateral' : 'Expandir menu lateral'}
             className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/60 cursor-pointer ${
-              hasCustomBg || isSepiaShell
+              hasCustomBg
                 ? 'text-[#efe7d8]/80 hover:text-[#faf7f0] hover:bg-[#faf7f0]/12'
-                : 'text-slate-400 dark:text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80'
+                : isSepiaShell
+                  ? 'text-[#6b5035] hover:text-[#231a11] hover:bg-[#e7dcc9]'
+                  : 'text-slate-400 dark:text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80'
             }`}
           >
             {isSidebarOpen ? <PanelLeftClose size={16} /> : <PanelLeftOpen size={16} />}
@@ -349,7 +357,7 @@ export default function Sidebar({
                 hasCustomBg
                   ? 'bg-white/10 border-white/15 focus-within:border-white/35 text-white'
                   : isSepiaShell
-                    ? 'bg-[#281e12]/80 border-[#cbb89d]/20 focus-within:border-[#e59224]/70 text-[#faf7f0]'
+                    ? 'bg-[#faf7f0] border-[#cbb89d] focus-within:border-[#7a5328] text-[#231a11]'
                     : 'bg-slate-50 dark:bg-slate-900/70 border-slate-200/80 dark:border-slate-800 focus-within:border-indigo-400 dark:focus-within:border-indigo-500/60 focus-within:bg-white dark:focus-within:bg-slate-900'
               }`}
             >
@@ -359,7 +367,7 @@ export default function Sidebar({
                   hasCustomBg
                     ? 'text-slate-300'
                     : isSepiaShell
-                      ? 'text-[#cbb89d]/80'
+                      ? 'text-[#7a5328]/75'
                       : 'text-slate-400 dark:text-slate-500'
                 }`}
               />
@@ -373,7 +381,7 @@ export default function Sidebar({
                   hasCustomBg
                     ? 'text-white placeholder:text-slate-300/70'
                     : isSepiaShell
-                      ? 'text-[#faf7f0] placeholder:text-[#cbb89d]/60'
+                      ? 'text-[#231a11] placeholder:text-[#8f7962]'
                       : 'text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500'
                 }`}
               />
@@ -383,9 +391,11 @@ export default function Sidebar({
                   onClick={() => setSearchQuery('')}
                   aria-label="Limpar busca"
                   className={`p-0.5 rounded transition-colors cursor-pointer ${
-                    hasCustomBg || isSepiaShell
+                    hasCustomBg
                       ? 'text-[#cbb89d] hover:text-[#faf7f0]'
-                      : 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
+                      : isSepiaShell
+                        ? 'text-[#7a5328] hover:text-[#231a11]'
+                        : 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
                   }`}
                 >
                   <X size={13} />
@@ -409,7 +419,11 @@ export default function Sidebar({
                 ) : (
                   <div
                     className={`mx-auto my-1.5 w-6 h-px ${
-                      hasCustomBg || isSepiaShell ? 'bg-[#cbb89d]/20' : 'bg-slate-200 dark:bg-slate-800'
+                      hasCustomBg
+                        ? 'bg-[#cbb89d]/20'
+                        : isSepiaShell
+                          ? 'bg-[#cbb89d]/80'
+                          : 'bg-slate-200 dark:bg-slate-800'
                     }`}
                   />
                 )}
@@ -468,7 +482,7 @@ export default function Sidebar({
                   hasCustomBg
                     ? 'bg-white/10 border-white/15'
                     : isSepiaShell
-                      ? 'bg-[#281e12]/80 border-[#cbb89d]/20'
+                      ? 'bg-[#e7dcc9] border-[#cbb89d]'
                       : 'bg-slate-100/90 dark:bg-slate-900 border-slate-200/70 dark:border-slate-800'
                 }`}
               >
@@ -494,7 +508,7 @@ export default function Sidebar({
                           : hasCustomBg
                             ? 'text-slate-300/80 hover:text-white'
                             : isSepiaShell
-                              ? 'text-[#e0d3be]/75 hover:text-[#faf7f0]'
+                              ? 'text-[#6b5035] hover:text-[#231a11]'
                               : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
                       }`}
                     >

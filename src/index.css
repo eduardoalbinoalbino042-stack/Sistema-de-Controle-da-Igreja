@@ -160,55 +160,55 @@ html.theme-sepia aside.bg-white,
 html.theme-sepia .bg-white.dark\:bg-\[\#0f172a\] {
   background-color: #f3ece0;
 }
-/* Walnut / Espresso Top Bar Header matching reference screenshot */
+/* Light Warm Cream Top Bar Header (#f3ece0 with #cbb89d border) */
 html.theme-sepia header.bg-slate-50 {
-  background: linear-gradient(90deg, #3c2817 0%, #523922 52%, #2e2014 100%);
-  border-bottom-color: #6b5035;
-  box-shadow: 0 2px 10px -2px rgba(35, 26, 17, 0.28);
+  background: #f3ece0;
+  border-bottom-color: #cbb89d;
+  box-shadow: 0 1px 0 rgba(250, 247, 240, 0.8) inset, 0 2px 8px -4px rgba(35, 26, 17, 0.08);
 }
 html.theme-sepia header.bg-slate-50 h1 {
-  color: #faf7f0;
+  color: #231a11;
 }
 html.theme-sepia header.bg-slate-50 > div > div > p {
-  color: #e0d3be;
+  color: #6b5035;
 }
 html.theme-sepia header.bg-slate-50 > div > button.text-slate-500,
 html.theme-sepia header.bg-slate-50 > div > div > button.text-slate-500 {
-  color: #efe7d8;
+  color: #6b5035;
 }
 html.theme-sepia header.bg-slate-50 > div > button.text-slate-500:hover,
 html.theme-sepia header.bg-slate-50 > div > div > button.text-slate-500:hover {
-  color: #ffffff;
-  background-color: rgba(250, 247, 240, 0.14);
+  color: #231a11;
+  background-color: #e7dcc9;
 }
 html.theme-sepia header.bg-slate-50 > div > button.text-cyan-600,
 html.theme-sepia header.bg-slate-50 > div > div > button.text-cyan-600 {
-  color: #faf7f0;
-  background-color: rgba(250, 247, 240, 0.16);
+  color: #7a5328;
+  background-color: #faf7f0;
 }
 html.theme-sepia header.bg-slate-50 > div > div.w-\[1px\] {
-  background-color: rgba(203, 184, 157, 0.28);
+  background-color: #cbb89d;
 }
 html.theme-sepia header.bg-slate-50 p.text-slate-900,
 html.theme-sepia header.bg-slate-50 > div > button span.text-slate-900 {
-  color: #faf7f0;
+  color: #231a11;
 }
 html.theme-sepia header.bg-slate-50 span.text-cyan-500 {
-  color: #e59224;
+  color: #7a5328;
 }
 html.theme-sepia header.bg-slate-50 button.text-slate-400 {
-  color: #e0d3be;
+  color: #7a5328;
 }
 html.theme-sepia header.bg-slate-50 button.text-slate-400:hover {
-  color: #fca5a5;
+  color: #b91c1c;
 }
 html.theme-sepia header.bg-slate-50 p.text-slate-400 {
-  color: #e0d3be;
+  color: #6b5035;
 }
 html.theme-sepia header.bg-slate-50 p.text-slate-300 {
-  color: #cbb89d;
+  color: #8f7962;
 }
-/* Keep notification dropdown inside header on bright ivory card surface with dark ink */
+/* Notification dropdown inside header on bright ivory card surface with dark ink */
 html.theme-sepia header.bg-slate-50 .rounded-2xl.bg-white {
   background-color: #faf7f0;
   border-color: #cbb89d;
