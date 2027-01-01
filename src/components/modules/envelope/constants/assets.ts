@@ -19,8 +19,8 @@ export const VERSE_FONT_FAMILIES: Record<VerseFontStyle, string> = {
 };
 
 export const ENVELOPE_ART_PRESETS = {
-  frontArt: '/assets/aistudio/envelope_front_art_1798420774012_44a59fd4.jpg',
-  backArt: '/assets/aistudio/envelope_back_art_1798420775609_b00e63c4.jpg',
+  frontArt: '/assets/aistudio/envelope_front_art_8k.jpg',
+  backArt: '/assets/aistudio/envelope_back_art_8k.jpg',
   emblem: '/assets/aistudio/pentecostal_emblem_1798420776053_ae9f679c.jpg',
   wheatBorder: '/assets/aistudio/wheat_grapes_border_1798420777171_9be61019.jpg',
 };

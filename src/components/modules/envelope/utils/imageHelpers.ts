@@ -66,6 +66,8 @@ export async function rotateImageDataUrl(src: string, dir: 'ccw' | 'cw'): Promis
         reject(new Error('Canvas 2D indisponível'));
         return;
       }
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
       ctx.translate(canvas.width / 2, canvas.height / 2);
       ctx.rotate(dir === 'cw' ? Math.PI / 2 : -Math.PI / 2);
       ctx.drawImage(img, -img.width / 2, -img.height / 2);
@@ -95,11 +97,11 @@ export async function splitSpreadImageDataUrl(
       }
 
       const panelRatio = Math.max(0.2, (panelWidthCm || 11) / (panelHeightCm || 17));
-      let spreadH = Math.min(1800, Math.max(900, ih));
+      let spreadH = Math.min(3200, Math.max(1600, ih));
       let halfW = Math.round(spreadH * panelRatio);
       let spreadW = halfW * 2;
-      if (spreadW > 2800) {
-        const scale = 2800 / spreadW;
+      if (spreadW > 4800) {
+        const scale = 4800 / spreadW;
         halfW = Math.round(halfW * scale);
         spreadW = halfW * 2;
         spreadH = Math.round(spreadH * scale);
@@ -137,6 +139,8 @@ export async function splitSpreadImageDataUrl(
         }
       }
 
+      fctx.imageSmoothingEnabled = true;
+      fctx.imageSmoothingQuality = 'high';
       const drawX = (spreadW - drawW) / 2;
       const drawY = (spreadH - drawH) / 2;
       fctx.drawImage(img, drawX, drawY, drawW, drawH);
@@ -156,14 +160,16 @@ export async function splitSpreadImageDataUrl(
         return;
       }
 
+      lctx.imageSmoothingEnabled = true;
+      lctx.imageSmoothingQuality = 'high';
+      rctx.imageSmoothingEnabled = true;
+      rctx.imageSmoothingQuality = 'high';
       lctx.drawImage(fullCanvas, 0, 0, halfW, spreadH, 0, 0, halfW, spreadH);
       rctx.drawImage(fullCanvas, halfW, 0, halfW, spreadH, 0, 0, halfW, spreadH);
 
-      const mime = fit === 'contain' ? 'image/png' : 'image/jpeg';
-      const quality = fit === 'contain' ? undefined : 0.92;
       resolve({
-        leftDataUrl: leftCanvas.toDataURL(mime, quality),
-        rightDataUrl: rightCanvas.toDataURL(mime, quality),
+        leftDataUrl: leftCanvas.toDataURL('image/png'),
+        rightDataUrl: rightCanvas.toDataURL('image/png'),
       });
     };
     img.onerror = () => reject(new Error('Falha ao processar imagem inteira'));

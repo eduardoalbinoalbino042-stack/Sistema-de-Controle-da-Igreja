@@ -57,6 +57,8 @@ export async function renderSvgElementToDataUrl(
     canvas.height = pxH;
     const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Contexto 2D indisponível.');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(0, 0, pxW, pxH);
     ctx.drawImage(img, 0, 0, pxW, pxH);
@@ -70,7 +72,7 @@ export async function renderSvgElementToDataUrl(
 
 export async function renderEnvelopeSvgToDataUrl(
   svgId = 'envelope-print-svg',
-  dpi = 260
+  dpi = 400
 ): Promise<string> {
   const svgEl = document.getElementById(svgId) as unknown as SVGSVGElement | null;
   if (!svgEl) {
@@ -85,7 +87,7 @@ export async function exportEnvelopePdf(
   _layers: LayerVisibility,
   mode: 'preview' | 'download' = 'preview'
 ): Promise<void> {
-  const imgDataUrl = await renderEnvelopeSvgToDataUrl('envelope-print-svg', 260);
+  const imgDataUrl = await renderEnvelopeSvgToDataUrl('envelope-print-svg', 400);
   const pdf = new jsPDF({
     orientation: 'landscape',
     unit: 'mm',
@@ -93,7 +95,7 @@ export async function exportEnvelopePdf(
     compress: true,
   });
 
-  pdf.addImage(imgDataUrl, 'PNG', 0, 0, 297, 210, undefined, 'FAST');
+  pdf.addImage(imgDataUrl, 'PNG', 0, 0, 297, 210, undefined, 'SLOW');
 
   const safeName = (config.nomeText || 'molde')
     .toLowerCase()

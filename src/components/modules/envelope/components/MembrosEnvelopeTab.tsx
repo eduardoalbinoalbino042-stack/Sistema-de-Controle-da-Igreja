@@ -264,10 +264,10 @@ export const MembrosEnvelopeTab: React.FC<MembrosEnvelopeTabProps> = ({
 
         // Allow one micro-tick for DOM image attribute update if needed
         const svgEl = getBatchSvgElement();
-        const imgDataUrl = await renderSvgElementToDataUrl(svgEl, 210, 'image/jpeg', 0.92);
+        const imgDataUrl = await renderSvgElementToDataUrl(svgEl, 300, 'image/jpeg', 0.97);
 
         if (i > 0) pdf.addPage('a4', 'landscape');
-        pdf.addImage(imgDataUrl, 'JPEG', 0, 0, 297, 210, undefined, 'FAST');
+        pdf.addImage(imgDataUrl, 'JPEG', 0, 0, 297, 210, undefined, 'SLOW');
       }
     } finally {
       setBatchRenderConfig(null);

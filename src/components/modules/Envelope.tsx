@@ -38,7 +38,7 @@ import { CmStepper, ImageUploadSlot } from './envelope/components/StudioControls
 import { MembrosEnvelopeTab } from './envelope/components/MembrosEnvelopeTab';
 import { FormularioDizimoTab } from './envelope/components/FormularioDizimoTab';
 import { ModernColorPicker } from '../ui/ModernColorPicker';
-import { DEFAULT_ENVELOPE_CONFIG } from './envelope/constants/assets';
+import { DEFAULT_ENVELOPE_CONFIG, ENVELOPE_ART_PRESETS } from './envelope/constants/assets';
 import {
   BottomFlapSize,
   EnvelopeConfig,
@@ -1302,6 +1302,31 @@ export default function Envelope() {
                     </h2>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setUseSingleImage(false);
+                        setSpreadImageDataUrl(null);
+                        setFrontRotation(0);
+                        setBackRotation(0);
+                        setConfig((prev) => ({
+                          ...prev,
+                          frontImageDataUrl: ENVELOPE_ART_PRESETS.frontArt,
+                          backImageDataUrl: ENVELOPE_ART_PRESETS.backArt,
+                          frontImageFit: 'cover',
+                          backImageFit: 'cover',
+                        }));
+                        setFeedback({ type: 'ok', text: 'Nova arte final em alta resolução aplicada na frente e no verso.' });
+                      }}
+                      className="px-3 py-1.5 text-xs font-semibold rounded-lg border cursor-pointer hover:opacity-85"
+                      style={{
+                        backgroundColor: 'var(--ui-surface-subtle)',
+                        borderColor: 'var(--ui-border-strong)',
+                        color: 'var(--ui-text)',
+                      }}
+                    >
+                      Aplicar arte 8K
+                    </button>
                     {churchData?.logos?.[0] && (
                       <button
                         type="button"
