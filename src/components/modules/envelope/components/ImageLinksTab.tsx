@@ -778,81 +778,77 @@ export const ImageLinksTab: React.FC<ImageLinksTabProps> = ({
         </div>
       </section>
 
-      {/* Collapsible Register Form Card */}
-      <section className="rounded-2xl border overflow-hidden" style={surfaceStyle}>
-        <div
-          className="px-5 py-3.5 flex items-center justify-between gap-3 cursor-pointer select-none"
-          style={{
-            backgroundColor: isRegisterOpen ? 'var(--ui-surface-subtle)' : 'var(--ui-surface)',
-          }}
-          onClick={() => setIsRegisterOpen((prev) => !prev)}
+      {/* Register + Saved Sites Grid */}
+      <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
+        {/* Collapsible Form Card (vertical only, original sidebar format) */}
+        <section
+          className="xl:col-span-4 rounded-2xl border overflow-hidden xl:sticky xl:top-5"
+          style={surfaceStyle}
         >
-          <div className="flex items-center gap-2.5 min-w-0">
-            <Link2 className="w-4 h-4 shrink-0" style={{ color: 'var(--ui-accent-text)' }} />
-            <div className="min-w-0">
-              <h3 className="text-sm font-bold leading-snug" style={{ color: 'var(--ui-text)' }}>
+          <div
+            className="px-5 py-4 flex items-center justify-between gap-2 cursor-pointer select-none"
+            style={{
+              backgroundColor: isRegisterOpen ? 'var(--ui-surface-subtle)' : 'var(--ui-surface)',
+            }}
+            onClick={() => setIsRegisterOpen((prev) => !prev)}
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <Link2 className="w-4 h-4 shrink-0" style={{ color: 'var(--ui-accent-text)' }} />
+              <h3 className="text-sm font-bold truncate" style={{ color: 'var(--ui-text)' }}>
                 {editingId ? 'Editar link salvo' : 'Cadastrar link de site 8K'}
               </h3>
-              {!isRegisterOpen && (
-                <p className="text-xs truncate" style={{ color: 'var(--ui-text-muted)' }}>
-                  Clique para adicionar um novo site à sua lista
-                </p>
+            </div>
+            <div className="flex items-center gap-1 shrink-0">
+              {editingId && isRegisterOpen && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    resetForm();
+                  }}
+                  className="p-1 rounded-lg cursor-pointer hover:opacity-75"
+                  style={{ color: 'var(--ui-text-muted)' }}
+                  aria-label="Cancelar edição"
+                  title="Cancelar edição"
+                >
+                  <X className="w-4 h-4" />
+                </button>
               )}
+              <button
+                type="button"
+                aria-expanded={isRegisterOpen}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setIsRegisterOpen((prev) => !prev);
+                }}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-semibold cursor-pointer hover:opacity-85"
+                style={{
+                  backgroundColor: 'var(--ui-surface)',
+                  borderColor: 'var(--ui-border-strong)',
+                  color: 'var(--ui-text-secondary)',
+                }}
+              >
+                {isRegisterOpen ? (
+                  <>
+                    <ChevronUp className="w-3.5 h-3.5" />
+                    Recolher
+                  </>
+                ) : (
+                  <>
+                    <ChevronDown className="w-3.5 h-3.5" />
+                    Expandir
+                  </>
+                )}
+              </button>
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
-            {editingId && isRegisterOpen && (
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  resetForm();
-                }}
-                className="p-1.5 rounded-lg cursor-pointer hover:opacity-75"
-                style={{ color: 'var(--ui-text-muted)' }}
-                aria-label="Cancelar edição"
-                title="Cancelar edição"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            )}
-            <button
-              type="button"
-              aria-expanded={isRegisterOpen}
-              onClick={(e) => {
-                e.stopPropagation();
-                setIsRegisterOpen((prev) => !prev);
-              }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer hover:opacity-85"
-              style={{
-                backgroundColor: 'var(--ui-surface)',
-                borderColor: 'var(--ui-border-strong)',
-                color: 'var(--ui-text-secondary)',
-              }}
+          {isRegisterOpen && (
+            <form
+              onSubmit={handleSubmit}
+              className="p-5 border-t space-y-3"
+              style={{ borderColor: 'var(--ui-border)' }}
             >
-              {isRegisterOpen ? (
-                <>
-                  <ChevronUp className="w-4 h-4" />
-                  Recolher
-                </>
-              ) : (
-                <>
-                  <ChevronDown className="w-4 h-4" />
-                  Expandir
-                </>
-              )}
-            </button>
-          </div>
-        </div>
-
-        {isRegisterOpen && (
-          <form
-            onSubmit={handleSubmit}
-            className="p-5 border-t space-y-4"
-            style={{ borderColor: 'var(--ui-border)' }}
-          >
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
               <label className="block space-y-1">
                 <span className="text-xs font-semibold" style={{ color: 'var(--ui-text-secondary)' }}>
                   Nome do site ou coleção
@@ -867,7 +863,7 @@ export const ImageLinksTab: React.FC<ImageLinksTabProps> = ({
                 />
               </label>
 
-              <label className="block space-y-1 lg:col-span-2">
+              <label className="block space-y-1">
                 <span className="text-xs font-semibold" style={{ color: 'var(--ui-text-secondary)' }}>
                   Link do site (URL)
                 </span>
@@ -929,60 +925,43 @@ export const ImageLinksTab: React.FC<ImageLinksTabProps> = ({
                   style={inputStyle}
                 />
               </label>
-            </div>
 
-            {feedback && (
-              <div
-                className="rounded-xl border p-2.5 text-xs flex items-start gap-2"
-                style={
-                  feedback.type === 'ok'
-                    ? {
-                        backgroundColor: 'var(--ui-ok-bg)',
-                        borderColor: 'var(--ui-ok-border)',
-                        color: 'var(--ui-ok-text)',
-                      }
-                    : {
-                        backgroundColor: 'var(--ui-warn-bg)',
-                        borderColor: 'var(--ui-warn-border)',
-                        color: 'var(--ui-warn-text)',
-                      }
-                }
-              >
-                <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>{feedback.text}</span>
-              </div>
-            )}
-
-            <div className="flex flex-wrap items-center justify-end gap-2">
-              {editingId && (
-                <button
-                  type="button"
-                  onClick={resetForm}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border text-xs font-semibold cursor-pointer hover:opacity-85"
-                  style={{
-                    backgroundColor: 'var(--ui-surface-subtle)',
-                    borderColor: 'var(--ui-border)',
-                    color: 'var(--ui-text-secondary)',
-                  }}
+              {feedback && (
+                <div
+                  className="rounded-xl border p-2.5 text-xs flex items-start gap-2"
+                  style={
+                    feedback.type === 'ok'
+                      ? {
+                          backgroundColor: 'var(--ui-ok-bg)',
+                          borderColor: 'var(--ui-ok-border)',
+                          color: 'var(--ui-ok-text)',
+                        }
+                      : {
+                          backgroundColor: 'var(--ui-warn-bg)',
+                          borderColor: 'var(--ui-warn-border)',
+                          color: 'var(--ui-warn-text)',
+                        }
+                  }
                 >
-                  Cancelar
-                </button>
+                  <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>{feedback.text}</span>
+                </div>
               )}
+
               <button
                 type="submit"
-                className="inline-flex items-center justify-center gap-2 px-5 py-2 rounded-xl text-xs font-semibold text-white cursor-pointer transition-opacity hover:opacity-90"
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-xs font-semibold text-white cursor-pointer transition-opacity hover:opacity-90"
                 style={{ backgroundColor: 'var(--ui-accent)' }}
               >
                 {editingId ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
                 {editingId ? 'Salvar alterações' : 'Adicionar link'}
               </button>
-            </div>
-          </form>
-        )}
-      </section>
+            </form>
+          )}
+        </section>
 
-      {/* Registered Sites List */}
-      <section className="rounded-2xl border overflow-hidden" style={surfaceStyle}>
+        {/* Registered Sites List */}
+        <section className="xl:col-span-8 rounded-2xl border overflow-hidden" style={surfaceStyle}>
           <div
             className="px-5 py-3.5 border-b flex flex-wrap items-center justify-between gap-2"
             style={{
@@ -1045,14 +1024,14 @@ export const ImageLinksTab: React.FC<ImageLinksTabProps> = ({
             </select>
           </div>
 
-          <div className="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          <div className="p-4 sm:p-5 grid grid-cols-1 md:grid-cols-2 gap-3.5">
             {filteredLinks.length === 0 ? (
-              <div className="md:col-span-2 lg:col-span-3 py-10 text-center space-y-1">
+              <div className="md:col-span-2 py-10 text-center space-y-1">
                 <p className="text-sm font-semibold" style={{ color: 'var(--ui-text)' }}>
                   Nenhum link encontrado
                 </p>
                 <p className="text-xs" style={{ color: 'var(--ui-text-muted)' }}>
-                  Expanda o painel acima para cadastrar um novo site ou limpe os filtros de busca.
+                  Cadastre um novo site ao lado ou limpe os filtros de busca.
                 </p>
               </div>
             ) : (
@@ -1231,7 +1210,8 @@ export const ImageLinksTab: React.FC<ImageLinksTabProps> = ({
               })
             )}
           </div>
-      </section>
+        </section>
+      </div>
     </div>
   );
 };
