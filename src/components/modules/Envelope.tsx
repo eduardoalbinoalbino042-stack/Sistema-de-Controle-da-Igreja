@@ -10,6 +10,7 @@ import {
   FileCode2,
   FileSpreadsheet,
   FileText,
+  Globe,
   Image as ImageIcon,
   Layers,
   LayoutGrid,
@@ -37,6 +38,7 @@ import { SideBySidePreview } from './envelope/components/SideBySidePreview';
 import { CmStepper, ImageUploadSlot } from './envelope/components/StudioControls';
 import { MembrosEnvelopeTab } from './envelope/components/MembrosEnvelopeTab';
 import { FormularioDizimoTab } from './envelope/components/FormularioDizimoTab';
+import { ImageLinksTab } from './envelope/components/ImageLinksTab';
 import { ModernColorPicker } from '../ui/ModernColorPicker';
 import { DEFAULT_ENVELOPE_CONFIG, ENVELOPE_ART_PRESETS } from './envelope/constants/assets';
 import {
@@ -59,7 +61,7 @@ import {
   triggerBlobDownload,
 } from './envelope/utils/imageHelpers';
 
-type AppPage = 'estudio' | 'arte' | 'membros' | 'medidas' | 'previa3d' | 'exportar' | 'formulario';
+type AppPage = 'estudio' | 'arte' | 'imagens8k' | 'membros' | 'medidas' | 'previa3d' | 'exportar' | 'formulario';
 type PreviewMode = 'assembled' | 'faces';
 
 const STORAGE_KEY = 'molde-envelope-a4:saved-settings:v1';
@@ -295,6 +297,13 @@ const NAV_ITEMS: {
     description: 'Envie imagens, gire fotos, ajuste a logo e edite todos os textos da frente e verso.',
     icon: Palette,
     iconColor: '#7C3AED',
+  },
+  {
+    id: 'imagens8k',
+    label: 'Imagens 8K',
+    description: 'Prévias em alta resolução prontas para aplicar e links cadastrados de sites 8K grátis.',
+    icon: Globe,
+    iconColor: '#0284C7',
   },
   {
     id: 'membros',
@@ -2812,6 +2821,24 @@ export default function Envelope() {
               </div>
             </section>
           </div>
+        )}
+
+        {/* ==================== IMAGENS 8K (LINKS & PRÉVIAS) ==================== */}
+        {activePage === 'imagens8k' && (
+          <ImageLinksTab
+            onApplyFront={(url, label) => {
+              setUseSingleImage(false);
+              handleFrontImageSelect(url, label);
+            }}
+            onApplyBack={(url, label) => {
+              setUseSingleImage(false);
+              handleBackImageSelect(url, label);
+            }}
+            onApplyBoth={(url, label) => {
+              setUseSingleImage(true);
+              handleSharedImageSelect(url, label);
+            }}
+          />
         )}
 
         {/* ==================== MEMBROS (LOTE) ==================== */}
