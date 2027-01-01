@@ -910,110 +910,88 @@ export default function Envelope() {
         />
       </div>
 
-      {/* Top Action Header */}
+      {/* Single Compact Fixed Header: Tabs + Primary Actions */}
       <div
-        className="shrink-0 z-20 border-b backdrop-blur-md px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3"
-        style={{
-          backgroundColor: 'var(--ui-surface)',
-          borderColor: 'var(--ui-border)',
-        }}
-      >
-        <div className="min-w-0 flex items-center gap-2.5">
-          <span
-            className="w-9 h-9 rounded-xl flex items-center justify-center text-white shrink-0"
-            style={{ backgroundColor: activeNavMeta.iconColor }}
-          >
-            <activeNavMeta.icon className="w-4.5 h-4.5" />
-          </span>
-          <div className="min-w-0">
-            <h1 className="text-sm sm:text-base font-bold leading-tight truncate" style={{ color: 'var(--ui-text)' }}>
-              Envelope de Dízimo A4 <span className="font-medium opacity-70">/ {activeNavMeta.label}</span>
-            </h1>
-            <p className="text-[11px] font-mono tabular-nums truncate" style={{ color: 'var(--ui-text-muted)' }}>
-              Folha A4 paisagem 29,7 × 21,0 cm · Escala {scalePercent}%
-            </p>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={handleSaveSettings}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl border transition-all whitespace-nowrap cursor-pointer hover:opacity-90"
-            style={{
-              backgroundColor: 'var(--ui-save-soft)',
-              borderColor: 'var(--ui-save)',
-              color: 'var(--ui-save-text)',
-            }}
-          >
-            <Save className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Salvar</span>
-          </button>
-          <button
-            type="button"
-            onClick={handlePrintA4}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl border transition-all whitespace-nowrap cursor-pointer hover:opacity-90"
-            style={{
-              backgroundColor: 'var(--ui-surface-subtle)',
-              borderColor: 'var(--ui-border-strong)',
-              color: 'var(--ui-text)',
-            }}
-          >
-            <Printer className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">Imprimir</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => handleExportPdf('preview')}
-            disabled={exportState !== 'idle'}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white rounded-xl transition-all disabled:opacity-60 whitespace-nowrap cursor-pointer hover:opacity-90"
-            style={{ backgroundColor: 'var(--ui-accent)' }}
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span>{exportState === 'pdf' ? 'Gerando...' : 'PDF 100%'}</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Fixed Internal Tab Strip */}
-      <div
-        className="shrink-0 z-10 border-b px-4 sm:px-6 py-2.5"
+        className="shrink-0 z-20 border-b px-4 sm:px-6 py-2.5"
         style={{
           backgroundColor: 'var(--ui-bg)',
           borderColor: 'var(--ui-border)',
         }}
       >
         <div
-          className="w-full max-w-[1400px] mx-auto flex flex-wrap items-center gap-1.5 p-1.5 rounded-2xl border"
+          className="w-full max-w-[1400px] mx-auto flex flex-wrap items-center justify-between gap-2 p-1.5 rounded-2xl border"
           style={surfaceStyle}
-          role="tablist"
-          aria-label="Ferramentas do envelope"
         >
-          {NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            const isActive = activePage === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => setActivePage(item.id)}
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0"
-                style={
-                  isActive
-                    ? { backgroundColor: item.iconColor, color: '#FFFFFF' }
-                    : {
-                        backgroundColor: 'var(--ui-surface-subtle)',
-                        color: 'var(--ui-text-secondary)',
-                      }
-                }
-              >
-                <Icon className="w-3.5 h-3.5 shrink-0" />
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
+          <div
+            className="flex flex-wrap items-center gap-1.5"
+            role="tablist"
+            aria-label="Ferramentas do envelope"
+          >
+            {NAV_ITEMS.map((item) => {
+              const Icon = item.icon;
+              const isActive = activePage === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => setActivePage(item.id)}
+                  className="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer whitespace-nowrap shrink-0"
+                  style={
+                    isActive
+                      ? { backgroundColor: item.iconColor, color: '#FFFFFF' }
+                      : {
+                          backgroundColor: 'var(--ui-surface-subtle)',
+                          color: 'var(--ui-text-secondary)',
+                        }
+                  }
+                >
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex items-center gap-1.5 shrink-0 ml-auto">
+            <button
+              type="button"
+              onClick={handleSaveSettings}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl border transition-all whitespace-nowrap cursor-pointer hover:opacity-90"
+              style={{
+                backgroundColor: 'var(--ui-save-soft)',
+                borderColor: 'var(--ui-save)',
+                color: 'var(--ui-save-text)',
+              }}
+            >
+              <Save className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Salvar</span>
+            </button>
+            <button
+              type="button"
+              onClick={handlePrintA4}
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl border transition-all whitespace-nowrap cursor-pointer hover:opacity-90"
+              style={{
+                backgroundColor: 'var(--ui-surface-subtle)',
+                borderColor: 'var(--ui-border-strong)',
+                color: 'var(--ui-text)',
+              }}
+            >
+              <Printer className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Imprimir</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleExportPdf('preview')}
+              disabled={exportState !== 'idle'}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white rounded-xl transition-all disabled:opacity-60 whitespace-nowrap cursor-pointer hover:opacity-90"
+              style={{ backgroundColor: 'var(--ui-accent)' }}
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>{exportState === 'pdf' ? 'Gerando...' : 'PDF 100%'}</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -1062,64 +1040,9 @@ export default function Envelope() {
         {/* ==================== ESTÚDIO A4 ==================== */}
         {activePage === 'estudio' && (
           <div className="space-y-4">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-              <div className="space-y-0.5">
-                <p className="text-sm" style={{ color: 'var(--ui-text-secondary)' }}>
-                  {activeNavMeta.description}
-                </p>
-                <p className="text-xs font-mono tabular-nums" style={{ color: 'var(--ui-text-muted)' }}>
-                  Frente/Verso {formatCmFixed(geo.panelW, 1).replace(' cm', '')} × {formatCmFixed(geo.panelH, 1)} · Molde total {formatCmFixed(geo.totalW, 1).replace(' cm', '')} × {formatCmFixed(geo.totalH, 1)} · Margem E {formatCmFixed(geo.marginLeft, 1)}
-                </p>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setActivePage('arte')}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white rounded-xl hover:opacity-90 cursor-pointer whitespace-nowrap"
-                  style={{ backgroundColor: '#7C3AED' }}
-                >
-                  <Palette className="w-3.5 h-3.5" />
-                  Editar arte
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActivePage('medidas')}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white rounded-xl hover:opacity-90 cursor-pointer whitespace-nowrap"
-                  style={{ backgroundColor: '#0D9488' }}
-                >
-                  <Ruler className="w-3.5 h-3.5" />
-                  Ajustar medidas
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActivePage('previa3d')}
-                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white rounded-xl hover:opacity-90 cursor-pointer whitespace-nowrap"
-                  style={{ backgroundColor: '#D97706' }}
-                >
-                  <Box className="w-3.5 h-3.5" />
-                  Ver em 3D
-                </button>
-              </div>
-            </div>
-
-            {geo.warnings.length > 0 && (
-              <div
-                className="p-3.5 rounded-xl border text-xs leading-relaxed flex items-start gap-2.5"
-                style={{
-                  backgroundColor: 'var(--ui-warn-bg)',
-                  borderColor: 'var(--ui-warn-border)',
-                  color: 'var(--ui-warn-text)',
-                }}
-              >
-                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>{geo.warnings[0]}</span>
-              </div>
-            )}
-
             <section className="rounded-2xl border overflow-hidden" style={surfaceStyle}>
               <div
-                className="px-4 sm:px-5 py-3 border-b flex flex-wrap items-center justify-between gap-3"
+                className="px-4 sm:px-5 py-2.5 border-b flex flex-wrap items-center justify-between gap-2.5"
                 style={{
                   backgroundColor: 'var(--ui-surface-subtle)',
                   borderColor: 'var(--ui-border)',
@@ -1130,13 +1053,42 @@ export default function Envelope() {
                   <span>Folha A4 paisagem (29,7 × 21,0 cm)</span>
                 </div>
 
-                <div
-                  className="inline-flex items-center p-1 rounded-xl border"
-                  style={{
-                    backgroundColor: 'var(--ui-surface)',
-                    borderColor: 'var(--ui-border)',
-                  }}
-                >
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setActivePage('arte')}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold text-white rounded-lg hover:opacity-90 cursor-pointer whitespace-nowrap"
+                    style={{ backgroundColor: '#7C3AED' }}
+                  >
+                    <Palette className="w-3.5 h-3.5" />
+                    Editar arte
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActivePage('medidas')}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold text-white rounded-lg hover:opacity-90 cursor-pointer whitespace-nowrap"
+                    style={{ backgroundColor: '#0D9488' }}
+                  >
+                    <Ruler className="w-3.5 h-3.5" />
+                    Ajustar medidas
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActivePage('previa3d')}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold text-white rounded-lg hover:opacity-90 cursor-pointer whitespace-nowrap"
+                    style={{ backgroundColor: '#D97706' }}
+                  >
+                    <Box className="w-3.5 h-3.5" />
+                    Ver em 3D
+                  </button>
+
+                  <div
+                    className="inline-flex items-center p-1 rounded-xl border"
+                    style={{
+                      backgroundColor: 'var(--ui-surface)',
+                      borderColor: 'var(--ui-border)',
+                    }}
+                  >
                   {[100, 125, 150].map((pct) => (
                     <button
                       key={pct}
@@ -1152,6 +1104,7 @@ export default function Envelope() {
                       {pct === 100 ? 'Ajustar' : `${pct}%`}
                     </button>
                   ))}
+                  </div>
                 </div>
               </div>
 
@@ -2630,6 +2583,54 @@ export default function Envelope() {
         {activePage === 'correspondencia' && (
           <CorrespondenciaEnvelope churchData={churchData} members={members} />
         )}
+
+        {/* ==================== RODAPÉ INFORMATIVO ==================== */}
+        <footer
+          className="rounded-2xl border p-4 sm:p-5 space-y-3"
+          style={surfaceStyle}
+        >
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div className="min-w-0 flex items-center gap-2.5">
+              <span
+                className="w-9 h-9 rounded-xl flex items-center justify-center text-white shrink-0"
+                style={{ backgroundColor: activeNavMeta.iconColor }}
+              >
+                <activeNavMeta.icon className="w-4.5 h-4.5" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-sm font-bold leading-tight truncate" style={{ color: 'var(--ui-text)' }}>
+                  Envelope de Dízimo A4 <span className="font-medium opacity-70">/ {activeNavMeta.label}</span>
+                </p>
+                <p className="text-[11px] font-mono tabular-nums truncate" style={{ color: 'var(--ui-text-muted)' }}>
+                  Folha A4 paisagem 29,7 × 21,0 cm · Escala {scalePercent}%
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-0.5 md:text-right">
+              <p className="text-xs sm:text-sm" style={{ color: 'var(--ui-text-secondary)' }}>
+                {activeNavMeta.description}
+              </p>
+              <p className="text-xs font-mono tabular-nums" style={{ color: 'var(--ui-text-muted)' }}>
+                Frente/Verso {formatCmFixed(geo.panelW, 1).replace(' cm', '')} × {formatCmFixed(geo.panelH, 1)} · Molde total {formatCmFixed(geo.totalW, 1).replace(' cm', '')} × {formatCmFixed(geo.totalH, 1)} · Margem E {formatCmFixed(geo.marginLeft, 1)}
+              </p>
+            </div>
+          </div>
+
+          {geo.warnings.length > 0 && (
+            <div
+              className="p-3 rounded-xl border text-xs leading-relaxed flex items-start gap-2.5"
+              style={{
+                backgroundColor: 'var(--ui-warn-bg)',
+                borderColor: 'var(--ui-warn-border)',
+                color: 'var(--ui-warn-text)',
+              }}
+            >
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span>{geo.warnings[0]}</span>
+            </div>
+          )}
+        </footer>
       </div>
       </div>
     </div>
