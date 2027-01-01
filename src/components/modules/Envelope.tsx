@@ -24,6 +24,7 @@ import {
   Trash2,
   Type,
   User,
+  Users,
   X,
 } from 'lucide-react';
 import { collection, doc, getDocs, onSnapshot, query, where } from 'firebase/firestore';
@@ -35,6 +36,7 @@ import { AssembledEnvelopePreview } from './envelope/components/AssembledEnvelop
 import { SideBySidePreview } from './envelope/components/SideBySidePreview';
 import { CmStepper, ImageUploadSlot } from './envelope/components/StudioControls';
 import { CorrespondenciaEnvelope } from './envelope/components/CorrespondenciaEnvelope';
+import { MembrosEnvelopeTab } from './envelope/components/MembrosEnvelopeTab';
 import { DEFAULT_ENVELOPE_CONFIG } from './envelope/constants/assets';
 import {
   BottomFlapSize,
@@ -54,7 +56,7 @@ import {
   triggerBlobDownload,
 } from './envelope/utils/imageHelpers';
 
-type AppPage = 'estudio' | 'arte' | 'medidas' | 'previa3d' | 'exportar' | 'correspondencia';
+type AppPage = 'estudio' | 'arte' | 'membros' | 'medidas' | 'previa3d' | 'exportar' | 'correspondencia';
 type PreviewMode = 'assembled' | 'faces';
 
 const STORAGE_KEY = 'molde-envelope-a4:saved-settings:v1';
@@ -277,6 +279,13 @@ const NAV_ITEMS: {
     description: 'Envie imagens, gire fotos, ajuste a logo e edite todos os textos da frente e verso.',
     icon: Palette,
     iconColor: '#7C3AED',
+  },
+  {
+    id: 'membros',
+    label: 'Membros',
+    description: 'Selecione membros para imprimir envelopes em lote ou salvar PDF único no PC ou no app.',
+    icon: Users,
+    iconColor: '#DB2777',
   },
   {
     id: 'medidas',
@@ -2696,6 +2705,17 @@ export default function Envelope() {
               </div>
             </section>
           </div>
+        )}
+
+        {/* ==================== MEMBROS (LOTE) ==================== */}
+        {activePage === 'membros' && (
+          <MembrosEnvelopeTab
+            config={config}
+            geo={geo}
+            layers={layers}
+            members={members}
+            onEditArt={() => setActivePage('arte')}
+          />
         )}
 
         {/* ==================== CORRESPONDÊNCIA ==================== */}

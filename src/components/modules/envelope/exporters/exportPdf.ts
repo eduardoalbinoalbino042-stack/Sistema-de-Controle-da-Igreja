@@ -3,7 +3,7 @@ import { openPdfPreview } from '../../../../lib/printPreviewStore';
 import { EnvelopeConfig, EnvelopeGeometry, LayerVisibility } from '../geometry/envelopeMath';
 import { ensureDataUrl } from '../utils/imageHelpers';
 
-async function inlineSvgImages(svgEl: SVGSVGElement): Promise<SVGSVGElement> {
+export async function inlineSvgImages(svgEl: SVGSVGElement): Promise<SVGSVGElement> {
   const clone = svgEl.cloneNode(true) as SVGSVGElement;
   clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
   clone.setAttribute('xmlns:xlink', 'http://www.w3.org/1999/xlink');
@@ -26,15 +26,12 @@ async function inlineSvgImages(svgEl: SVGSVGElement): Promise<SVGSVGElement> {
   return clone;
 }
 
-export async function renderEnvelopeSvgToDataUrl(
-  svgId = 'envelope-print-svg',
-  dpi = 260
+export async function renderSvgElementToDataUrl(
+  svgEl: SVGSVGElement,
+  dpi = 220,
+  format: 'image/png' | 'image/jpeg' = 'image/png',
+  quality = 0.92
 ): Promise<string> {
-  const svgEl = document.getElementById(svgId) as unknown as SVGSVGElement | null;
-  if (!svgEl) {
-    throw new Error('Molde SVG não encontrado para exportação.');
-  }
-
   const clone = await inlineSvgImages(svgEl);
   const pxW = Math.round((297 / 25.4) * dpi);
   const pxH = Math.round((210 / 25.4) * dpi);
@@ -63,10 +60,23 @@ export async function renderEnvelopeSvgToDataUrl(
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(0, 0, pxW, pxH);
     ctx.drawImage(img, 0, 0, pxW, pxH);
-    return canvas.toDataURL('image/png');
+    return format === 'image/jpeg'
+      ? canvas.toDataURL('image/jpeg', quality)
+      : canvas.toDataURL('image/png');
   } finally {
     URL.revokeObjectURL(svgUrl);
   }
+}
+
+export async function renderEnvelopeSvgToDataUrl(
+  svgId = 'envelope-print-svg',
+  dpi = 260
+): Promise<string> {
+  const svgEl = document.getElementById(svgId) as unknown as SVGSVGElement | null;
+  if (!svgEl) {
+    throw new Error('Molde SVG não encontrado para exportação.');
+  }
+  return renderSvgElementToDataUrl(svgEl, dpi, 'image/png');
 }
 
 export async function exportEnvelopePdf(
