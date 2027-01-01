@@ -54,6 +54,10 @@ interface MembrosEnvelopeTabProps {
   geo: EnvelopeGeometry;
   layers: LayerVisibility;
   members: MemberItem[];
+  selectedKeys: Set<string>;
+  onChangeSelectedKeys: React.Dispatch<React.SetStateAction<Set<string>>>;
+  includeBlank: boolean;
+  onChangeIncludeBlank: (value: boolean) => void;
   onEditArt: () => void;
 }
 
@@ -102,12 +106,14 @@ export const MembrosEnvelopeTab: React.FC<MembrosEnvelopeTabProps> = ({
   geo,
   layers,
   members,
+  selectedKeys,
+  onChangeSelectedKeys,
+  includeBlank,
+  onChangeIncludeBlank,
   onEditArt,
 }) => {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('Todos');
-  const [selectedKeys, setSelectedKeys] = useState<Set<string>>(() => new Set());
-  const [includeBlank, setIncludeBlank] = useState(false);
 
   const [busyAction, setBusyAction] = useState<'idle' | 'print' | 'pc' | 'app' | 'preview'>('idle');
   const [progress, setProgress] = useState<{ current: number; total: number; label: string } | null>(null);
@@ -175,7 +181,7 @@ export const MembrosEnvelopeTab: React.FC<MembrosEnvelopeTabProps> = ({
   }, [selectedMembers, includeBlank]);
 
   const toggleMember = (key: string) => {
-    setSelectedKeys((prev) => {
+    onChangeSelectedKeys((prev) => {
       const next = new Set(prev);
       if (next.has(key)) next.delete(key);
       else next.add(key);
@@ -184,7 +190,7 @@ export const MembrosEnvelopeTab: React.FC<MembrosEnvelopeTabProps> = ({
   };
 
   const handleToggleAllFiltered = () => {
-    setSelectedKeys((prev) => {
+    onChangeSelectedKeys((prev) => {
       const next = new Set(prev);
       if (allFilteredSelected) {
         filteredMembers.forEach((m) => next.delete(m._key));
@@ -196,7 +202,7 @@ export const MembrosEnvelopeTab: React.FC<MembrosEnvelopeTabProps> = ({
   };
 
   const handleClearSelection = () => {
-    setSelectedKeys(new Set());
+    onChangeSelectedKeys(new Set());
   };
 
   const prepareBaseConfigWithInlinedImages = async (): Promise<EnvelopeConfig> => {
@@ -766,7 +772,7 @@ export const MembrosEnvelopeTab: React.FC<MembrosEnvelopeTabProps> = ({
               type="checkbox"
               checked={includeBlank}
               disabled={isBusy}
-              onChange={(e) => setIncludeBlank(e.target.checked)}
+              onChange={(e) => onChangeIncludeBlank(e.target.checked)}
               className="w-4 h-4 rounded accent-[#DB2777] cursor-pointer shrink-0"
             />
             <span style={{ color: 'var(--ui-text-secondary)' }}>

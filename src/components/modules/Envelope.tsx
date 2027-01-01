@@ -35,8 +35,8 @@ import { EnvelopeDieLineSvg } from './envelope/components/EnvelopeDieLineSvg';
 import { AssembledEnvelopePreview } from './envelope/components/AssembledEnvelopePreview';
 import { SideBySidePreview } from './envelope/components/SideBySidePreview';
 import { CmStepper, ImageUploadSlot } from './envelope/components/StudioControls';
-import { CorrespondenciaEnvelope } from './envelope/components/CorrespondenciaEnvelope';
 import { MembrosEnvelopeTab } from './envelope/components/MembrosEnvelopeTab';
+import { FormularioDizimoTab } from './envelope/components/FormularioDizimoTab';
 import { DEFAULT_ENVELOPE_CONFIG } from './envelope/constants/assets';
 import {
   BottomFlapSize,
@@ -56,7 +56,7 @@ import {
   triggerBlobDownload,
 } from './envelope/utils/imageHelpers';
 
-type AppPage = 'estudio' | 'arte' | 'membros' | 'medidas' | 'previa3d' | 'exportar' | 'correspondencia';
+type AppPage = 'estudio' | 'arte' | 'membros' | 'medidas' | 'previa3d' | 'exportar' | 'formulario';
 type PreviewMode = 'assembled' | 'faces';
 
 const STORAGE_KEY = 'molde-envelope-a4:saved-settings:v1';
@@ -309,10 +309,10 @@ const NAV_ITEMS: {
     iconColor: '#059669',
   },
   {
-    id: 'correspondencia',
-    label: 'Correspondência',
-    description: 'Monte envelopes postais (DL, Ofício, C6, A5) com remetente e destinatário.',
-    icon: Mail,
+    id: 'formulario',
+    label: 'Formulário',
+    description: 'Imprima os formulários internos de dízimo (3 por folha A4) com os mesmos nomes e ano.',
+    icon: FileText,
     iconColor: '#4F46E5',
   },
 ];
@@ -321,6 +321,8 @@ export default function Envelope() {
   const { user } = useAuth();
   const [churchData, setChurchData] = useState<any>(null);
   const [members, setMembers] = useState<any[]>([]);
+  const [selectedMemberKeys, setSelectedMemberKeys] = useState<Set<string>>(() => new Set());
+  const [includeBlankEnvelope, setIncludeBlankEnvelope] = useState(false);
   const [memberSearch, setMemberSearch] = useState('');
   const [showMemberList, setShowMemberList] = useState(false);
 
@@ -2714,13 +2716,28 @@ export default function Envelope() {
             geo={geo}
             layers={layers}
             members={members}
+            selectedKeys={selectedMemberKeys}
+            onChangeSelectedKeys={setSelectedMemberKeys}
+            includeBlank={includeBlankEnvelope}
+            onChangeIncludeBlank={setIncludeBlankEnvelope}
             onEditArt={() => setActivePage('arte')}
           />
         )}
 
-        {/* ==================== CORRESPONDÊNCIA ==================== */}
-        {activePage === 'correspondencia' && (
-          <CorrespondenciaEnvelope churchData={churchData} members={members} />
+        {/* ==================== FORMULÁRIO INTERNO ==================== */}
+        {activePage === 'formulario' && (
+          <FormularioDizimoTab
+            members={members}
+            selectedKeys={selectedMemberKeys}
+            onChangeSelectedKeys={setSelectedMemberKeys}
+            includeBlank={includeBlankEnvelope}
+            onChangeIncludeBlank={setIncludeBlankEnvelope}
+            anoText={config.anoText}
+            onChangeAnoText={(value) => updateConfig('anoText', value)}
+            panelWidthCm={geo.panelW}
+            panelHeightCm={geo.panelH}
+            onOpenMembersTab={() => setActivePage('membros')}
+          />
         )}
 
         {/* ==================== RODAPÉ INFORMATIVO ==================== */}
