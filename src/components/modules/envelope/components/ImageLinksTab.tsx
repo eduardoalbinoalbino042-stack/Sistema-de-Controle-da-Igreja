@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   CheckCircle2,
@@ -6,16 +6,16 @@ import {
   ExternalLink,
   Globe,
   Image as ImageIcon,
+  Languages,
   Link2,
+  Loader2,
   Pencil,
   Plus,
   RotateCcw,
   Search,
-  Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
-import { ENVELOPE_ART_PRESETS } from '../constants/assets';
 
 export interface ImageSiteLink {
   id: string;
@@ -26,14 +26,6 @@ export interface ImageSiteLink {
   note?: string;
   isDefault?: boolean;
   createdAt: string;
-}
-
-interface BuiltInPreview {
-  id: string;
-  title: string;
-  subtitle: string;
-  url: string;
-  recommended: 'front' | 'back' | 'both';
 }
 
 interface ImageLinksTabProps {
@@ -52,44 +44,6 @@ const CATEGORIES = [
   'Fundos limpos',
   'Sacra / Igreja',
   'Outro',
-];
-
-const BUILT_IN_PREVIEWS: BuiltInPreview[] = [
-  {
-    id: 'front-classic-8k',
-    title: 'Frente Clássica Dourada',
-    subtitle: 'Trigo, uvas e raios de sol · centro limpo',
-    url: ENVELOPE_ART_PRESETS.frontArt,
-    recommended: 'front',
-  },
-  {
-    id: 'back-classic-8k',
-    title: 'Verso Clássico Dourado',
-    subtitle: 'Ramos de oliveira e uvas · fundo marfim',
-    url: ENVELOPE_ART_PRESETS.backArt,
-    recommended: 'back',
-  },
-  {
-    id: 'wheat-sunrise-8k',
-    title: 'Campo de Trigo ao Amanhecer',
-    subtitle: 'Panorâmica 8K · ideal para frente e verso',
-    url: '/assets/aistudio/envelope_preview_wheat_8k.jpg',
-    recommended: 'both',
-  },
-  {
-    id: 'golden-sky-8k',
-    title: 'Céu Dourado & Raios de Luz',
-    subtitle: 'Panorâmica 8K · suave para textos escuros',
-    url: '/assets/aistudio/envelope_preview_sky_8k.jpg',
-    recommended: 'both',
-  },
-  {
-    id: 'wheat-border-classic',
-    title: 'Moldura Trigo & Uvas',
-    subtitle: 'Arte vertical · borda botânica tradicional',
-    url: ENVELOPE_ART_PRESETS.wheatBorder,
-    recommended: 'front',
-  },
 ];
 
 const DEFAULT_SITE_LINKS: ImageSiteLink[] = [
@@ -149,6 +103,136 @@ const DEFAULT_SITE_LINKS: ImageSiteLink[] = [
   },
 ];
 
+const PT_EN_PHRASES: [string, string][] = [
+  ['raios de sol', 'sunbeams'],
+  ['pôr do sol', 'sunset'],
+  ['por do sol', 'sunset'],
+  ['nascer do sol', 'sunrise'],
+  ['campo de trigo', 'wheat field'],
+  ['ramo de oliveira', 'olive branch'],
+  ['ramos de oliveira', 'olive branches'],
+  ['bíblia aberta', 'open bible'],
+  ['biblia aberta', 'open bible'],
+  ['pomba branca', 'white dove'],
+  ['fundo claro', 'light background'],
+  ['fundo dourado', 'golden background'],
+  ['fundo branco', 'white background'],
+  ['luz dourada', 'golden light'],
+  ['céu dourado', 'golden sky'],
+  ['ceu dourado', 'golden sky'],
+  ['papel texturizado', 'textured paper'],
+  ['flores brancas', 'white flowers'],
+];
+
+const PT_EN_WORDS: Record<string, string> = {
+  trigo: 'wheat',
+  uva: 'grapes',
+  uvas: 'grapes',
+  parreira: 'vineyard',
+  vinhedo: 'vineyard',
+  oliveira: 'olive',
+  dourado: 'golden',
+  dourada: 'golden',
+  ouro: 'gold',
+  sol: 'sun',
+  luz: 'light',
+  raios: 'rays',
+  céu: 'sky',
+  ceu: 'sky',
+  nuvem: 'cloud',
+  nuvens: 'clouds',
+  amanhecer: 'sunrise',
+  entardecer: 'sunset',
+  noite: 'night',
+  estrela: 'star',
+  estrelas: 'stars',
+  bíblia: 'bible',
+  biblia: 'bible',
+  cruz: 'cross',
+  pomba: 'dove',
+  igreja: 'church',
+  sagrado: 'sacred',
+  sagrada: 'sacred',
+  cristão: 'christian',
+  cristao: 'christian',
+  paz: 'peace',
+  esperança: 'hope',
+  esperanca: 'hope',
+  fé: 'faith',
+  fe: 'faith',
+  pão: 'bread',
+  pao: 'bread',
+  vinho: 'wine',
+  cálice: 'chalice',
+  calice: 'chalice',
+  chama: 'flame',
+  fogo: 'fire',
+  flor: 'flower',
+  flores: 'flowers',
+  folha: 'leaf',
+  folhas: 'leaves',
+  árvore: 'tree',
+  arvore: 'tree',
+  campo: 'field',
+  montanha: 'mountain',
+  montanhas: 'mountains',
+  água: 'water',
+  agua: 'water',
+  rio: 'river',
+  mar: 'ocean',
+  natureza: 'nature',
+  paisagem: 'landscape',
+  fundo: 'background',
+  textura: 'texture',
+  papel: 'paper',
+  mármore: 'marble',
+  marmore: 'marble',
+  marfim: 'ivory',
+  creme: 'cream',
+  bege: 'beige',
+  branco: 'white',
+  branca: 'white',
+  azul: 'blue',
+  verde: 'green',
+  claro: 'light',
+  clara: 'light',
+  escuro: 'dark',
+  escura: 'dark',
+  suave: 'soft',
+  limpo: 'clean',
+  minimalista: 'minimalist',
+  elegante: 'elegant',
+  clássico: 'classic',
+  classico: 'classic',
+  moldura: 'frame',
+  borda: 'border',
+  coroa: 'crown',
+  cordeiro: 'lamb',
+  leão: 'lion',
+  leao: 'lion',
+  de: 'of',
+  do: 'of',
+  da: 'of',
+  e: 'and',
+  com: 'with',
+  em: 'in',
+};
+
+function quickDictionaryTranslate(input: string): string {
+  let text = input.trim().toLowerCase();
+  for (const [pt, en] of PT_EN_PHRASES) {
+    if (text.includes(pt)) {
+      text = text.split(pt).join(en);
+    }
+  }
+  const tokens = text.split(/\s+/).filter(Boolean);
+  const translated = tokens.map((word) => {
+    const clean = word.replace(/[.,;!?()]/g, '');
+    return PT_EN_WORDS[clean] ?? word;
+  });
+  return translated.join(' ').trim();
+}
+
 function sanitizeHttpUrl(raw: string): string | null {
   const trimmed = raw.trim();
   if (!trimmed) return null;
@@ -167,6 +251,77 @@ function getHostnameLabel(url: string): string {
     return new URL(url).hostname.replace(/^www\./i, '');
   } catch {
     return url;
+  }
+}
+
+function slugifyQuery(q: string): string {
+  return encodeURIComponent(
+    q
+      .trim()
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9\s-]+/g, '')
+      .trim()
+      .replace(/\s+/g, '-')
+  );
+}
+
+function buildSearchUrlForSite(baseUrl: string, query: string, useEnglish: boolean): string {
+  const cleanQuery = query.trim();
+  const safeBase = sanitizeHttpUrl(baseUrl);
+  if (!cleanQuery) return safeBase || '#';
+
+  // Custom placeholder support: e.g., https://example.com/search?q={query}
+  if (baseUrl.includes('{query}')) {
+    const replaced = baseUrl.replace(/\{query\}/g, encodeURIComponent(cleanQuery));
+    return sanitizeHttpUrl(replaced) || safeBase || '#';
+  }
+
+  if (!safeBase) return '#';
+
+  try {
+    const parsed = new URL(safeBase);
+    const host = parsed.hostname.toLowerCase();
+    const encoded = encodeURIComponent(cleanQuery);
+    const slug = slugifyQuery(cleanQuery);
+
+    if (host.includes('unsplash.com')) {
+      return `https://unsplash.com/s/photos/${slug || encoded}`;
+    }
+    if (host.includes('pexels.com')) {
+      return useEnglish
+        ? `https://www.pexels.com/search/${encoded}/`
+        : `https://www.pexels.com/pt-br/procurar/${encoded}/`;
+    }
+    if (host.includes('pixabay.com')) {
+      return useEnglish
+        ? `https://pixabay.com/images/search/${encoded}/`
+        : `https://pixabay.com/pt/images/search/${encoded}/`;
+    }
+    if (host.includes('4kwallpapers.com')) {
+      return `https://4kwallpapers.com/search/?q=${encoded}`;
+    }
+    if (host.includes('wallpaperscraft.com')) {
+      return `https://wallpaperscraft.com/search/?query=${encoded}`;
+    }
+    if (host.includes('freepik.com')) {
+      return useEnglish
+        ? `https://www.freepik.com/free-photos-vectors/${slug || encoded}`
+        : `https://br.freepik.com/fotos-vetores-gratis/${slug || encoded}`;
+    }
+
+    // Generic fallback: update common search query parameter if present
+    for (const key of ['q', 'query', 'search', 's', 'k']) {
+      if (parsed.searchParams.has(key)) {
+        parsed.searchParams.set(key, cleanQuery);
+        return parsed.toString();
+      }
+    }
+
+    return parsed.toString();
+  } catch {
+    return safeBase;
   }
 }
 
@@ -199,9 +354,17 @@ export const ImageLinksTab: React.FC<ImageLinksTabProps> = ({
   onApplyBoth,
 }) => {
   const [links, setLinks] = useState<ImageSiteLink[]>(() => readSavedLinks());
-  const [search, setSearch] = useState('');
+  const [siteFilterSearch, setSiteFilterSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('Todos');
 
+  // Desired image search & optional PT -> EN translation
+  const [imageQuery, setImageQuery] = useState('');
+  const [translateToEnglish, setTranslateToEnglish] = useState(false);
+  const [englishQuery, setEnglishQuery] = useState('');
+  const [translating, setTranslating] = useState(false);
+  const translateTimerRef = useRef<number | null>(null);
+
+  // Registration form
   const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [url, setUrl] = useState('');
@@ -212,8 +375,54 @@ export const ImageLinksTab: React.FC<ImageLinksTabProps> = ({
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
+  useEffect(() => {
+    if (!translateToEnglish || !imageQuery.trim()) {
+      setTranslating(false);
+      if (!imageQuery.trim()) setEnglishQuery('');
+      return;
+    }
+
+    const instant = quickDictionaryTranslate(imageQuery);
+    setEnglishQuery(instant);
+
+    if (translateTimerRef.current) {
+      window.clearTimeout(translateTimerRef.current);
+    }
+
+    const controller = new AbortController();
+    translateTimerRef.current = window.setTimeout(async () => {
+      setTranslating(true);
+      try {
+        const res = await fetch(
+          `https://api.mymemory.translated.net/get?q=${encodeURIComponent(imageQuery.trim())}&langpair=pt-BR|en`,
+          { signal: controller.signal }
+        );
+        if (res.ok) {
+          const data = await res.json();
+          const apiText = String(data?.responseData?.translatedText || '').trim();
+          if (apiText && !apiText.toUpperCase().includes('MYMEMORY WARNING')) {
+            setEnglishQuery(apiText);
+          }
+        }
+      } catch {
+        // Keep instant dictionary translation on offline/abort
+      } finally {
+        setTranslating(false);
+      }
+    }, 380);
+
+    return () => {
+      if (translateTimerRef.current) window.clearTimeout(translateTimerRef.current);
+      controller.abort();
+    };
+  }, [imageQuery, translateToEnglish]);
+
+  const effectiveQuery = translateToEnglish
+    ? (englishQuery.trim() || imageQuery.trim())
+    : imageQuery.trim();
+
   const filteredLinks = useMemo(() => {
-    const term = search.trim().toLowerCase();
+    const term = siteFilterSearch.trim().toLowerCase();
     return links.filter((item) => {
       if (categoryFilter !== 'Todos' && item.category !== categoryFilter) return false;
       if (!term) return true;
@@ -223,7 +432,7 @@ export const ImageLinksTab: React.FC<ImageLinksTabProps> = ({
         (item.note || '').toLowerCase().includes(term)
       );
     });
-  }, [links, search, categoryFilter]);
+  }, [links, siteFilterSearch, categoryFilter]);
 
   const resetForm = () => {
     setEditingId(null);
@@ -237,7 +446,12 @@ export const ImageLinksTab: React.FC<ImageLinksTabProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const cleanName = name.trim();
-    const validUrl = sanitizeHttpUrl(url);
+    const validUrl = url.includes('{query}')
+      ? sanitizeHttpUrl(url.replace(/\{query\}/g, 'teste'))
+        ? url.trim()
+        : null
+      : sanitizeHttpUrl(url);
+
     if (!cleanName) {
       setFeedback({ type: 'err', text: 'Informe um nome para o site ou imagem.' });
       return;
@@ -342,138 +556,113 @@ export const ImageLinksTab: React.FC<ImageLinksTabProps> = ({
 
   return (
     <div className="space-y-5">
-      {/* Built-in Ready Previews */}
-      <section className="rounded-2xl border overflow-hidden" style={surfaceStyle}>
-        <div
-          className="px-5 py-3.5 border-b flex flex-wrap items-center justify-between gap-2"
-          style={{
-            backgroundColor: 'var(--ui-surface-subtle)',
-            borderColor: 'var(--ui-border)',
-          }}
-        >
-          <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 shrink-0" style={{ color: '#D97706' }} />
-            <div>
-              <h2 className="text-sm font-bold leading-tight" style={{ color: 'var(--ui-text)' }}>
-                Prévias prontas em alta resolução
-              </h2>
-              <p className="text-xs" style={{ color: 'var(--ui-text-muted)' }}>
-                Clique para aplicar direto na frente, no verso ou como imagem inteira nos 2 lados
-              </p>
-            </div>
+      {/* Smart Image Search Bar with PT -> EN Translation Toggle */}
+      <section className="rounded-2xl border p-5 space-y-3.5" style={surfaceStyle}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-bold" style={{ color: 'var(--ui-text)' }}>
+              Pesquisar imagem nos sites abaixo
+            </h2>
+            <p className="text-xs" style={{ color: 'var(--ui-text-muted)' }}>
+              Digite a imagem que você procura e clique em <strong>Abrir site</strong> para pesquisar direto
+            </p>
           </div>
-        </div>
 
-        <div className="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
-          {BUILT_IN_PREVIEWS.map((item) => (
-            <div
-              key={item.id}
-              className="rounded-xl border overflow-hidden flex flex-col"
+          <button
+            type="button"
+            role="switch"
+            aria-checked={translateToEnglish}
+            onClick={() => setTranslateToEnglish((prev) => !prev)}
+            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer transition-all"
+            style={
+              translateToEnglish
+                ? {
+                    backgroundColor: 'var(--ui-accent)',
+                    borderColor: 'var(--ui-accent)',
+                    color: '#FFFFFF',
+                  }
+                : {
+                    backgroundColor: 'var(--ui-surface-subtle)',
+                    borderColor: 'var(--ui-border-strong)',
+                    color: 'var(--ui-text-secondary)',
+                  }
+            }
+          >
+            <Languages className="w-4 h-4 shrink-0" />
+            <span>Traduzir para o inglês</span>
+            <span
+              className="text-[10px] font-bold px-1.5 py-0.5 rounded-md"
               style={{
-                backgroundColor: 'var(--ui-surface-subtle)',
-                borderColor: 'var(--ui-border)',
+                backgroundColor: translateToEnglish ? 'rgba(255,255,255,0.2)' : 'rgba(15,23,42,0.08)',
               }}
             >
-              <div
-                className="relative w-full overflow-hidden border-b bg-black/5"
-                style={{
-                  aspectRatio: item.recommended === 'both' ? '16 / 10' : '3 / 4',
-                  maxHeight: 150,
-                  borderColor: 'var(--ui-border)',
-                }}
-              >
-                <img
-                  src={item.url}
-                  alt={item.title}
-                  loading="lazy"
-                  className="w-full h-full object-cover"
+              {translateToEnglish ? 'ON' : 'OFF'}
+            </span>
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+          <div className={translateToEnglish ? 'md:col-span-7' : 'md:col-span-12'}>
+            <label className="block space-y-1">
+              <span className="text-xs font-semibold" style={{ color: 'var(--ui-text-secondary)' }}>
+                Qual imagem você quer?
+              </span>
+              <div className="relative">
+                <Search
+                  className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                  style={{ color: 'var(--ui-text-muted)' }}
                 />
+                <input
+                  type="text"
+                  value={imageQuery}
+                  onChange={(e) => setImageQuery(e.target.value)}
+                  placeholder="Ex.: campo de trigo e uvas dourado, céu com raios de sol..."
+                  className="w-full h-10 pl-9 pr-9 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-sky-500/30"
+                  style={inputStyle}
+                />
+                {imageQuery && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setImageQuery('');
+                      setEnglishQuery('');
+                    }}
+                    aria-label="Limpar pesquisa"
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md cursor-pointer hover:opacity-75"
+                    style={{ color: 'var(--ui-text-muted)' }}
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
               </div>
+            </label>
+          </div>
 
-              <div className="p-3 flex-1 flex flex-col gap-2">
-                <div className="min-w-0">
-                  <p className="text-xs font-bold leading-snug truncate" style={{ color: 'var(--ui-text)' }}>
-                    {item.title}
-                  </p>
-                  <p className="text-[11px] leading-snug mt-0.5 line-clamp-2" style={{ color: 'var(--ui-text-muted)' }}>
-                    {item.subtitle}
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-3 gap-1 mt-auto pt-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onApplyFront(item.url, item.title);
-                      setFeedback({ type: 'ok', text: `"${item.title}" aplicada na frente.` });
-                    }}
-                    className="px-1.5 py-1.5 rounded-lg border text-[10px] font-semibold cursor-pointer transition-opacity hover:opacity-85"
-                    style={
-                      item.recommended === 'front'
-                        ? {
-                            backgroundColor: 'var(--ui-accent)',
-                            borderColor: 'var(--ui-accent)',
-                            color: '#FFFFFF',
-                          }
-                        : {
-                            backgroundColor: 'var(--ui-surface)',
-                            borderColor: 'var(--ui-border)',
-                            color: 'var(--ui-text)',
-                          }
-                    }
-                  >
-                    Frente
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onApplyBack(item.url, item.title);
-                      setFeedback({ type: 'ok', text: `"${item.title}" aplicada no verso.` });
-                    }}
-                    className="px-1.5 py-1.5 rounded-lg border text-[10px] font-semibold cursor-pointer transition-opacity hover:opacity-85"
-                    style={
-                      item.recommended === 'back'
-                        ? {
-                            backgroundColor: 'var(--ui-accent)',
-                            borderColor: 'var(--ui-accent)',
-                            color: '#FFFFFF',
-                          }
-                        : {
-                            backgroundColor: 'var(--ui-surface)',
-                            borderColor: 'var(--ui-border)',
-                            color: 'var(--ui-text)',
-                          }
-                    }
-                  >
-                    Verso
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onApplyBoth(item.url, item.title);
-                      setFeedback({ type: 'ok', text: `"${item.title}" aplicada inteira nos 2 lados.` });
-                    }}
-                    className="px-1.5 py-1.5 rounded-lg border text-[10px] font-semibold cursor-pointer transition-opacity hover:opacity-85"
-                    style={
-                      item.recommended === 'both'
-                        ? {
-                            backgroundColor: 'var(--ui-accent)',
-                            borderColor: 'var(--ui-accent)',
-                            color: '#FFFFFF',
-                          }
-                        : {
-                            backgroundColor: 'var(--ui-surface)',
-                            borderColor: 'var(--ui-border)',
-                            color: 'var(--ui-text)',
-                          }
-                    }
-                  >
-                    2 lados
-                  </button>
-                </div>
-              </div>
+          {translateToEnglish && (
+            <div className="md:col-span-5">
+              <label className="block space-y-1">
+                <span
+                  className="text-xs font-semibold flex items-center gap-1.5"
+                  style={{ color: 'var(--ui-accent-text)' }}
+                >
+                  Termo em inglês usado na busca
+                  {translating && <Loader2 className="w-3 h-3 animate-spin" />}
+                </span>
+                <input
+                  type="text"
+                  value={englishQuery}
+                  onChange={(e) => setEnglishQuery(e.target.value)}
+                  placeholder="Tradução automática aparece aqui..."
+                  className="w-full h-10 px-3 rounded-xl border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-sky-500/30"
+                  style={{
+                    backgroundColor: 'var(--ui-accent-soft)',
+                    borderColor: 'var(--ui-accent)',
+                    color: 'var(--ui-text)',
+                  }}
+                />
+              </label>
             </div>
-          ))}
+          )}
         </div>
       </section>
 
@@ -511,7 +700,7 @@ export const ImageLinksTab: React.FC<ImageLinksTabProps> = ({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Ex.: Unsplash — Céu Dourado"
-                className="w-full h-9 px-3 rounded-xl border text-xs focus:outline-none focus:ring-2 focus:ring-amber-600/30"
+                className="w-full h-9 px-3 rounded-xl border text-xs focus:outline-none focus:ring-2 focus:ring-sky-500/30"
                 style={inputStyle}
               />
             </label>
@@ -524,10 +713,13 @@ export const ImageLinksTab: React.FC<ImageLinksTabProps> = ({
                 type="text"
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
-                placeholder="https://unsplash.com/..."
-                className="w-full h-9 px-3 rounded-xl border text-xs focus:outline-none focus:ring-2 focus:ring-amber-600/30"
+                placeholder="https://site.com/busca?q={query}"
+                className="w-full h-9 px-3 rounded-xl border text-xs focus:outline-none focus:ring-2 focus:ring-sky-500/30"
                 style={inputStyle}
               />
+              <span className="text-[10px] block" style={{ color: 'var(--ui-text-muted)' }}>
+                Opcional: use <code>{'{query}'}</code> onde o termo pesquisado deve entrar.
+              </span>
             </label>
 
             <label className="block space-y-1">
@@ -537,7 +729,7 @@ export const ImageLinksTab: React.FC<ImageLinksTabProps> = ({
               <select
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                className="w-full h-9 px-3 rounded-xl border text-xs cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-600/30"
+                className="w-full h-9 px-3 rounded-xl border text-xs cursor-pointer focus:outline-none focus:ring-2 focus:ring-sky-500/30"
                 style={inputStyle}
               >
                 {CATEGORIES.filter((c) => c !== 'Todos').map((c) => (
@@ -557,7 +749,7 @@ export const ImageLinksTab: React.FC<ImageLinksTabProps> = ({
                 value={previewUrl}
                 onChange={(e) => setPreviewUrl(e.target.value)}
                 placeholder="https://.../foto.jpg (para ver miniatura)"
-                className="w-full h-9 px-3 rounded-xl border text-xs focus:outline-none focus:ring-2 focus:ring-amber-600/30"
+                className="w-full h-9 px-3 rounded-xl border text-xs focus:outline-none focus:ring-2 focus:ring-sky-500/30"
                 style={inputStyle}
               />
             </label>
@@ -571,7 +763,7 @@ export const ImageLinksTab: React.FC<ImageLinksTabProps> = ({
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 placeholder="Ex.: Baixar na opção Original / 8K"
-                className="w-full h-9 px-3 rounded-xl border text-xs focus:outline-none focus:ring-2 focus:ring-amber-600/30"
+                className="w-full h-9 px-3 rounded-xl border text-xs focus:outline-none focus:ring-2 focus:ring-sky-500/30"
                 style={inputStyle}
               />
             </label>
@@ -650,10 +842,10 @@ export const ImageLinksTab: React.FC<ImageLinksTabProps> = ({
               />
               <input
                 type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Buscar site, categoria ou observação..."
-                className="w-full h-9 pl-9 pr-3 rounded-xl border text-xs focus:outline-none focus:ring-2 focus:ring-amber-600/30"
+                value={siteFilterSearch}
+                onChange={(e) => setSiteFilterSearch(e.target.value)}
+                placeholder="Filtrar sites salvos..."
+                className="w-full h-9 pl-9 pr-3 rounded-xl border text-xs focus:outline-none focus:ring-2 focus:ring-sky-500/30"
                 style={inputStyle}
               />
             </div>
@@ -662,7 +854,7 @@ export const ImageLinksTab: React.FC<ImageLinksTabProps> = ({
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
               aria-label="Filtrar por categoria"
-              className="h-9 px-3 rounded-xl border text-xs font-medium cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-600/30"
+              className="h-9 px-3 rounded-xl border text-xs font-medium cursor-pointer focus:outline-none focus:ring-2 focus:ring-sky-500/30"
               style={inputStyle}
             >
               {CATEGORIES.map((c) => (
@@ -685,7 +877,7 @@ export const ImageLinksTab: React.FC<ImageLinksTabProps> = ({
               </div>
             ) : (
               filteredLinks.map((item) => {
-                const safeHref = sanitizeHttpUrl(item.url) || '#';
+                const targetUrl = buildSearchUrlForSite(item.url, effectiveQuery, translateToEnglish);
                 return (
                   <div
                     key={item.id}
@@ -717,7 +909,7 @@ export const ImageLinksTab: React.FC<ImageLinksTabProps> = ({
                             {item.name}
                           </p>
                           <p className="text-[11px] font-mono truncate mt-0.5" style={{ color: 'var(--ui-text-muted)' }}>
-                            {getHostnameLabel(item.url)}
+                            {getHostnameLabel(targetUrl)}
                           </p>
                         </div>
                         <span
@@ -792,18 +984,21 @@ export const ImageLinksTab: React.FC<ImageLinksTabProps> = ({
 
                       <div className="flex items-center gap-1.5 mt-auto pt-1">
                         <a
-                          href={safeHref}
+                          href={targetUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold text-white hover:opacity-90"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-semibold text-white hover:opacity-90 max-w-[180px]"
                           style={{ backgroundColor: 'var(--ui-accent)' }}
+                          title={effectiveQuery ? `Abrir pesquisando: ${effectiveQuery}` : 'Abrir site'}
                         >
-                          <ExternalLink className="w-3 h-3" />
-                          Abrir site
+                          <ExternalLink className="w-3 h-3 shrink-0" />
+                          <span className="truncate">
+                            {effectiveQuery ? `Pesquisar` : 'Abrir site'}
+                          </span>
                         </a>
                         <button
                           type="button"
-                          onClick={() => handleCopy(item.id, item.url)}
+                          onClick={() => handleCopy(item.id, targetUrl)}
                           className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold cursor-pointer hover:opacity-85"
                           style={{
                             backgroundColor: 'var(--ui-surface)',

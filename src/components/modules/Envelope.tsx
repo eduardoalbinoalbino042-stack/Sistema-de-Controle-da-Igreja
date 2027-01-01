@@ -301,7 +301,7 @@ const NAV_ITEMS: {
   {
     id: 'imagens8k',
     label: 'Imagens 8K',
-    description: 'Prévias em alta resolução prontas para aplicar e links cadastrados de sites 8K grátis.',
+    description: 'Pesquise em sites de imagens 8K grátis (com tradução para o inglês) e gerencie seus links.',
     icon: Globe,
     iconColor: '#0284C7',
   },
