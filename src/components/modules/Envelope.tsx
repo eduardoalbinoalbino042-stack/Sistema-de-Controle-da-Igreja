@@ -323,6 +323,7 @@ export default function Envelope() {
     initialSaved ? initialSaved.config : DEFAULT_ENVELOPE_CONFIG
   );
   const [selectedRegion, setSelectedRegion] = useState<string | null>(null);
+  const [isLayersExpanded, setIsLayersExpanded] = useState<boolean>(false);
   const [exportState, setExportState] = useState<'idle' | 'pdf' | 'pptx' | 'svg'>('idle');
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [frontRotation, setFrontRotation] = useState<number>(
@@ -1076,28 +1077,56 @@ export default function Envelope() {
           <div className="space-y-4">
             <section className="rounded-2xl border overflow-hidden" style={surfaceStyle}>
               <div
-                className="px-4 sm:px-5 py-2.5 border-b flex flex-wrap items-center gap-x-4 gap-y-2 text-xs"
+                className="border-b"
                 style={{
                   backgroundColor: 'var(--ui-surface)',
                   borderColor: 'var(--ui-border)',
                 }}
               >
-                {layerItems.map((item) => (
-                  <label
-                    key={item.key}
-                    className="inline-flex items-center gap-1.5 cursor-pointer select-none font-medium"
+                <div className="px-3.5 sm:px-4 py-1.5 flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setIsLayersExpanded((prev) => !prev)}
+                    aria-expanded={isLayersExpanded}
+                    className="inline-flex items-center gap-1.5 text-[11px] font-medium opacity-75 hover:opacity-100 transition-opacity cursor-pointer select-none"
                     style={{ color: 'var(--ui-text-secondary)' }}
                   >
-                    <input
-                      type="checkbox"
-                      checked={layers[item.key]}
-                      onChange={() => toggleLayer(item.key)}
-                      className="w-3.5 h-3.5 rounded cursor-pointer"
-                      style={{ accentColor: 'var(--ui-accent)' }}
-                    />
-                    <span>{item.label}</span>
-                  </label>
-                ))}
+                    <Layers className="w-3.5 h-3.5" style={{ color: 'var(--ui-accent)' }} />
+                    <span>Camadas</span>
+                    <span className="font-mono text-[10px] opacity-75 tabular-nums">
+                      {layerItems.filter((item) => layers[item.key]).length}/{layerItems.length}
+                    </span>
+                    {isLayersExpanded ? (
+                      <ChevronUp className="w-3.5 h-3.5" />
+                    ) : (
+                      <ChevronDown className="w-3.5 h-3.5" />
+                    )}
+                  </button>
+                </div>
+
+                {isLayersExpanded && (
+                  <div
+                    className="px-3.5 sm:px-4 pb-2.5 pt-1 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs border-t"
+                    style={{ borderColor: 'var(--ui-border)' }}
+                  >
+                    {layerItems.map((item) => (
+                      <label
+                        key={item.key}
+                        className="inline-flex items-center gap-1.5 cursor-pointer select-none font-medium"
+                        style={{ color: 'var(--ui-text-secondary)' }}
+                      >
+                        <input
+                          type="checkbox"
+                          checked={layers[item.key]}
+                          onChange={() => toggleLayer(item.key)}
+                          className="w-3.5 h-3.5 rounded cursor-pointer"
+                          style={{ accentColor: 'var(--ui-accent)' }}
+                        />
+                        <span>{item.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className="p-4 sm:p-6 overflow-auto" style={{ backgroundColor: 'var(--ui-canvas)' }}>
