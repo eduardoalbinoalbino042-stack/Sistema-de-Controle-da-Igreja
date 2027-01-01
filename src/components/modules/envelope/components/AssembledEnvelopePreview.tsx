@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { RotateCw, MailOpen, Mail } from 'lucide-react';
-import { CLEAN_PALETTE, VERSE_FONT_FAMILIES } from '../constants/assets';
+import { CLEAN_PALETTE } from '../constants/assets';
 import { EnvelopeConfig, formatCmFixed } from '../geometry/envelopeMath';
-import { hexToRgba } from '../utils/imageHelpers';
+import { EnvelopeFrontOverlaySvg } from './EnvelopeFrontOverlaySvg';
 
 interface AssembledEnvelopePreviewProps {
   config: EnvelopeConfig;
@@ -19,16 +19,11 @@ export const AssembledEnvelopePreview: React.FC<AssembledEnvelopePreviewProps> =
   const envH = config.panelHeightCm * pxPerCm;
   const flapH = config.topFlapCm * pxPerCm;
 
-  const frontLogoPx = Math.max(40, Math.min(405, config.frontLogoSizeCm * pxPerCm));
   const backLogoPx = Math.max(40, Math.min(405, config.backLogoSizeCm * pxPerCm));
 
   const isLightText = config.textColorMode === 'light';
   const mainTextColor = isLightText ? CLEAN_PALETTE.textLightHex : CLEAN_PALETTE.textDarkHex;
-  const mutedTextColor = isLightText ? CLEAN_PALETTE.textMutedLightHex : CLEAN_PALETTE.textMutedDarkHex;
-  const textShadow = config.textShadowEnabled ? '0 1px 2px rgba(0,0,0,0.78)' : undefined;
 
-  const verseFontFamily = VERSE_FONT_FAMILIES[config.verseFontStyle];
-  const verseRef = config.verseRefText.trim();
   const backTitle = config.backTitleText.trim().toUpperCase();
   const backSub = config.backSubtitleText.trim();
 
@@ -137,83 +132,7 @@ export const AssembledEnvelopePreview: React.FC<AssembledEnvelopePreviewProps> =
                 />
               )}
 
-              {config.logoDataUrl && (
-                <div className="absolute inset-0 z-10 flex items-center justify-center pointer-events-none overflow-hidden">
-                  <img
-                    src={config.logoDataUrl}
-                    alt="Logo da frente"
-                    referrerPolicy="no-referrer"
-                    className="object-contain max-w-none"
-                    style={{ width: frontLogoPx, height: frontLogoPx }}
-                  />
-                </div>
-              )}
-
-              <div
-                className="absolute inset-x-0 top-[25px] z-20 flex flex-col items-center text-center px-5"
-                style={{ textShadow }}
-              >
-                <div
-                  className="flex flex-col items-center px-4 py-1.5 rounded-md max-w-full"
-                  style={
-                    config.headerBgEnabled
-                      ? {
-                          backgroundColor: hexToRgba(config.headerBgColor, config.headerBgOpacity),
-                          minWidth: Math.max(80, envW - 54),
-                        }
-                      : undefined
-                  }
-                >
-                  <div
-                    className="font-bold tracking-[0.06em] text-[16px] leading-none"
-                    style={{
-                      color: mainTextColor,
-                      fontFamily: "'Cinzel', 'Playfair Display', Georgia, serif",
-                    }}
-                  >
-                    {config.anoText.trim() ? `ANO ${config.anoText.trim()}` : 'ANO'}
-                  </div>
-
-                  {config.nomeText.trim() && (
-                    <div
-                      className="font-sans font-semibold text-[13px] mt-2 leading-tight break-words max-w-full"
-                      style={{ color: mutedTextColor }}
-                    >
-                      {config.nomeText.trim()}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {(config.verseText.trim() || verseRef) && (
-                <div
-                  className="absolute inset-x-0 bottom-5 z-20 px-5 antialiased"
-                  style={{ textShadow }}
-                >
-                  {config.verseText.trim() && (
-                    <p
-                      className="text-center leading-[1.32] whitespace-pre-line"
-                      style={{
-                        color: mainTextColor,
-                        fontFamily: verseFontFamily,
-                        fontSize: config.verseFontStyle === 'script' ? 16 : 12.5,
-                        fontStyle: config.verseFontStyle === 'serif' ? 'italic' : 'normal',
-                        fontWeight: config.verseFontStyle === 'script' ? 700 : 600,
-                      }}
-                    >
-                      {config.verseText.trim()}
-                    </p>
-                  )}
-                  {verseRef && (
-                    <p
-                      className="text-right font-sans font-bold text-[10px] tracking-[0.02em] mt-1.5"
-                      style={{ color: mutedTextColor }}
-                    >
-                      {verseRef}
-                    </p>
-                  )}
-                </div>
-              )}
+              <EnvelopeFrontOverlaySvg config={config} />
             </div>
 
             {/* BACK FACE */}
