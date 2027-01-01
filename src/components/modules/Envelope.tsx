@@ -47,7 +47,12 @@ import {
   computeEnvelopeGeometry,
   formatCmFixed,
 } from './envelope/geometry/envelopeMath';
-import { ensureDataUrl, rotateImageDataUrl, triggerBlobDownload } from './envelope/utils/imageHelpers';
+import {
+  ensureDataUrl,
+  rotateImageDataUrl,
+  splitSpreadImageDataUrl,
+  triggerBlobDownload,
+} from './envelope/utils/imageHelpers';
 
 type AppPage = 'estudio' | 'arte' | 'medidas' | 'previa3d' | 'exportar' | 'correspondencia';
 type PreviewMode = 'assembled' | 'faces';
@@ -324,6 +329,10 @@ export default function Envelope() {
   );
   const [selectedRegion, setSelectedRegion] = useState<string | null>(null);
   const [isLayersExpanded, setIsLayersExpanded] = useState<boolean>(false);
+  const [useSingleImage, setUseSingleImage] = useState<boolean>(false);
+  const [spreadImageDataUrl, setSpreadImageDataUrl] = useState<string | null>(null);
+  const [spreadImageFit, setSpreadImageFit] = useState<'cover' | 'contain'>('cover');
+  const [spreadRotation, setSpreadRotation] = useState<number>(0);
   const [exportState, setExportState] = useState<'idle' | 'pdf' | 'pptx' | 'svg'>('idle');
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [frontRotation, setFrontRotation] = useState<number>(
@@ -497,18 +506,72 @@ export default function Envelope() {
     recordRecentAsset('back', url, label || 'Verso');
   };
 
+  const applySpreadImageToPanels = async (
+    src: string,
+    fit: 'cover' | 'contain',
+    panelW: number,
+    panelH: number,
+    faceOrder: FaceOrder
+  ) => {
+    try {
+      const { leftDataUrl, rightDataUrl } = await splitSpreadImageDataUrl(src, panelW, panelH, fit);
+      setConfig((prev) => ({
+        ...prev,
+        frontImageDataUrl: faceOrder === 'front-left' ? leftDataUrl : rightDataUrl,
+        backImageDataUrl: faceOrder === 'front-left' ? rightDataUrl : leftDataUrl,
+        frontImageFit: 'cover',
+        backImageFit: 'cover',
+        textColorMode: prev.frontImageDataUrl || prev.backImageDataUrl ? prev.textColorMode : 'light',
+      }));
+    } catch (err) {
+      console.error(err);
+      setFeedback({ type: 'err', text: 'Não foi possível dividir a imagem para os dois lados.' });
+    }
+  };
+
+  useEffect(() => {
+    if (!useSingleImage || !spreadImageDataUrl) return;
+    void applySpreadImageToPanels(
+      spreadImageDataUrl,
+      spreadImageFit,
+      config.panelWidthCm,
+      config.panelHeightCm,
+      config.faceOrder
+    );
+  }, [useSingleImage, spreadImageDataUrl, spreadImageFit, config.panelWidthCm, config.panelHeightCm, config.faceOrder]);
+
+  const handleSharedImageSelect = (url: string, label?: string) => {
+    setSpreadRotation(0);
+    setFrontRotation(0);
+    setBackRotation(0);
+    setSpreadImageDataUrl(url);
+    recordRecentAsset('front', url, label || 'Imagem inteira (2 lados)');
+  };
+
+  const handleToggleSingleImage = (single: boolean) => {
+    setUseSingleImage(single);
+  };
+
   const handleLogoSelect = (url: string, label?: string) => {
     updateConfig('logoDataUrl', url);
     recordRecentAsset('logo', url, label || 'Logo');
   };
 
-  const handleRotateImage = async (side: 'front' | 'back', dir: 'ccw' | 'cw') => {
-    const src = side === 'front' ? config.frontImageDataUrl : config.backImageDataUrl;
+  const handleRotateImage = async (side: 'front' | 'back' | 'both', dir: 'ccw' | 'cw') => {
+    const src =
+      side === 'both'
+        ? spreadImageDataUrl
+        : side === 'back'
+          ? config.backImageDataUrl
+          : config.frontImageDataUrl;
     if (!src) return;
     try {
       const rotated = await rotateImageDataUrl(src, dir);
       const delta = dir === 'cw' ? 90 : 270;
-      if (side === 'front') {
+      if (side === 'both') {
+        setSpreadImageDataUrl(rotated);
+        setSpreadRotation((deg) => (deg + delta) % 360);
+      } else if (side === 'front') {
         updateConfig('frontImageDataUrl', rotated);
         setFrontRotation((deg) => (deg + delta) % 360);
       } else {
@@ -535,6 +598,8 @@ export default function Envelope() {
   };
 
   const handleClearAll = () => {
+    setSpreadRotation(0);
+    setSpreadImageDataUrl(null);
     setFrontRotation(0);
     setBackRotation(0);
     setConfig((prev) => ({
@@ -1317,37 +1382,101 @@ export default function Envelope() {
                 </div>
 
                 <div className="space-y-4">
-                  <ImageUploadSlot
-                    label="Imagem da Frente (esquerda)"
-                    hint={`${formatCmFixed(geo.panelW, 1).replace(' cm', '')} × ${formatCmFixed(geo.panelH, 1)}`}
-                    dataUrl={config.frontImageDataUrl}
-                    fitMode={config.frontImageFit}
-                    onFitChange={(fit) => updateConfig('frontImageFit', fit)}
-                    rotationDeg={frontRotation}
-                    onRotate={(dir) => handleRotateImage('front', dir)}
-                    onSelect={handleFrontImageSelect}
-                    accentColor="#7C3AED"
-                    onClear={() => {
-                      setFrontRotation(0);
-                      updateConfig('frontImageDataUrl', null);
+                  {/* Toggle: Separate vs Single shared image for front & back */}
+                  <div
+                    className="grid grid-cols-2 gap-1 p-1 rounded-xl border"
+                    style={{
+                      backgroundColor: 'var(--ui-surface-subtle)',
+                      borderColor: 'var(--ui-border)',
                     }}
-                  />
+                  >
+                    <button
+                      type="button"
+                      onClick={() => handleToggleSingleImage(false)}
+                      className="py-1.5 px-2.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+                      style={
+                        !useSingleImage
+                          ? { backgroundColor: '#7C3AED', color: '#FFFFFF' }
+                          : { color: 'var(--ui-text-secondary)' }
+                      }
+                    >
+                      Separadas (Frente e Verso)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleSingleImage(true)}
+                      className="py-1.5 px-2.5 text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+                      style={
+                        useSingleImage
+                          ? { backgroundColor: '#7C3AED', color: '#FFFFFF' }
+                          : { color: 'var(--ui-text-secondary)' }
+                      }
+                    >
+                      Imagem inteira (os 2 lados)
+                    </button>
+                  </div>
 
-                  <ImageUploadSlot
-                    label="Imagem do Verso (direita)"
-                    hint={`${formatCmFixed(geo.panelW, 1).replace(' cm', '')} × ${formatCmFixed(geo.panelH, 1)}`}
-                    dataUrl={config.backImageDataUrl}
-                    fitMode={config.backImageFit}
-                    onFitChange={(fit) => updateConfig('backImageFit', fit)}
-                    rotationDeg={backRotation}
-                    onRotate={(dir) => handleRotateImage('back', dir)}
-                    onSelect={handleBackImageSelect}
-                    accentColor="#2563EB"
-                    onClear={() => {
-                      setBackRotation(0);
-                      updateConfig('backImageDataUrl', null);
-                    }}
-                  />
+                  {useSingleImage ? (
+                    <div className="space-y-2">
+                      <ImageUploadSlot
+                        label="Imagem inteira (cobre frente + verso)"
+                        hint={`${formatCmFixed(geo.panelW * 2, 1).replace(' cm', '')} × ${formatCmFixed(geo.panelH, 1)}`}
+                        dataUrl={spreadImageDataUrl}
+                        fitMode={spreadImageFit}
+                        onFitChange={(fit) => setSpreadImageFit(fit)}
+                        rotationDeg={spreadRotation}
+                        onRotate={(dir) => handleRotateImage('both', dir)}
+                        onSelect={handleSharedImageSelect}
+                        accentColor="#7C3AED"
+                        onClear={() => {
+                          setSpreadRotation(0);
+                          setSpreadImageDataUrl(null);
+                          setConfig((prev) => ({
+                            ...prev,
+                            frontImageDataUrl: null,
+                            backImageDataUrl: null,
+                          }));
+                        }}
+                      />
+                      <p className="text-[11px] leading-snug" style={{ color: 'var(--ui-text-muted)' }}>
+                        A metade esquerda da imagem é aplicada no lado esquerdo do envelope e a metade direita no lado direito, formando uma arte contínua na dobra.
+                      </p>
+                    </div>
+                  ) : (
+                    <>
+                      <ImageUploadSlot
+                        label="Imagem da Frente (esquerda)"
+                        hint={`${formatCmFixed(geo.panelW, 1).replace(' cm', '')} × ${formatCmFixed(geo.panelH, 1)}`}
+                        dataUrl={config.frontImageDataUrl}
+                        fitMode={config.frontImageFit}
+                        onFitChange={(fit) => updateConfig('frontImageFit', fit)}
+                        rotationDeg={frontRotation}
+                        onRotate={(dir) => handleRotateImage('front', dir)}
+                        onSelect={handleFrontImageSelect}
+                        accentColor="#7C3AED"
+                        onClear={() => {
+                          setFrontRotation(0);
+                          updateConfig('frontImageDataUrl', null);
+                        }}
+                      />
+
+                      <ImageUploadSlot
+                        label="Imagem do Verso (direita)"
+                        hint={`${formatCmFixed(geo.panelW, 1).replace(' cm', '')} × ${formatCmFixed(geo.panelH, 1)}`}
+                        dataUrl={config.backImageDataUrl}
+                        fitMode={config.backImageFit}
+                        onFitChange={(fit) => updateConfig('backImageFit', fit)}
+                        rotationDeg={backRotation}
+                        onRotate={(dir) => handleRotateImage('back', dir)}
+                        onSelect={handleBackImageSelect}
+                        accentColor="#2563EB"
+                        onClear={() => {
+                          setBackRotation(0);
+                          updateConfig('backImageDataUrl', null);
+                        }}
+                      />
+                    </>
+                  )}
 
                   <ImageUploadSlot
                     label="Logo (meio da frente + verso)"

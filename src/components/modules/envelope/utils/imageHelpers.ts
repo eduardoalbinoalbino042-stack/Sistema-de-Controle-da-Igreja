@@ -75,3 +75,98 @@ export async function rotateImageDataUrl(src: string, dir: 'ccw' | 'cw'): Promis
     img.src = resolved;
   });
 }
+
+export async function splitSpreadImageDataUrl(
+  src: string,
+  panelWidthCm: number,
+  panelHeightCm: number,
+  fit: 'cover' | 'contain' = 'cover'
+): Promise<{ leftDataUrl: string; rightDataUrl: string }> {
+  const resolved = (await ensureDataUrl(src)) || src;
+  return await new Promise<{ leftDataUrl: string; rightDataUrl: string }>((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      const iw = img.naturalWidth || img.width;
+      const ih = img.naturalHeight || img.height;
+      if (!iw || !ih) {
+        reject(new Error('Dimensões da imagem inválidas'));
+        return;
+      }
+
+      const panelRatio = Math.max(0.2, (panelWidthCm || 11) / (panelHeightCm || 17));
+      let spreadH = Math.min(1800, Math.max(900, ih));
+      let halfW = Math.round(spreadH * panelRatio);
+      let spreadW = halfW * 2;
+      if (spreadW > 2800) {
+        const scale = 2800 / spreadW;
+        halfW = Math.round(halfW * scale);
+        spreadW = halfW * 2;
+        spreadH = Math.round(spreadH * scale);
+      }
+
+      const fullCanvas = document.createElement('canvas');
+      fullCanvas.width = spreadW;
+      fullCanvas.height = spreadH;
+      const fctx = fullCanvas.getContext('2d');
+      if (!fctx) {
+        reject(new Error('Canvas 2D indisponível'));
+        return;
+      }
+
+      const imgRatio = iw / ih;
+      const spreadRatio = spreadW / spreadH;
+      let drawW = spreadW;
+      let drawH = spreadH;
+
+      if (fit === 'cover') {
+        if (imgRatio > spreadRatio) {
+          drawH = spreadH;
+          drawW = spreadH * imgRatio;
+        } else {
+          drawW = spreadW;
+          drawH = spreadW / imgRatio;
+        }
+      } else {
+        if (imgRatio > spreadRatio) {
+          drawW = spreadW;
+          drawH = spreadW / imgRatio;
+        } else {
+          drawH = spreadH;
+          drawW = spreadH * imgRatio;
+        }
+      }
+
+      const drawX = (spreadW - drawW) / 2;
+      const drawY = (spreadH - drawH) / 2;
+      fctx.drawImage(img, drawX, drawY, drawW, drawH);
+
+      const leftCanvas = document.createElement('canvas');
+      leftCanvas.width = halfW;
+      leftCanvas.height = spreadH;
+      const lctx = leftCanvas.getContext('2d');
+
+      const rightCanvas = document.createElement('canvas');
+      rightCanvas.width = halfW;
+      rightCanvas.height = spreadH;
+      const rctx = rightCanvas.getContext('2d');
+
+      if (!lctx || !rctx) {
+        reject(new Error('Canvas 2D indisponível'));
+        return;
+      }
+
+      lctx.drawImage(fullCanvas, 0, 0, halfW, spreadH, 0, 0, halfW, spreadH);
+      rctx.drawImage(fullCanvas, halfW, 0, halfW, spreadH, 0, 0, halfW, spreadH);
+
+      const mime = fit === 'contain' ? 'image/png' : 'image/jpeg';
+      const quality = fit === 'contain' ? undefined : 0.92;
+      resolve({
+        leftDataUrl: leftCanvas.toDataURL(mime, quality),
+        rightDataUrl: rightCanvas.toDataURL(mime, quality),
+      });
+    };
+    img.onerror = () => reject(new Error('Falha ao processar imagem inteira'));
+    img.src = resolved;
+  });
+}
