@@ -13,6 +13,7 @@ import {
   Plus,
   RotateCcw,
   Search,
+  Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
@@ -45,6 +46,23 @@ const CATEGORIES = [
   'Sacra / Igreja',
   'Outro',
 ];
+
+const QUICK_SEARCH_PRESETS = [
+  {
+    id: 'lavoura-uva',
+    label: 'Lavoura de uva',
+    pt: 'vinhedo ao amanhecer luz dourada paisagem',
+    en: 'vineyard golden hour sunlight landscape copy space',
+    hint: 'Uvas, parreira e luz suave com espaço para texto',
+  },
+  {
+    id: 'lavoura-trigo',
+    label: 'Lavoura de trigo',
+    pt: 'campo de trigo ao amanhecer luz dourada paisagem',
+    en: 'wheat field golden hour sunrise landscape copy space',
+    hint: 'Trigo dourado e horizonte aberto com espaço para texto',
+  },
+] as const;
 
 const DEFAULT_SITE_LINKS: ImageSiteLink[] = [
   {
@@ -410,6 +428,19 @@ export const ImageLinksTab: React.FC<ImageLinksTabProps> = ({
       return;
     }
 
+    // Keep curated English prompt when a quick preset is active
+    const matchedPreset = QUICK_SEARCH_PRESETS.find(
+      (p) => p.pt.toLowerCase() === imageQuery.trim().toLowerCase()
+    );
+    if (matchedPreset) {
+      if (translateTimerRef.current) {
+        window.clearTimeout(translateTimerRef.current);
+      }
+      setTranslating(false);
+      setEnglishQuery(matchedPreset.en);
+      return;
+    }
+
     const instant = quickDictionaryTranslate(imageQuery);
     setEnglishQuery(instant);
 
@@ -690,6 +721,55 @@ export const ImageLinksTab: React.FC<ImageLinksTabProps> = ({
                 />
               </label>
             </div>
+          )}
+        </div>
+
+        <div
+          className="flex flex-wrap items-center gap-2 pt-2 border-t"
+          style={{ borderColor: 'var(--ui-border)' }}
+        >
+          <span
+            className="text-[11px] font-semibold inline-flex items-center gap-1 mr-1"
+            style={{ color: 'var(--ui-text-muted)' }}
+          >
+            <Sparkles className="w-3.5 h-3.5" style={{ color: 'var(--ui-accent-text)' }} />
+            Prompts prontos:
+          </span>
+          {QUICK_SEARCH_PRESETS.map((preset) => {
+            const isActive = imageQuery.trim().toLowerCase() === preset.pt.toLowerCase();
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                title={preset.hint}
+                onClick={() => {
+                  setImageQuery(preset.pt);
+                  setEnglishQuery(preset.en);
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer transition-all hover:opacity-90"
+                style={
+                  isActive
+                    ? {
+                        backgroundColor: 'var(--ui-accent)',
+                        borderColor: 'var(--ui-accent)',
+                        color: '#FFFFFF',
+                      }
+                    : {
+                        backgroundColor: 'var(--ui-surface-subtle)',
+                        borderColor: 'var(--ui-border-strong)',
+                        color: 'var(--ui-text)',
+                      }
+                }
+              >
+                {isActive && <Check className="w-3.5 h-3.5 shrink-0" />}
+                <span>{preset.label}</span>
+              </button>
+            );
+          })}
+          {QUICK_SEARCH_PRESETS.some((p) => p.pt.toLowerCase() === imageQuery.trim().toLowerCase()) && (
+            <span className="text-[11px]" style={{ color: 'var(--ui-text-muted)' }}>
+              Prompt pronto — agora clique em <strong>Pesquisar</strong> no site desejado.
+            </span>
           )}
         </div>
       </section>
