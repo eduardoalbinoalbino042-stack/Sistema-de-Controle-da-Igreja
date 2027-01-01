@@ -84,11 +84,11 @@ const DEFAULT_SITE_LINKS: ImageSiteLink[] = [
     createdAt: '2027-01-01T00:00:03.000Z',
   },
   {
-    id: 'default-wallpaperscraft',
-    name: 'WallpapersCraft — Paisagens Ultra HD',
-    url: 'https://wallpaperscraft.com/catalog/nature/3840x2160',
-    category: 'Natureza',
-    note: 'Permite escolher a resolução exata antes de baixar.',
+    id: 'default-adobe-stock',
+    name: 'Adobe Stock — Imagens em Alta Resolução',
+    url: 'https://stock.adobe.com/br',
+    category: 'Sites 8K grátis',
+    note: 'Banco de fotos e ilustrações em alta qualidade (possui acervo grátis).',
     isDefault: true,
     createdAt: '2027-01-01T00:00:04.000Z',
   },
@@ -302,8 +302,10 @@ function buildSearchUrlForSite(baseUrl: string, query: string, useEnglish: boole
     if (host.includes('4kwallpapers.com')) {
       return `https://4kwallpapers.com/search/?q=${encoded}`;
     }
-    if (host.includes('wallpaperscraft.com')) {
-      return `https://wallpaperscraft.com/search/?query=${encoded}`;
+    if (host.includes('stock.adobe.com')) {
+      return useEnglish
+        ? `https://stock.adobe.com/search?k=${encoded}`
+        : `https://stock.adobe.com/br/search?k=${encoded}`;
     }
     if (host.includes('freepik.com')) {
       return useEnglish
@@ -331,10 +333,26 @@ function readSavedLinks(): ImageSiteLink[] {
     if (!raw) return DEFAULT_SITE_LINKS;
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return DEFAULT_SITE_LINKS;
-    return parsed.filter(
+    const filtered = parsed.filter(
       (item): item is ImageSiteLink =>
         Boolean(item && typeof item.id === 'string' && typeof item.name === 'string' && typeof item.url === 'string')
     );
+    const adobeStockDefault = DEFAULT_SITE_LINKS.find((d) => d.id === 'default-adobe-stock');
+    let migrated = false;
+    const next = filtered.map((item) => {
+      if (
+        adobeStockDefault &&
+        (item.id === 'default-wallpaperscraft' || item.url.includes('wallpaperscraft.com/catalog/nature/3840x2160'))
+      ) {
+        migrated = true;
+        return adobeStockDefault;
+      }
+      return item;
+    });
+    if (migrated) {
+      persistLinks(next);
+    }
+    return next;
   } catch {
     return DEFAULT_SITE_LINKS;
   }
