@@ -126,13 +126,13 @@ export default function Sidebar({
   const asideSurfaceClasses = hasCustomBg
     ? 'bg-transparent border-white/15 text-slate-100'
     : isSepiaShell
-      ? 'bg-[#f3ece0] border-[#cbb89d] text-[#231a11]'
+      ? 'bg-[#f3ece0] border-[#e3d9c8] text-[#231a11]'
       : 'bg-white dark:bg-[#0f172a] border-slate-200/80 dark:border-slate-800/80 text-slate-700 dark:text-slate-200';
 
   const dividerClasses = hasCustomBg
     ? 'border-white/10'
     : isSepiaShell
-      ? 'border-[#cbb89d]/70'
+      ? 'border-[#e3d9c8]'
       : 'border-slate-200/75 dark:border-slate-800/80';
 
   const sectionLabelClasses = hasCustomBg
@@ -219,7 +219,7 @@ export default function Sidebar({
               hasCustomBg
                 ? 'bg-white/18 backdrop-blur-sm ring-1 ring-inset ring-white/20'
                 : isSepiaShell
-                  ? 'bg-[#faf7f0] shadow-xs ring-1 ring-inset ring-[#cbb89d]'
+                  ? 'bg-[#faf7f0] shadow-xs ring-1 ring-inset ring-[#e3d9c8]'
                   : 'bg-indigo-50 dark:bg-indigo-500/15 ring-1 ring-inset ring-indigo-500/15 dark:ring-indigo-400/20'
             }`}
           />
@@ -299,7 +299,7 @@ export default function Sidebar({
                 hasCustomBg
                   ? 'bg-[#faf7f0] shadow-sm'
                   : isSepiaShell
-                    ? 'bg-[#faf7f0] border border-[#cbb89d] shadow-xs'
+                    ? 'bg-[#faf7f0] border border-[#e3d9c8] shadow-xs'
                     : 'bg-white dark:bg-slate-800/90 border border-slate-200/80 dark:border-slate-700/70 shadow-xs'
               }`}
             >
@@ -357,7 +357,7 @@ export default function Sidebar({
                 hasCustomBg
                   ? 'bg-white/10 border-white/15 focus-within:border-white/35 text-white'
                   : isSepiaShell
-                    ? 'bg-[#faf7f0] border-[#cbb89d] focus-within:border-[#7a5328] text-[#231a11]'
+                    ? 'bg-[#faf7f0] border-[#e3d9c8] focus-within:border-[#c8b293] text-[#231a11]'
                     : 'bg-slate-50 dark:bg-slate-900/70 border-slate-200/80 dark:border-slate-800 focus-within:border-indigo-400 dark:focus-within:border-indigo-500/60 focus-within:bg-white dark:focus-within:bg-slate-900'
               }`}
             >
@@ -422,7 +422,7 @@ export default function Sidebar({
                       hasCustomBg
                         ? 'bg-[#cbb89d]/20'
                         : isSepiaShell
-                          ? 'bg-[#cbb89d]/80'
+                          ? 'bg-[#e3d9c8]'
                           : 'bg-slate-200 dark:bg-slate-800'
                     }`}
                   />
@@ -482,7 +482,7 @@ export default function Sidebar({
                   hasCustomBg
                     ? 'bg-white/10 border-white/15'
                     : isSepiaShell
-                      ? 'bg-[#e7dcc9] border-[#cbb89d]'
+                      ? 'bg-[#e7dcc9] border-[#e3d9c8]'
                       : 'bg-slate-100/90 dark:bg-slate-900 border-slate-200/70 dark:border-slate-800'
                 }`}
               >
@@ -520,7 +520,7 @@ export default function Sidebar({
                             hasCustomBg
                               ? 'bg-white/20'
                               : mode === 'sepia'
-                                ? 'bg-[#faf7f0] border border-[#cbb89d] shadow-xs'
+                                ? 'bg-[#faf7f0] border border-[#e3d9c8] shadow-xs'
                                 : 'bg-white dark:bg-slate-800 shadow-xs'
                           }`}
                         />

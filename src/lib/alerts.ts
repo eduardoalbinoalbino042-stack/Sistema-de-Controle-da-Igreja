@@ -29,15 +29,15 @@ const getModalTheme = () => {
       isSepia: true,
       background: '#faf7f0',
       color: '#231a11',
-      border: '#cbb89d',
+      border: '#e3d9c8',
       titleColor: '#231a11',
       subtitleColor: '#6b5035',
       cancelBg: '#f1e9db',
       cancelHoverBg: '#e7dcc9',
       cancelText: '#453424',
-      cancelBorder: '#bba58b',
-      shadow: '0 24px 52px -18px rgba(35, 26, 17, 0.28)',
-      divider: '#dfd2be',
+      cancelBorder: '#d5c8b3',
+      shadow: '0 24px 52px -18px rgba(35, 26, 17, 0.22)',
+      divider: '#e9e1d2',
     };
   }
   return {

@@ -39,7 +39,7 @@
   }
 
   .theme-sepia {
-    --chart-grid-color: #d9cbb6;
+    --chart-grid-color: #e6dfd2;
   }
 
   .dark {
@@ -160,11 +160,11 @@ html.theme-sepia aside.bg-white,
 html.theme-sepia .bg-white.dark\:bg-\[\#0f172a\] {
   background-color: #f3ece0;
 }
-/* Light Warm Cream Top Bar Header (#f3ece0 with #cbb89d border) */
+/* Light Warm Cream Top Bar Header (#f3ece0 with soft #e3d9c8 border) */
 html.theme-sepia header.bg-slate-50 {
   background: #f3ece0;
-  border-bottom-color: #cbb89d;
-  box-shadow: 0 1px 0 rgba(250, 247, 240, 0.8) inset, 0 2px 8px -4px rgba(35, 26, 17, 0.08);
+  border-bottom-color: #e3d9c8;
+  box-shadow: 0 1px 0 rgba(250, 247, 240, 0.8) inset, 0 2px 8px -4px rgba(35, 26, 17, 0.05);
 }
 html.theme-sepia header.bg-slate-50 h1 {
   color: #231a11;
@@ -187,7 +187,7 @@ html.theme-sepia header.bg-slate-50 > div > div > button.text-cyan-600 {
   background-color: #faf7f0;
 }
 html.theme-sepia header.bg-slate-50 > div > div.w-\[1px\] {
-  background-color: #cbb89d;
+  background-color: #e3d9c8;
 }
 html.theme-sepia header.bg-slate-50 p.text-slate-900,
 html.theme-sepia header.bg-slate-50 > div > button span.text-slate-900 {
@@ -211,7 +211,7 @@ html.theme-sepia header.bg-slate-50 p.text-slate-300 {
 /* Notification dropdown inside header on bright ivory card surface with dark ink */
 html.theme-sepia header.bg-slate-50 .rounded-2xl.bg-white {
   background-color: #faf7f0;
-  border-color: #cbb89d;
+  border-color: #e3d9c8;
 }
 html.theme-sepia header.bg-slate-50 .rounded-2xl.bg-white .text-slate-900,
 html.theme-sepia header.bg-slate-50 .rounded-2xl.bg-white h3,
@@ -273,15 +273,15 @@ html.theme-sepia .border-slate-200\/75,
 html.theme-sepia .border-slate-200\/70,
 html.theme-sepia .border-slate-200\/60,
 html.theme-sepia .border-slate-200\/50 {
-  border-color: #cbb89d;
+  border-color: #e3d9c8;
 }
 html.theme-sepia .border-slate-300 {
-  border-color: #bba58b;
+  border-color: #d5c8b3;
 }
 html.theme-sepia .divide-slate-50 > :not(:first-child),
 html.theme-sepia .divide-slate-100 > :not(:first-child),
 html.theme-sepia .divide-slate-200 > :not(:first-child) {
-  border-color: #dfd2be;
+  border-color: #e9e1d2;
 }
 html.theme-sepia .text-slate-900 {
   color: #231a11;
@@ -419,11 +419,11 @@ html.theme-sepia button.bg-indigo-50 {
   /* React Quill Sepia Mode */
   .theme-sepia .ql-toolbar {
     background-color: #f1e9db;
-    border-color: #cbb89d;
+    border-color: #e3d9c8;
   }
   .theme-sepia .ql-container {
     background-color: #faf7f0;
-    border-color: #cbb89d;
+    border-color: #e3d9c8;
     color: #231a11;
   }
 }
@@ -515,8 +515,8 @@ html.theme-sepia .envelope-studio-theme {
   --ui-surface-subtle: #f1e9db;
   --ui-canvas: #e4d8c3;
   --ui-input: #f3ece0;
-  --ui-border: #cbb89d;
-  --ui-border-strong: #bba58b;
+  --ui-border: #e3d9c8;
+  --ui-border-strong: #d5c8b3;
   --ui-text: #231a11;
   --ui-text-secondary: #6b5035;
   --ui-text-muted: #7a5328;
