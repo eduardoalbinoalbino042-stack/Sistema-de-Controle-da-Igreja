@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { ModernColorPicker } from '../ui/ModernColorPicker';
 import { 
   Award, 
   Printer, 
@@ -572,10 +573,10 @@ export default function Certificado() {
                 <div className="space-y-2">
                   <label className="text-[10px] font-bold text-slate-500 uppercase tracking-tight ml-1">Cor do Texto</label>
                   <div className="flex items-center gap-2">
-                    <input 
-                      type="color" value={config.fontColor}
-                      onChange={(e) => setConfig(prev => ({ ...prev, fontColor: e.target.value }))}
-                      className="w-8 h-8 rounded-lg overflow-hidden border-none cursor-pointer bg-transparent"
+                    <ModernColorPicker
+                      value={config.fontColor}
+                      onChange={(hex) => setConfig(prev => ({ ...prev, fontColor: hex }))}
+                      ariaLabel="Cor do texto"
                     />
                     <input 
                       type="text" value={config.fontColor}
@@ -587,10 +588,10 @@ export default function Certificado() {
                 <div className="space-y-2">
                   <label className="text-[10px] font-bold text-slate-500 uppercase tracking-tight ml-1">Cor da Borda</label>
                   <div className="flex items-center gap-2">
-                    <input 
-                      type="color" value={config.borderColor}
-                      onChange={(e) => setConfig(prev => ({ ...prev, borderColor: e.target.value }))}
-                      className="w-8 h-8 rounded-lg overflow-hidden border-none cursor-pointer bg-transparent"
+                    <ModernColorPicker
+                      value={config.borderColor}
+                      onChange={(hex) => setConfig(prev => ({ ...prev, borderColor: hex }))}
+                      ariaLabel="Cor da borda"
                     />
                     <div className="flex items-center gap-2 ml-auto">
                       <button 

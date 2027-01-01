@@ -8,6 +8,7 @@ import {
   User,
 } from 'lucide-react';
 import { buildStyledDocumentHtml, openPrintPreview } from '../../../../lib/printPreviewStore';
+import { ModernColorPicker } from '../../../ui/ModernColorPicker';
 
 interface SizePreset {
   id: string;
@@ -257,12 +258,11 @@ export const CorrespondenciaEnvelope: React.FC<CorrespondenciaEnvelopeProps> = (
               <label className={labelCls} style={{ color: 'var(--ui-text-muted)' }}>
                 Cor
               </label>
-              <input
-                type="color"
+              <ModernColorPicker
                 value={accentColor}
-                onChange={(e) => setAccentColor(e.target.value)}
-                className="w-full h-9 rounded-lg border bg-transparent cursor-pointer"
-                style={{ borderColor: 'var(--ui-border-strong)' }}
+                onChange={setAccentColor}
+                size="full"
+                ariaLabel="Escolher cor do envelope"
               />
             </div>
           </div>

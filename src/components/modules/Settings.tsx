@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { ModernColorPicker } from '../ui/ModernColorPicker';
 import { 
   Settings as SettingsIcon, 
   Calendar, 
@@ -1247,13 +1248,12 @@ export default function Settings() {
                                 <div>
                                   <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block mb-2">Cor da Capa (Overlay)</label>
                                   <div className="flex items-center gap-3">
-                                    <input 
-                                      type="color" 
+                                    <ModernColorPicker
                                       value={sidebarOverlayColor}
-                                      onChange={(e) => setSidebarOverlayColor(e.target.value)}
-                                      className="w-10 h-10 rounded-lg cursor-pointer bg-transparent border-none overflow-hidden"
+                                      onChange={setSidebarOverlayColor}
+                                      showHex
+                                      ariaLabel="Cor da capa (overlay)"
                                     />
-                                    <span className="text-xs font-mono text-slate-500">{sidebarOverlayColor}</span>
                                   </div>
                                 </div>
                                 

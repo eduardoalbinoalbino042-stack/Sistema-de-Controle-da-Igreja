@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { ModernColorPicker } from '../ui/ModernColorPicker';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   Contact, 
@@ -694,20 +695,20 @@ export default function Credencial() {
                             <div className="grid grid-cols-2 gap-3">
                               <div className="flex items-center justify-between p-2 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800">
                                 <label className="text-[10px] font-bold text-slate-600 uppercase">Cor Igreja</label>
-                                <input 
-                                  type="color" 
+                                <ModernColorPicker
                                   value={config.churchNameColor}
-                                  onChange={(e) => setConfig(prev => ({ ...prev, churchNameColor: e.target.value }))}
-                                  className="w-6 h-6 rounded-lg cursor-pointer border-none bg-transparent"
+                                  onChange={(hex) => setConfig(prev => ({ ...prev, churchNameColor: hex }))}
+                                  size="sm"
+                                  ariaLabel="Cor Igreja"
                                 />
                               </div>
                               <div className="flex items-center justify-between p-2 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800">
                                 <label className="text-[10px] font-bold text-slate-600 uppercase">Cor Títulos</label>
-                                <input 
-                                  type="color" 
+                                <ModernColorPicker
                                   value={config.labelColor}
-                                  onChange={(e) => setConfig(prev => ({ ...prev, labelColor: e.target.value }))}
-                                  className="w-6 h-6 rounded-lg cursor-pointer border-none bg-transparent"
+                                  onChange={(hex) => setConfig(prev => ({ ...prev, labelColor: hex }))}
+                                  size="sm"
+                                  ariaLabel="Cor Títulos"
                                 />
                               </div>
                             </div>
@@ -715,20 +716,20 @@ export default function Credencial() {
                             <div className="grid grid-cols-2 gap-3">
                               <div className="flex items-center justify-between p-2 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800">
                                 <label className="text-[10px] font-bold text-slate-600 uppercase">Cor Dados</label>
-                                <input 
-                                  type="color" 
+                                <ModernColorPicker
                                   value={config.textColor}
-                                  onChange={(e) => setConfig(prev => ({ ...prev, textColor: e.target.value }))}
-                                  className="w-6 h-6 rounded-lg cursor-pointer border-none bg-transparent"
+                                  onChange={(hex) => setConfig(prev => ({ ...prev, textColor: hex }))}
+                                  size="sm"
+                                  ariaLabel="Cor Dados"
                                 />
                               </div>
                               <div className="flex items-center justify-between p-2 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800">
                                 <label className="text-[10px] font-bold text-slate-600 uppercase">Fundo Dados</label>
-                                <input 
-                                  type="color" 
+                                <ModernColorPicker
                                   value={config.overlayColor}
-                                  onChange={(e) => setConfig(prev => ({ ...prev, overlayColor: e.target.value }))}
-                                  className="w-6 h-6 rounded-lg cursor-pointer border-none bg-transparent"
+                                  onChange={(hex) => setConfig(prev => ({ ...prev, overlayColor: hex }))}
+                                  size="sm"
+                                  ariaLabel="Fundo Dados"
                                 />
                               </div>
                             </div>
@@ -811,20 +812,20 @@ export default function Credencial() {
                             <div className="grid grid-cols-2 gap-3">
                               <div className="flex items-center justify-between p-2 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800">
                                 <label className="text-[10px] font-bold text-slate-600 uppercase">Cor Títulos</label>
-                                <input 
-                                  type="color" 
+                                <ModernColorPicker
                                   value={config.backLabelColor}
-                                  onChange={(e) => setConfig(prev => ({ ...prev, backLabelColor: e.target.value }))}
-                                  className="w-6 h-6 rounded-lg cursor-pointer border-none bg-transparent"
+                                  onChange={(hex) => setConfig(prev => ({ ...prev, backLabelColor: hex }))}
+                                  size="sm"
+                                  ariaLabel="Cor Títulos Verso"
                                 />
                               </div>
                               <div className="flex items-center justify-between p-2 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800">
                                 <label className="text-[10px] font-bold text-slate-600 uppercase">Cor Dados</label>
-                                <input 
-                                  type="color" 
+                                <ModernColorPicker
                                   value={config.backTextColor}
-                                  onChange={(e) => setConfig(prev => ({ ...prev, backTextColor: e.target.value }))}
-                                  className="w-6 h-6 rounded-lg cursor-pointer border-none bg-transparent"
+                                  onChange={(hex) => setConfig(prev => ({ ...prev, backTextColor: hex }))}
+                                  size="sm"
+                                  ariaLabel="Cor Dados Verso"
                                 />
                               </div>
                             </div>
@@ -832,20 +833,20 @@ export default function Credencial() {
                             <div className="grid grid-cols-2 gap-3">
                               <div className="flex items-center justify-between p-2 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800">
                                 <label className="text-[10px] font-bold text-slate-600 uppercase">Cor Fundo</label>
-                                <input 
-                                  type="color" 
+                                <ModernColorPicker
                                   value={config.backOverlayColor}
-                                  onChange={(e) => setConfig(prev => ({ ...prev, backOverlayColor: e.target.value }))}
-                                  className="w-6 h-6 rounded-lg cursor-pointer border-none bg-transparent"
+                                  onChange={(hex) => setConfig(prev => ({ ...prev, backOverlayColor: hex }))}
+                                  size="sm"
+                                  ariaLabel="Cor Fundo Verso"
                                 />
                               </div>
                               <div className="flex items-center justify-between p-2 bg-slate-50 dark:bg-slate-800/50 rounded-xl border border-slate-100 dark:border-slate-800">
                                 <label className="text-[10px] font-bold text-slate-600 uppercase">Cor Borda</label>
-                                <input 
-                                  type="color" 
+                                <ModernColorPicker
                                   value={config.backBorderColor}
-                                  onChange={(e) => setConfig(prev => ({ ...prev, backBorderColor: e.target.value }))}
-                                  className="w-6 h-6 rounded-lg cursor-pointer border-none bg-transparent"
+                                  onChange={(hex) => setConfig(prev => ({ ...prev, backBorderColor: hex }))}
+                                  size="sm"
+                                  ariaLabel="Cor Borda Verso"
                                 />
                               </div>
                             </div>

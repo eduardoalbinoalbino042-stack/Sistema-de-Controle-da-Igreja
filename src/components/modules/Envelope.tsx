@@ -37,6 +37,7 @@ import { SideBySidePreview } from './envelope/components/SideBySidePreview';
 import { CmStepper, ImageUploadSlot } from './envelope/components/StudioControls';
 import { MembrosEnvelopeTab } from './envelope/components/MembrosEnvelopeTab';
 import { FormularioDizimoTab } from './envelope/components/FormularioDizimoTab';
+import { ModernColorPicker } from '../ui/ModernColorPicker';
 import { DEFAULT_ENVELOPE_CONFIG } from './envelope/constants/assets';
 import {
   BottomFlapSize,
@@ -51,6 +52,7 @@ import {
 } from './envelope/geometry/envelopeMath';
 import {
   ensureDataUrl,
+  hexToRgba,
   rotateImageDataUrl,
   splitSpreadImageDataUrl,
   triggerBlobDownload,
@@ -1740,78 +1742,148 @@ export default function Envelope() {
 
                 {/* Header Background */}
                 <div className="pt-4 border-t space-y-3" style={{ borderColor: 'var(--ui-border)' }}>
-                  <label
-                    className="flex items-center justify-between gap-2 text-xs font-semibold cursor-pointer"
-                    style={{ color: 'var(--ui-text)' }}
-                  >
-                    <span>Fundo atrás de Ano e Nome</span>
-                    <input
-                      type="checkbox"
-                      checked={config.headerBgEnabled}
-                      onChange={(e) => updateConfig('headerBgEnabled', e.target.checked)}
-                      className="w-4 h-4 rounded cursor-pointer"
-                      style={{ accentColor: 'var(--ui-accent)' }}
-                    />
-                  </label>
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <span className="text-xs font-semibold block" style={{ color: 'var(--ui-text)' }}>
+                        Fundo atrás de Ano e Nome
+                      </span>
+                      <span className="text-[11px] block" style={{ color: 'var(--ui-text-muted)' }}>
+                        Destaca o cabeçalho sobre fotos ou fundos detalhados
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={config.headerBgEnabled}
+                      aria-label="Ativar fundo atrás de Ano e Nome"
+                      onClick={() => updateConfig('headerBgEnabled', !config.headerBgEnabled)}
+                      className="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-600/30"
+                      style={{
+                        backgroundColor: config.headerBgEnabled
+                          ? 'var(--ui-accent)'
+                          : 'var(--ui-border-strong)',
+                      }}
+                    >
+                      <span
+                        className={`inline-block h-4.5 w-4.5 transform rounded-full bg-white shadow-sm transition-transform ${
+                          config.headerBgEnabled ? 'translate-x-5.5' : 'translate-x-1'
+                        }`}
+                      />
+                    </button>
+                  </div>
 
                   {config.headerBgEnabled && (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs" style={{ color: 'var(--ui-text-secondary)' }}>
+                    <div
+                      className="rounded-xl border p-3.5 space-y-3.5"
+                      style={{
+                        backgroundColor: 'var(--ui-surface-subtle)',
+                        borderColor: 'var(--ui-border)',
+                      }}
+                    >
+                      {/* Row 1: Color swatches + Modern Picker */}
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <span className="text-xs font-medium" style={{ color: 'var(--ui-text-secondary)' }}>
                           Cor do fundo
                         </span>
-                        <div className="flex items-center gap-1.5">
-                          {['#FFFFFF', '#000000', '#FEF3C7', '#1E293B'].map((swatch) => (
-                            <button
-                              key={swatch}
-                              type="button"
-                              onClick={() => updateConfig('headerBgColor', swatch)}
-                              aria-label={`Cor ${swatch}`}
-                              className="w-6 h-6 rounded-lg border cursor-pointer transition-transform hover:scale-105"
-                              style={{
-                                backgroundColor: swatch,
-                                borderColor:
-                                  config.headerBgColor.toUpperCase() === swatch
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {[
+                            { hex: '#FFFFFF', label: 'Branco' },
+                            { hex: '#FAF7F0', label: 'Creme' },
+                            { hex: '#FEF3C7', label: 'Dourado suave' },
+                            { hex: '#1E293B', label: 'Azul marinho' },
+                            { hex: '#000000', label: 'Preto' },
+                          ].map(({ hex, label }) => {
+                            const active = config.headerBgColor.toUpperCase() === hex;
+                            return (
+                              <button
+                                key={hex}
+                                type="button"
+                                onClick={() => updateConfig('headerBgColor', hex)}
+                                title={label}
+                                aria-label={`Cor ${label}`}
+                                className="w-6.5 h-6.5 rounded-lg border cursor-pointer transition-transform hover:scale-110"
+                                style={{
+                                  backgroundColor: hex,
+                                  borderColor: active
                                     ? 'var(--ui-accent)'
-                                    : 'var(--ui-border-strong)',
-                                boxShadow:
-                                  config.headerBgColor.toUpperCase() === swatch
+                                    : 'rgba(15, 23, 42, 0.18)',
+                                  boxShadow: active
                                     ? '0 0 0 2px var(--ui-accent-soft)'
                                     : undefined,
-                              }}
-                            />
-                          ))}
-                          <input
-                            type="color"
+                                }}
+                              />
+                            );
+                          })}
+                          <div
+                            className="h-5 w-px mx-0.5"
+                            style={{ backgroundColor: 'var(--ui-border)' }}
+                          />
+                          <ModernColorPicker
                             value={config.headerBgColor}
-                            onChange={(e) => updateConfig('headerBgColor', e.target.value)}
-                            aria-label="Escolher cor do fundo de Ano e Nome"
-                            className="w-7 h-6 p-0 border rounded-lg bg-white cursor-pointer"
-                            style={{ borderColor: 'var(--ui-border-strong)' }}
+                            onChange={(hex) => updateConfig('headerBgColor', hex)}
+                            showHex
+                            ariaLabel="Escolher cor do fundo de Ano e Nome"
                           />
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-3">
-                        <span className="text-xs whitespace-nowrap" style={{ color: 'var(--ui-text-secondary)' }}>
-                          Opacidade
-                        </span>
-                        <input
-                          type="range"
-                          min={0}
-                          max={1}
-                          step={0.05}
-                          value={config.headerBgOpacity}
-                          onChange={(e) => updateConfig('headerBgOpacity', Number(e.target.value))}
-                          className="flex-1 cursor-pointer"
-                          style={{ accentColor: 'var(--ui-accent)' }}
-                        />
-                        <span
-                          className="text-xs font-mono font-semibold tabular-nums w-9 text-right"
-                          style={{ color: 'var(--ui-text)' }}
+                      {/* Row 2: Opacity Slider + Mini Preview */}
+                      <div
+                        className="flex flex-col sm:flex-row sm:items-center gap-3 pt-3 border-t"
+                        style={{ borderColor: 'var(--ui-border)' }}
+                      >
+                        <div className="flex-1 flex items-center gap-3">
+                          <span
+                            className="text-xs font-medium whitespace-nowrap"
+                            style={{ color: 'var(--ui-text-secondary)' }}
+                          >
+                            Opacidade
+                          </span>
+                          <input
+                            type="range"
+                            min={0}
+                            max={1}
+                            step={0.05}
+                            value={config.headerBgOpacity}
+                            onChange={(e) => updateConfig('headerBgOpacity', Number(e.target.value))}
+                            className="flex-1 cursor-pointer"
+                            style={{ accentColor: 'var(--ui-accent)' }}
+                          />
+                          <span
+                            className="text-[11px] font-mono font-semibold tabular-nums px-2 py-0.5 rounded-md border min-w-[44px] text-center"
+                            style={{
+                              backgroundColor: 'var(--ui-surface)',
+                              borderColor: 'var(--ui-border)',
+                              color: 'var(--ui-text)',
+                            }}
+                          >
+                            {Math.round(config.headerBgOpacity * 100)}%
+                          </span>
+                        </div>
+
+                        <div
+                          className="sm:w-32 h-8 rounded-lg flex items-center justify-center border overflow-hidden shrink-0"
+                          style={{
+                            borderColor: 'var(--ui-border)',
+                            backgroundImage:
+                              'linear-gradient(45deg, #d6d3d1 25%, transparent 25%), linear-gradient(-45deg, #d6d3d1 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #d6d3d1 75%), linear-gradient(-45deg, transparent 75%, #d6d3d1 75%)',
+                            backgroundSize: '10px 10px',
+                            backgroundPosition: '0 0, 0 5px, 5px -5px, -5px 0',
+                            backgroundColor: '#f5f5f4',
+                          }}
+                          title="Prévia da faixa de fundo"
                         >
-                          {Math.round(config.headerBgOpacity * 100)}%
-                        </span>
+                          <div
+                            className="w-full h-full flex items-center justify-center text-[10px] font-bold tracking-wider"
+                            style={{
+                              backgroundColor: hexToRgba(config.headerBgColor, config.headerBgOpacity),
+                              color: config.textColorMode === 'light' ? '#FFFFFF' : '#1E293B',
+                              fontFamily: "'Cinzel', 'Playfair Display', Georgia, serif",
+                            }}
+                          >
+                            ANO {config.anoText.trim() || '2027'}
+                          </div>
+                        </div>
                       </div>
                     </div>
                   )}
