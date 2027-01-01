@@ -323,7 +323,6 @@ export default function Envelope() {
     initialSaved ? initialSaved.config : DEFAULT_ENVELOPE_CONFIG
   );
   const [selectedRegion, setSelectedRegion] = useState<string | null>(null);
-  const [zoomPercent, setZoomPercent] = useState<number>(100);
   const [exportState, setExportState] = useState<'idle' | 'pdf' | 'pptx' | 'svg'>('idle');
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [frontRotation, setFrontRotation] = useState<number>(
@@ -919,7 +918,7 @@ export default function Envelope() {
         }}
       >
         <div
-          className="w-full max-w-[1400px] mx-auto flex flex-wrap items-center justify-between gap-2 p-1.5 rounded-2xl border"
+          className="w-full max-w-[1400px] mx-auto flex flex-col gap-2 p-1.5 rounded-2xl border"
           style={surfaceStyle}
         >
           <div
@@ -954,43 +953,78 @@ export default function Envelope() {
             })}
           </div>
 
-          <div className="flex items-center gap-1.5 shrink-0 ml-auto">
-            <button
-              type="button"
-              onClick={handleSaveSettings}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl border transition-all whitespace-nowrap cursor-pointer hover:opacity-90"
-              style={{
-                backgroundColor: 'var(--ui-save-soft)',
-                borderColor: 'var(--ui-save)',
-                color: 'var(--ui-save-text)',
-              }}
-            >
-              <Save className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Salvar</span>
-            </button>
-            <button
-              type="button"
-              onClick={handlePrintA4}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl border transition-all whitespace-nowrap cursor-pointer hover:opacity-90"
-              style={{
-                backgroundColor: 'var(--ui-surface-subtle)',
-                borderColor: 'var(--ui-border-strong)',
-                color: 'var(--ui-text)',
-              }}
-            >
-              <Printer className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Imprimir</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleExportPdf('preview')}
-              disabled={exportState !== 'idle'}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white rounded-xl transition-all disabled:opacity-60 whitespace-nowrap cursor-pointer hover:opacity-90"
-              style={{ backgroundColor: 'var(--ui-accent)' }}
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>{exportState === 'pdf' ? 'Gerando...' : 'PDF 100%'}</span>
-            </button>
+          <div
+            className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t"
+            style={{ borderColor: 'var(--ui-border)' }}
+          >
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setActivePage('arte')}
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white rounded-xl hover:opacity-90 cursor-pointer whitespace-nowrap"
+                style={{ backgroundColor: '#7C3AED' }}
+              >
+                <Palette className="w-3.5 h-3.5" />
+                Editar arte
+              </button>
+              <button
+                type="button"
+                onClick={() => setActivePage('medidas')}
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white rounded-xl hover:opacity-90 cursor-pointer whitespace-nowrap"
+                style={{ backgroundColor: '#0D9488' }}
+              >
+                <Ruler className="w-3.5 h-3.5" />
+                Ajustar medidas
+              </button>
+              <button
+                type="button"
+                onClick={() => setActivePage('previa3d')}
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-white rounded-xl hover:opacity-90 cursor-pointer whitespace-nowrap"
+                style={{ backgroundColor: '#D97706' }}
+              >
+                <Box className="w-3.5 h-3.5" />
+                Ver em 3D
+              </button>
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0 ml-auto">
+              <button
+                type="button"
+                onClick={handleSaveSettings}
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl border transition-all whitespace-nowrap cursor-pointer hover:opacity-90"
+                style={{
+                  backgroundColor: 'var(--ui-save-soft)',
+                  borderColor: 'var(--ui-save)',
+                  color: 'var(--ui-save-text)',
+                }}
+              >
+                <Save className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Salvar</span>
+              </button>
+              <button
+                type="button"
+                onClick={handlePrintA4}
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl border transition-all whitespace-nowrap cursor-pointer hover:opacity-90"
+                style={{
+                  backgroundColor: 'var(--ui-surface-subtle)',
+                  borderColor: 'var(--ui-border-strong)',
+                  color: 'var(--ui-text)',
+                }}
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Imprimir</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleExportPdf('preview')}
+                disabled={exportState !== 'idle'}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white rounded-xl transition-all disabled:opacity-60 whitespace-nowrap cursor-pointer hover:opacity-90"
+                style={{ backgroundColor: 'var(--ui-accent)' }}
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>{exportState === 'pdf' ? 'Gerando...' : 'PDF 100%'}</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -1042,73 +1076,6 @@ export default function Envelope() {
           <div className="space-y-4">
             <section className="rounded-2xl border overflow-hidden" style={surfaceStyle}>
               <div
-                className="px-4 sm:px-5 py-2.5 border-b flex flex-wrap items-center justify-between gap-2.5"
-                style={{
-                  backgroundColor: 'var(--ui-surface-subtle)',
-                  borderColor: 'var(--ui-border)',
-                }}
-              >
-                <div className="flex items-center gap-2 text-xs font-semibold" style={{ color: 'var(--ui-text)' }}>
-                  <Layers className="w-4 h-4" style={{ color: 'var(--ui-accent)' }} />
-                  <span>Folha A4 paisagem (29,7 × 21,0 cm)</span>
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setActivePage('arte')}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold text-white rounded-lg hover:opacity-90 cursor-pointer whitespace-nowrap"
-                    style={{ backgroundColor: '#7C3AED' }}
-                  >
-                    <Palette className="w-3.5 h-3.5" />
-                    Editar arte
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActivePage('medidas')}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold text-white rounded-lg hover:opacity-90 cursor-pointer whitespace-nowrap"
-                    style={{ backgroundColor: '#0D9488' }}
-                  >
-                    <Ruler className="w-3.5 h-3.5" />
-                    Ajustar medidas
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActivePage('previa3d')}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold text-white rounded-lg hover:opacity-90 cursor-pointer whitespace-nowrap"
-                    style={{ backgroundColor: '#D97706' }}
-                  >
-                    <Box className="w-3.5 h-3.5" />
-                    Ver em 3D
-                  </button>
-
-                  <div
-                    className="inline-flex items-center p-1 rounded-xl border"
-                    style={{
-                      backgroundColor: 'var(--ui-surface)',
-                      borderColor: 'var(--ui-border)',
-                    }}
-                  >
-                  {[100, 125, 150].map((pct) => (
-                    <button
-                      key={pct}
-                      type="button"
-                      onClick={() => setZoomPercent(pct)}
-                      className="px-3 py-1 text-xs font-mono font-medium tabular-nums rounded-lg transition-colors cursor-pointer"
-                      style={
-                        zoomPercent === pct
-                          ? { backgroundColor: 'var(--ui-accent)', color: '#FFFFFF' }
-                          : { color: 'var(--ui-text-secondary)' }
-                      }
-                    >
-                      {pct === 100 ? 'Ajustar' : `${pct}%`}
-                    </button>
-                  ))}
-                  </div>
-                </div>
-              </div>
-
-              <div
                 className="px-4 sm:px-5 py-2.5 border-b flex flex-wrap items-center gap-x-4 gap-y-2 text-xs"
                 style={{
                   backgroundColor: 'var(--ui-surface)',
@@ -1134,13 +1101,7 @@ export default function Envelope() {
               </div>
 
               <div className="p-4 sm:p-6 overflow-auto" style={{ backgroundColor: 'var(--ui-canvas)' }}>
-                <div
-                  className="mx-auto transition-transform origin-top duration-200"
-                  style={{
-                    width: zoomPercent === 100 ? '100%' : `${zoomPercent}%`,
-                    minWidth: zoomPercent > 100 ? 780 : undefined,
-                  }}
-                >
+                <div className="mx-auto w-full">
                   <div
                     className="bg-white rounded-[3px] overflow-hidden"
                     style={{ boxShadow: 'var(--ui-shadow-sheet)' }}
