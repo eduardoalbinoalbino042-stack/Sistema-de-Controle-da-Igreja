@@ -51,6 +51,7 @@ import {
   formatCmFixed,
 } from './envelope/geometry/envelopeMath';
 import {
+  enhanceImageDataUrlForPrint,
   ensureDataUrl,
   hexToRgba,
   rotateImageDataUrl,
@@ -164,6 +165,19 @@ function readSavedSettings(): SavedSettingsPayload | null {
       ...DEFAULT_ENVELOPE_CONFIG,
       ...parsed.config,
     };
+    // Automatically upgrade legacy default artwork presets to the new seamless high-res artwork
+    if (
+      mergedConfig.frontImageDataUrl &&
+      mergedConfig.frontImageDataUrl.includes('envelope_front_art_1798420774012_44a59fd4')
+    ) {
+      mergedConfig.frontImageDataUrl = ENVELOPE_ART_PRESETS.frontArt;
+    }
+    if (
+      mergedConfig.backImageDataUrl &&
+      mergedConfig.backImageDataUrl.includes('envelope_back_art_1798420775609_b00e63c4')
+    ) {
+      mergedConfig.backImageDataUrl = ENVELOPE_ART_PRESETS.backArt;
+    }
     const mergedLayers: LayerVisibility = {
       ...DEFAULT_LAYERS,
       ...(parsed.layers ?? {}),
@@ -511,12 +525,26 @@ export default function Envelope() {
       textColorMode: prev.frontImageDataUrl ? prev.textColorMode : 'light',
     }));
     recordRecentAsset('front', url, label || 'Frente');
+    void enhanceImageDataUrlForPrint(url, 2400, 4800).then((enhanced) => {
+      if (enhanced !== url) {
+        setConfig((prev) =>
+          prev.frontImageDataUrl === url ? { ...prev, frontImageDataUrl: enhanced } : prev
+        );
+      }
+    });
   };
 
   const handleBackImageSelect = (url: string, label?: string) => {
     setBackRotation(0);
     updateConfig('backImageDataUrl', url);
     recordRecentAsset('back', url, label || 'Verso');
+    void enhanceImageDataUrlForPrint(url, 2400, 4800).then((enhanced) => {
+      if (enhanced !== url) {
+        setConfig((prev) =>
+          prev.backImageDataUrl === url ? { ...prev, backImageDataUrl: enhanced } : prev
+        );
+      }
+    });
   };
 
   const applySpreadImageToPanels = async (
@@ -559,6 +587,11 @@ export default function Envelope() {
     setBackRotation(0);
     setSpreadImageDataUrl(url);
     recordRecentAsset('front', url, label || 'Imagem inteira (2 lados)');
+    void enhanceImageDataUrlForPrint(url, 3200, 4800).then((enhanced) => {
+      if (enhanced !== url) {
+        setSpreadImageDataUrl((prev) => (prev === url ? enhanced : prev));
+      }
+    });
   };
 
   const handleToggleSingleImage = (single: boolean) => {
@@ -1302,31 +1335,6 @@ export default function Envelope() {
                     </h2>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setUseSingleImage(false);
-                        setSpreadImageDataUrl(null);
-                        setFrontRotation(0);
-                        setBackRotation(0);
-                        setConfig((prev) => ({
-                          ...prev,
-                          frontImageDataUrl: ENVELOPE_ART_PRESETS.frontArt,
-                          backImageDataUrl: ENVELOPE_ART_PRESETS.backArt,
-                          frontImageFit: 'cover',
-                          backImageFit: 'cover',
-                        }));
-                        setFeedback({ type: 'ok', text: 'Nova arte final em alta resolução aplicada na frente e no verso.' });
-                      }}
-                      className="px-3 py-1.5 text-xs font-semibold rounded-lg border cursor-pointer hover:opacity-85"
-                      style={{
-                        backgroundColor: 'var(--ui-surface-subtle)',
-                        borderColor: 'var(--ui-border-strong)',
-                        color: 'var(--ui-text)',
-                      }}
-                    >
-                      Aplicar arte 8K
-                    </button>
                     {churchData?.logos?.[0] && (
                       <button
                         type="button"

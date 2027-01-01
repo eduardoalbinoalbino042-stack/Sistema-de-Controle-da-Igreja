@@ -176,3 +176,112 @@ export async function splitSpreadImageDataUrl(
     img.src = resolved;
   });
 }
+
+function applyGentleSharpen(ctx: CanvasRenderingContext2D, w: number, h: number, amount = 0.09): void {
+  const imageData = ctx.getImageData(0, 0, w, h);
+  const src = imageData.data;
+  const out = new Uint8ClampedArray(src.length);
+  const centerWeight = 1 + 4 * amount;
+
+  for (let y = 0; y < h; y++) {
+    const rowOff = y * w;
+    for (let x = 0; x < w; x++) {
+      const idx = (rowOff + x) * 4;
+      if (x === 0 || y === 0 || x === w - 1 || y === h - 1) {
+        out[idx] = src[idx];
+        out[idx + 1] = src[idx + 1];
+        out[idx + 2] = src[idx + 2];
+        out[idx + 3] = src[idx + 3];
+        continue;
+      }
+
+      const up = idx - w * 4;
+      const down = idx + w * 4;
+      const left = idx - 4;
+      const right = idx + 4;
+
+      for (let c = 0; c < 3; c++) {
+        const val =
+          src[idx + c] * centerWeight -
+          (src[up + c] + src[down + c] + src[left + c] + src[right + c]) * amount;
+        out[idx + c] = val < 0 ? 0 : val > 255 ? 255 : val;
+      }
+      out[idx + 3] = src[idx + 3];
+    }
+  }
+
+  imageData.data.set(out);
+  ctx.putImageData(imageData, 0, 0);
+}
+
+/**
+ * Automatically optimizes an image for ultra-crisp A4 print output:
+ * - Preserves full native resolution for already high-res artwork (up to 4800px).
+ * - Smoothly upscales lower-resolution images with high-quality resampling and
+ *   a gentle edge-preserving sharpen filter, outputting lossless PNG.
+ */
+export async function enhanceImageDataUrlForPrint(
+  src: string,
+  targetMinLongEdge = 2400,
+  maxLongEdge = 4800
+): Promise<string> {
+  const resolved = (await ensureDataUrl(src)) || src;
+  return await new Promise<string>((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      const iw = img.naturalWidth || img.width;
+      const ih = img.naturalHeight || img.height;
+      if (!iw || !ih) {
+        resolve(resolved);
+        return;
+      }
+
+      const longEdge = Math.max(iw, ih);
+      let scale = 1;
+      if (longEdge < targetMinLongEdge) {
+        scale = Math.min(2.5, targetMinLongEdge / longEdge);
+      } else if (longEdge > maxLongEdge) {
+        scale = maxLongEdge / longEdge;
+      }
+
+      const tw = Math.round(iw * scale);
+      const th = Math.round(ih * scale);
+
+      // If already crisp and within bounds, keep original lossless/native data directly
+      if (scale === 1 && longEdge >= targetMinLongEdge) {
+        resolve(resolved);
+        return;
+      }
+
+      const canvas = document.createElement('canvas');
+      canvas.width = tw;
+      canvas.height = th;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        resolve(resolved);
+        return;
+      }
+
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, 0, 0, tw, th);
+
+      if (scale > 1.05 && tw * th <= 8_000_000) {
+        try {
+          applyGentleSharpen(ctx, tw, th, scale > 1.5 ? 0.11 : 0.08);
+        } catch {
+          // Ignore canvas readback restriction (tainted CORS image)
+        }
+      }
+
+      try {
+        resolve(canvas.toDataURL('image/png'));
+      } catch {
+        resolve(resolved);
+      }
+    };
+    img.onerror = () => resolve(resolved);
+    img.src = resolved;
+  });
+}
