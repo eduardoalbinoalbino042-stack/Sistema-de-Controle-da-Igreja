@@ -75,11 +75,11 @@ const DEFAULT_SITE_LINKS: ImageSiteLink[] = [
     createdAt: '2027-01-01T00:00:02.000Z',
   },
   {
-    id: 'default-4kwallpapers',
-    name: '4KWallpapers — Natureza 4K e 8K',
-    url: 'https://4kwallpapers.com/nature/',
+    id: 'default-pinterest',
+    name: 'Pinterest — Ideias e Fundos',
+    url: 'https://br.pinterest.com',
     category: 'Sites 8K grátis',
-    note: 'Paisagens panorâmicas em resolução 4K/5K/8K.',
+    note: 'Ótimo para buscar referências, molduras e fundos criativos.',
     isDefault: true,
     createdAt: '2027-01-01T00:00:03.000Z',
   },
@@ -299,8 +299,10 @@ function buildSearchUrlForSite(baseUrl: string, query: string, useEnglish: boole
         ? `https://pixabay.com/images/search/${encoded}/`
         : `https://pixabay.com/pt/images/search/${encoded}/`;
     }
-    if (host.includes('4kwallpapers.com')) {
-      return `https://4kwallpapers.com/search/?q=${encoded}`;
+    if (host.includes('pinterest.com')) {
+      return useEnglish
+        ? `https://www.pinterest.com/search/pins/?q=${encoded}`
+        : `https://br.pinterest.com/search/pins/?q=${encoded}`;
     }
     if (host.includes('stock.adobe.com')) {
       return useEnglish
@@ -338,6 +340,7 @@ function readSavedLinks(): ImageSiteLink[] {
         Boolean(item && typeof item.id === 'string' && typeof item.name === 'string' && typeof item.url === 'string')
     );
     const adobeStockDefault = DEFAULT_SITE_LINKS.find((d) => d.id === 'default-adobe-stock');
+    const pinterestDefault = DEFAULT_SITE_LINKS.find((d) => d.id === 'default-pinterest');
     let migrated = false;
     const next = filtered.map((item) => {
       if (
@@ -346,6 +349,13 @@ function readSavedLinks(): ImageSiteLink[] {
       ) {
         migrated = true;
         return adobeStockDefault;
+      }
+      if (
+        pinterestDefault &&
+        (item.id === 'default-4kwallpapers' || item.url.includes('4kwallpapers.com/nature'))
+      ) {
+        migrated = true;
+        return pinterestDefault;
       }
       return item;
     });
