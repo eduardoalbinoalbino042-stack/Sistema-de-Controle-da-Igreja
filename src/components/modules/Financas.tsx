@@ -89,7 +89,17 @@ const CreditCardChip = () => (
   </div>
 );
 
-export default function Financas() {
+export interface FinancasInitialNav {
+  tab?: 'overview' | 'transactions' | 'invoices';
+  focusPending?: boolean;
+  triggerKey?: number;
+}
+
+interface FinancasProps {
+  initialNav?: FinancasInitialNav | null;
+}
+
+export default function Financas({ initialNav }: FinancasProps) {
   const { user } = useAuth();
   const [configs, setConfigs] = useState<CreditCardConfig[]>([]);
   const [activeConfig, setActiveConfig] = useState<CreditCardConfig | null>(null);
@@ -103,7 +113,9 @@ export default function Financas() {
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [allTransactions, setAllTransactions] = useState<Transaction[]>([]);
-  const [activeTab, setActiveTab] = useState<'overview' | 'transactions' | 'invoices'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'transactions' | 'invoices'>(
+    initialNav?.tab || 'overview'
+  );
   const [chartMonth, setChartMonth] = useState(new Date().getMonth());
   const [chartYear, setChartYear] = useState(new Date().getFullYear());
   const [expandedGroups, setExpandedGroups] = useState<string[]>([]);
@@ -113,6 +125,38 @@ export default function Financas() {
   const [isPixContactModalOpen, setIsPixContactModalOpen] = useState(false);
   const [txDate, setTxDate] = useState(() => new Date().toISOString().split('T')[0]);
   const isInitialLoad = React.useRef(true);
+  const pendingAppliedRef = React.useRef<number | null>(null);
+
+  const todayStr = new Date().toISOString().split('T')[0];
+  const pendingInvoices = React.useMemo(
+    () =>
+      invoices
+        .filter((i) => i.status !== 'Paga' && Boolean(i.dueDate) && i.dueDate <= todayStr)
+        .sort((a, b) => (a.dueDate || '').localeCompare(b.dueDate || '')),
+    [invoices, todayStr]
+  );
+
+  useEffect(() => {
+    if (initialNav?.tab) {
+      setActiveTab(initialNav.tab);
+    }
+  }, [initialNav?.tab, initialNav?.triggerKey]);
+
+  useEffect(() => {
+    if (!initialNav?.focusPending) return;
+    const key = initialNav.triggerKey ?? 1;
+    if (pendingAppliedRef.current === key) return;
+    if (pendingInvoices.length === 0) return;
+
+    const first = pendingInvoices[0];
+    setActiveTab('invoices');
+    setChartYear(first.year);
+    const ids = pendingInvoices.map((i) => i.id).filter((id): id is string => Boolean(id));
+    if (ids.length > 0) {
+      setExpandedInvoices((prev) => Array.from(new Set([...prev, ...ids])));
+    }
+    pendingAppliedRef.current = key;
+  }, [initialNav?.focusPending, initialNav?.triggerKey, pendingInvoices]);
 
   // Sync chart year/month with active invoice when it changes
   useEffect(() => {
@@ -810,7 +854,13 @@ export default function Financas() {
                 activeTab === 'invoices' ? 'text-indigo-600 border-indigo-600' : 'text-slate-400 border-transparent hover:text-indigo-500'
               }`}
             >
-              <FileText className="w-5 h-5" /> Faturas
+              <FileText className="w-5 h-5" />
+              <span>Faturas</span>
+              {pendingInvoices.length > 0 && (
+                <span className="px-1.5 py-0.5 rounded-md bg-rose-500/15 text-rose-600 dark:text-rose-400 text-[10px] font-bold tabular-nums leading-none">
+                  {pendingInvoices.length}
+                </span>
+              )}
             </button>
           </nav>
         </div>
@@ -1398,6 +1448,50 @@ export default function Financas() {
                 </ModernYearPicker>
               </div>
             </div>
+
+            {pendingInvoices.length > 0 && (
+              <div className="bg-amber-50/90 dark:bg-amber-950/25 border border-amber-200 dark:border-amber-700/50 rounded-xl p-3.5 space-y-2.5">
+                <div className="flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+                  <p className="text-xs font-bold text-amber-950 dark:text-amber-100">
+                    {pendingInvoices.length} fatura(s) pendente(s) — atrasadas ou vencendo hoje
+                  </p>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                  {pendingInvoices.map((inv) => {
+                    const isOverdue = inv.dueDate < todayStr;
+                    return (
+                      <button
+                        key={inv.id}
+                        type="button"
+                        onClick={() => {
+                          setChartYear(inv.year);
+                          if (inv.id) {
+                            setExpandedInvoices((prev) =>
+                              prev.includes(inv.id!) ? prev : [...prev, inv.id!]
+                            );
+                          }
+                        }}
+                        className="text-left bg-white/90 dark:bg-slate-900/80 hover:bg-white dark:hover:bg-slate-900 border border-amber-200/80 dark:border-amber-800/50 rounded-lg px-3 py-2 flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                      >
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-slate-900 dark:text-white capitalize truncate">
+                            {format(new Date(inv.year, inv.month, 1), 'MMMM yyyy', { locale: ptBR })}
+                          </p>
+                          <p className={`text-[10.5px] font-semibold tabular-nums mt-0.5 ${isOverdue ? 'text-rose-600 dark:text-rose-400' : 'text-amber-700 dark:text-amber-300'}`}>
+                            {isOverdue ? 'Atrasada' : 'Vence hoje'} · {format(parseISO(inv.dueDate), 'dd/MM/yyyy')} ·{' '}
+                            {inv.totalAmount.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 2 })}
+                          </p>
+                        </div>
+                        <span className="text-[10.5px] font-bold text-indigo-600 dark:text-indigo-400 shrink-0">
+                          Abrir
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
             <div className="space-y-1.5">
               {Array.from({ length: 12 }).map((_, monthIndex) => {
                 const inv = invoices.find(i => i.year === chartYear && i.month === monthIndex);
@@ -1434,8 +1528,20 @@ export default function Financas() {
                   );
                 }
 
+                const isOverdueInv = inv.status !== 'Paga' && Boolean(inv.dueDate) && inv.dueDate < todayStr;
+                const isTodayInv = inv.status !== 'Paga' && Boolean(inv.dueDate) && inv.dueDate === todayStr;
+
                 return (
-                  <div key={inv.id} className="bg-slate-50/50 dark:bg-slate-800/10 rounded-xl border border-slate-100 dark:border-slate-800 overflow-hidden shadow-sm transition-all">
+                  <div
+                    key={inv.id}
+                    className={`rounded-xl border overflow-hidden shadow-sm transition-all ${
+                      isOverdueInv
+                        ? 'bg-rose-50/50 dark:bg-rose-950/15 border-rose-200 dark:border-rose-800/50 border-l-4 border-l-rose-500'
+                        : isTodayInv
+                          ? 'bg-amber-50/50 dark:bg-amber-950/15 border-amber-200 dark:border-amber-800/50 border-l-4 border-l-amber-500'
+                          : 'bg-slate-50/50 dark:bg-slate-800/10 border-slate-100 dark:border-slate-800'
+                    }`}
+                  >
                     <div 
                       onClick={() => setExpandedInvoices(prev => isExpanded ? prev.filter(id => id !== inv.id) : [...prev, inv.id!])}
                       className="flex items-center justify-between py-2 px-6 cursor-pointer hover:bg-slate-100/50 dark:hover:bg-slate-800/30 transition-colors"
@@ -1449,13 +1555,16 @@ export default function Financas() {
                             <h3 className="text-[11px] font-black text-slate-900 dark:text-white uppercase tracking-tight leading-none">
                               {format(new Date(inv.year, inv.month, 1), 'MMMM yyyy', { locale: ptBR })}
                             </h3>
-                            <p className="text-[8px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">Venc: {format(parseISO(inv.dueDate), 'dd/MM/yyyy')}</p>
+                            <p className={`text-[8px] font-bold uppercase tracking-widest mt-0.5 ${isOverdueInv ? 'text-rose-600 dark:text-rose-400' : isTodayInv ? 'text-amber-600 dark:text-amber-400' : 'text-slate-400'}`}>
+                              Venc: {format(parseISO(inv.dueDate), 'dd/MM/yyyy')}
+                              {isOverdueInv ? ' · ATRASADA' : isTodayInv ? ' · VENCE HOJE' : ''}
+                            </p>
                           </div>
                           <div className="flex items-center gap-1.5">
                             <span className={`text-[8px] font-black uppercase tracking-widest px-2.5 py-1 rounded-full shadow-sm ${
-                              inv.status === 'Paga' ? 'bg-emerald-500 text-white' : 'bg-amber-500 text-white'
+                              inv.status === 'Paga' ? 'bg-emerald-500 text-white' : isOverdueInv ? 'bg-rose-500 text-white' : 'bg-amber-500 text-white'
                             }`}>
-                              {inv.status}
+                              {isOverdueInv ? 'Atrasada' : isTodayInv ? 'Vence Hoje' : inv.status}
                             </span>
                             {inv.status === 'Aberta' && (
                               <button

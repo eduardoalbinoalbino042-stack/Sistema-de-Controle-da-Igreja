@@ -182,7 +182,7 @@ export default function App() {
       case 'caixa':
         return <Caixa />;
       case 'financas':
-        return <Financas />;
+        return <Financas initialNav={targetData} />;
       case 'fornecedor':
         return <Fornecedor />;
       case 'credencial':
@@ -194,13 +194,13 @@ export default function App() {
       case 'certificado':
         return <Certificado />;
       case 'secretaria':
-        return <Secretaria />;
+        return <Secretaria initialNav={targetData} />;
       case 'configuracoes':
         return <Settings />;
       case 'selecionar':
         return <BuscaCep />;
       case 'saude':
-        return <Saude />;
+        return <Saude initialNav={targetData} />;
       case 'envelope':
         return <Envelope />;
       default:

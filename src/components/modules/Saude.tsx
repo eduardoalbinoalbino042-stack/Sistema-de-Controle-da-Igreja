@@ -122,7 +122,18 @@ interface ExamSeries {
   trendLabel?: 'melhorou' | 'piorou' | 'estavel';
 }
 
-export default function Saude() {
+export interface SaudeInitialNav {
+  tab?: 'overview' | 'visits';
+  focusPending?: boolean;
+  pendingType?: 'attention' | 'returns';
+  triggerKey?: number;
+}
+
+interface SaudeProps {
+  initialNav?: SaudeInitialNav | null;
+}
+
+export default function Saude({ initialNav }: SaudeProps) {
   const { user } = useAuth();
   const [profiles, setProfiles] = useState<HealthProfile[]>([]);
   const [exams, setExams] = useState<HealthExam[]>([]);
@@ -130,8 +141,11 @@ export default function Saude() {
   const [loading, setLoading] = useState(true);
 
   const [selectedProfileId, setSelectedProfileId] = useState<string>('');
-  const [activeTab, setActiveTab] = useState<'overview' | 'compare' | 'history' | 'visits'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'compare' | 'history' | 'visits'>(
+    initialNav?.tab || 'overview'
+  );
   const [selectedChartKey, setSelectedChartKey] = useState<string>('');
+  const pendingAppliedRef = React.useRef<number | null>(null);
 
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
@@ -316,6 +330,83 @@ export default function Saude() {
       }).length,
     [profiles, profileStatsMap]
   );
+
+  const attentionDetails = useMemo(() => {
+    const profileMap = new Map(profiles.map((p) => [p.id, p]));
+    const items: Array<{
+      profileId: string;
+      profileName: string;
+      groupKey: string;
+      examName: string;
+      value: number;
+      unit: string;
+      ratingLabel: string;
+      examDate: string;
+    }> = [];
+
+    Object.entries(profileStatsMap).forEach(([profileId, entry]) => {
+      const profile = profileMap.get(profileId);
+      if (!profile) return;
+      entry.latestByType.forEach((latest, groupKey) => {
+        if (latest.rating !== 'otimo' && latest.rating !== 'bom') {
+          items.push({
+            profileId,
+            profileName: profile.name,
+            groupKey,
+            examName: latest.examName,
+            value: latest.value,
+            unit: latest.unit,
+            ratingLabel: latest.ratingLabel,
+            examDate: latest.examDate,
+          });
+        }
+      });
+    });
+
+    return items.sort((a, b) => (b.examDate || '').localeCompare(a.examDate || ''));
+  }, [profiles, profileStatsMap]);
+
+  const upcomingReturnDetails = useMemo(() => {
+    const profileMap = new Map(profiles.map((p) => [p.id, p]));
+    const now = new Date();
+    const todayStr = now.toISOString().split('T')[0];
+    const in30Days = new Date(now.getTime() + 30 * 86400000).toISOString().split('T')[0];
+
+    return visits
+      .filter((v) => v.status !== 'Cancelada' && v.nextReturnDate && v.nextReturnDate >= todayStr && v.nextReturnDate <= in30Days)
+      .map((v) => ({
+        visitId: v.id,
+        profileId: v.profileId,
+        profileName: profileMap.get(v.profileId)?.name || 'Paciente',
+        nextReturnDate: v.nextReturnDate!,
+        doctor: v.doctor,
+        specialty: v.specialty,
+      }))
+      .sort((a, b) => a.nextReturnDate.localeCompare(b.nextReturnDate));
+  }, [profiles, visits]);
+
+  useEffect(() => {
+    if (loading || !initialNav?.focusPending) return;
+    const key = initialNav.triggerKey ?? 1;
+    if (pendingAppliedRef.current === key) return;
+
+    if (initialNav.pendingType === 'attention' && attentionDetails.length > 0) {
+      setProfileStatusFilter('attention');
+      setSelectedProfileId(attentionDetails[0].profileId);
+      setSelectedChartKey(attentionDetails[0].groupKey);
+      setActiveTab('overview');
+      setMobileView('detail');
+      pendingAppliedRef.current = key;
+    } else if (initialNav.pendingType === 'returns' && upcomingReturnDetails.length > 0) {
+      setProfileStatusFilter('all');
+      setSelectedProfileId(upcomingReturnDetails[0].profileId);
+      setActiveTab('visits');
+      setMobileView('detail');
+      pendingAppliedRef.current = key;
+    } else if (profiles.length > 0 && exams.length >= 0) {
+      pendingAppliedRef.current = key;
+    }
+  }, [loading, initialNav, attentionDetails, upcomingReturnDetails, profiles.length, exams.length]);
 
   const profileExams = useMemo(() => {
     if (!activeProfile) return [];
@@ -963,6 +1054,96 @@ export default function Saude() {
             )}
           </div>
         </div>
+
+        {/* Pending Attention & Upcoming Returns Callout Banner */}
+        {(attentionDetails.length > 0 || upcomingReturnDetails.length > 0) && (
+          <div className="bg-amber-50/90 dark:bg-amber-950/25 border border-amber-200 dark:border-amber-700/50 rounded-2xl p-3.5 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="w-7 h-7 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
+                  <AlertTriangle className="w-4 h-4" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-amber-950 dark:text-amber-100 leading-tight">
+                    {[
+                      attentionDetails.length > 0 ? `${attentionDetails.length} indicador(es) com atenção` : '',
+                      upcomingReturnDetails.length > 0 ? `${upcomingReturnDetails.length} retorno(s) em até 30 dias` : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </p>
+                  <p className="text-[11px] text-amber-800/80 dark:text-amber-300/80">
+                    Clique em um item para abrir diretamente o prontuário correspondente.
+                  </p>
+                </div>
+              </div>
+              {attentionDetails.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setProfileStatusFilter((prev) => (prev === 'attention' ? 'all' : 'attention'))
+                  }
+                  className="h-8 px-3 rounded-xl bg-white dark:bg-slate-900 border border-amber-300/80 dark:border-amber-700/60 text-[11px] font-bold text-amber-800 dark:text-amber-200 hover:bg-amber-100/70 dark:hover:bg-amber-900/30 transition-colors cursor-pointer shrink-0"
+                >
+                  {profileStatusFilter === 'attention' ? 'Mostrar todas as pessoas' : 'Filtrar pessoas c/ atenção'}
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+              {attentionDetails.slice(0, 6).map((item) => (
+                <button
+                  key={`${item.profileId}-${item.groupKey}`}
+                  type="button"
+                  onClick={() => {
+                    setSelectedProfileId(item.profileId);
+                    setSelectedChartKey(item.groupKey);
+                    setActiveTab('overview');
+                    setMobileView('detail');
+                  }}
+                  className="text-left bg-white/90 dark:bg-slate-900/80 hover:bg-white dark:hover:bg-slate-900 border border-amber-200/80 dark:border-amber-800/50 rounded-xl px-3 py-2 flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                      {item.profileName} · {item.examName}
+                    </p>
+                    <p className="text-[10.5px] font-semibold text-amber-700 dark:text-amber-300 tabular-nums mt-0.5 truncate">
+                      {formatNumber(item.value)} {item.unit} ({item.ratingLabel}) · {formatDateBR(item.examDate)}
+                    </p>
+                  </div>
+                  <span className="text-[10.5px] font-bold text-blue-600 dark:text-blue-400 shrink-0">
+                    Ver
+                  </span>
+                </button>
+              ))}
+
+              {upcomingReturnDetails.slice(0, 3).map((ret) => (
+                <button
+                  key={ret.visitId}
+                  type="button"
+                  onClick={() => {
+                    setSelectedProfileId(ret.profileId);
+                    setActiveTab('visits');
+                    setMobileView('detail');
+                  }}
+                  className="text-left bg-white/90 dark:bg-slate-900/80 hover:bg-white dark:hover:bg-slate-900 border border-blue-200/80 dark:border-blue-800/50 rounded-xl px-3 py-2 flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                      Retorno · {ret.profileName}
+                    </p>
+                    <p className="text-[10.5px] font-semibold text-blue-700 dark:text-blue-300 tabular-nums mt-0.5 truncate">
+                      {formatDateBR(ret.nextReturnDate)} · {ret.doctor}{ret.specialty ? ` (${ret.specialty})` : ''}
+                    </p>
+                  </div>
+                  <span className="text-[10.5px] font-bold text-blue-600 dark:text-blue-400 shrink-0">
+                    Consulta
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Empty State if no person registered yet */}
         {profiles.length === 0 ? (

@@ -110,7 +110,12 @@ const EMPTY_FORM = {
   status: 'Primeira Visita' as VisitorStatus,
 };
 
-export default function Visitantes() {
+interface VisitantesProps {
+  focusPending?: boolean;
+  triggerKey?: number;
+}
+
+export default function Visitantes({ focusPending, triggerKey }: VisitantesProps) {
   const { user } = useAuth();
   const [visitors, setVisitors] = useState<Visitor[]>([]);
   const [loading, setLoading] = useState(true);
@@ -118,6 +123,15 @@ export default function Visitantes() {
 
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | VisitorStatus>('all');
+  const [onlyPendingFilter, setOnlyPendingFilter] = useState(Boolean(focusPending));
+
+  useEffect(() => {
+    if (focusPending) {
+      setOnlyPendingFilter(true);
+      setSearch('');
+      setStatusFilter('all');
+    }
+  }, [focusPending, triggerKey]);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingVisitor, setEditingVisitor] = useState<Visitor | null>(null);
@@ -172,9 +186,15 @@ export default function Visitantes() {
     };
   }, [user?.uid]);
 
+  const pendingVisitors = useMemo(
+    () => visitors.filter((v) => v.status === 'Primeira Visita' || v.status === 'Em Contato'),
+    [visitors]
+  );
+
   const filteredVisitors = useMemo(() => {
     const term = search.trim().toLowerCase();
     return visitors.filter((v) => {
+      if (onlyPendingFilter && v.status !== 'Primeira Visita' && v.status !== 'Em Contato') return false;
       if (statusFilter !== 'all' && v.status !== statusFilter) return false;
       if (!term) return true;
       return (
@@ -184,7 +204,7 @@ export default function Visitantes() {
         (v.prayerRequest || '').toLowerCase().includes(term)
       );
     });
-  }, [visitors, search, statusFilter]);
+  }, [visitors, search, statusFilter, onlyPendingFilter]);
 
   const stats = useMemo(() => {
     const counts = {
@@ -343,6 +363,57 @@ export default function Visitantes() {
         </div>
       </div>
 
+      {/* Pending Visitors Return Banner */}
+      {pendingVisitors.length > 0 && (
+        <div className="bg-amber-50/90 dark:bg-amber-950/25 border border-amber-200 dark:border-amber-700/50 rounded-2xl p-3.5 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="w-7 h-7 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
+                <Clock className="w-4 h-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-amber-950 dark:text-amber-100 leading-tight">
+                  {pendingVisitors.length} visitante(s) aguardando retorno ou acompanhamento
+                </p>
+                <p className="text-[11px] text-amber-800/80 dark:text-amber-300/80">
+                  {onlyPendingFilter
+                    ? 'Exibindo apenas visitantes em 1ª Visita ou Em Contato.'
+                    : 'Clique em um visitante para atualizar o contato ou filtre a lista.'}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setOnlyPendingFilter((prev) => !prev)}
+              className="h-8 px-3 rounded-xl bg-white dark:bg-slate-900 border border-amber-300/80 dark:border-amber-700/60 text-[11px] font-bold text-amber-800 dark:text-amber-200 hover:bg-amber-100/70 dark:hover:bg-amber-900/30 transition-colors cursor-pointer shrink-0"
+            >
+              {onlyPendingFilter ? 'Mostrar todos os visitantes' : 'Filtrar aguardando retorno'}
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+            {pendingVisitors.slice(0, 6).map((v) => (
+              <button
+                key={v.id}
+                type="button"
+                onClick={() => openEditModal(v)}
+                className="text-left bg-white/90 dark:bg-slate-900/80 hover:bg-white dark:hover:bg-slate-900 border border-amber-200/80 dark:border-amber-800/50 rounded-xl px-3 py-2 flex items-center justify-between gap-2 transition-colors cursor-pointer"
+              >
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-slate-900 dark:text-white truncate">{v.name}</p>
+                  <p className="text-[10.5px] font-semibold text-amber-700 dark:text-amber-300 tabular-nums mt-0.5 truncate">
+                    {v.status} · Visita em {formatDateBR(v.visitDate)}
+                  </p>
+                </div>
+                <span className="text-[10.5px] font-bold text-emerald-600 dark:text-emerald-400 shrink-0">
+                  Abrir
+                </span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       {/* Filters & Actions Toolbar */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 rounded-2xl p-3 sm:p-4 shadow-xs">
         <div className="flex flex-wrap items-center gap-2.5">
@@ -439,9 +510,17 @@ export default function Visitantes() {
                 {filteredVisitors.map((item) => {
                   const initial = (item.name || '?').trim().charAt(0).toUpperCase();
                   const waLink = buildWhatsAppLink(item.phone, item.name, churchName);
+                  const isPending = item.status === 'Primeira Visita' || item.status === 'Em Contato';
 
                   return (
-                    <tr key={item.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
+                    <tr
+                      key={item.id}
+                      className={`transition-colors ${
+                        isPending
+                          ? 'bg-amber-50/40 dark:bg-amber-950/15 hover:bg-amber-50/75 dark:hover:bg-amber-950/25 border-l-2 border-l-amber-500'
+                          : 'hover:bg-slate-50/80 dark:hover:bg-slate-800/40'
+                      }`}
+                    >
                       <td className="py-3 px-4">
                         <div className="flex items-center gap-2.5 min-w-0">
                           <span className="w-8 h-8 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-xs font-bold flex items-center justify-center shrink-0">

@@ -212,7 +212,12 @@ const EMPTY_FORM = {
   notes: '',
 };
 
-export default function Documentos() {
+interface DocumentosProps {
+  focusPending?: boolean;
+  triggerKey?: number;
+}
+
+export default function Documentos({ focusPending, triggerKey }: DocumentosProps) {
   const { user } = useAuth();
   const [documents, setDocuments] = useState<SecretaryDocument[]>([]);
   const [loading, setLoading] = useState(true);
@@ -221,6 +226,16 @@ export default function Documentos() {
   const [search, setSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<'all' | DocCategory>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | DocStatus>('all');
+  const [onlyExpiringFilter, setOnlyExpiringFilter] = useState(Boolean(focusPending));
+
+  useEffect(() => {
+    if (focusPending) {
+      setOnlyExpiringFilter(true);
+      setSearch('');
+      setCategoryFilter('all');
+      setStatusFilter('all');
+    }
+  }, [focusPending, triggerKey]);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingDoc, setEditingDoc] = useState<SecretaryDocument | null>(null);
@@ -298,9 +313,27 @@ export default function Documentos() {
       ? String(churchData.logos[0]).trim()
       : '';
 
+  const isDocPendingAlert = (d: SecretaryDocument) => {
+    if (d.status === 'Arquivado') return false;
+    if (d.status === 'Vencido') return true;
+    const days = daysUntil(d.expirationDate);
+    return days !== null && days <= 30;
+  };
+
+  const alertDocs = useMemo(() => {
+    return documents
+      .filter(isDocPendingAlert)
+      .sort((a, b) => {
+        const da = daysUntil(a.expirationDate) ?? -9999;
+        const db = daysUntil(b.expirationDate) ?? -9999;
+        return da - db;
+      });
+  }, [documents]);
+
   const filteredDocs = useMemo(() => {
     const term = search.trim().toLowerCase();
     return documents.filter((d) => {
+      if (onlyExpiringFilter && !isDocPendingAlert(d)) return false;
       if (categoryFilter !== 'all' && d.category !== categoryFilter) return false;
       if (statusFilter !== 'all' && d.status !== statusFilter) return false;
       if (!term) return true;
@@ -311,7 +344,7 @@ export default function Documentos() {
         (d.content || '').toLowerCase().includes(term)
       );
     });
-  }, [documents, search, categoryFilter, statusFilter]);
+  }, [documents, search, categoryFilter, statusFilter, onlyExpiringFilter]);
 
   const stats = useMemo(() => {
     let vigentes = 0;
@@ -320,8 +353,7 @@ export default function Documentos() {
     documents.forEach((d) => {
       if (d.status === 'Vigente') vigentes++;
       if (d.status === 'Pendente') pendentes++;
-      const days = daysUntil(d.expirationDate);
-      if (d.status === 'Vencido' || (days !== null && days <= 30 && d.status !== 'Arquivado')) {
+      if (isDocPendingAlert(d)) {
         alertaVencimento++;
       }
     });
@@ -1027,7 +1059,16 @@ export default function Documentos() {
             <p className="text-lg font-bold text-slate-900 dark:text-white tabular-nums leading-tight">{stats.pendentes}</p>
           </div>
         </div>
-        <div className="bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 rounded-2xl px-4 py-3 flex items-center gap-3 shadow-xs">
+        <button
+          type="button"
+          onClick={() => setOnlyExpiringFilter((prev) => !prev)}
+          className={`text-left bg-white dark:bg-slate-900 rounded-2xl px-4 py-3 flex items-center gap-3 shadow-xs transition-all cursor-pointer border ${
+            onlyExpiringFilter
+              ? 'border-rose-500 ring-2 ring-rose-500/20'
+              : 'border-slate-200/70 dark:border-slate-800 hover:border-rose-400/60'
+          }`}
+          title="Clique para filtrar somente documentos vencidos ou vencendo em até 30 dias"
+        >
           <span className="w-9 h-9 rounded-xl bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
             <AlertTriangle className="w-4.5 h-4.5" />
           </span>
@@ -1035,8 +1076,75 @@ export default function Documentos() {
             <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">Vencendo / Venc.</p>
             <p className="text-lg font-bold text-slate-900 dark:text-white tabular-nums leading-tight">{stats.alertaVencimento}</p>
           </div>
-        </div>
+        </button>
       </div>
+
+      {/* Expiring / Expired Documents Pending Alert Banner */}
+      {alertDocs.length > 0 && (
+        <div className="bg-amber-50/90 dark:bg-amber-950/25 border border-amber-200 dark:border-amber-700/50 rounded-2xl p-3.5 space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="w-7 h-7 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
+                <AlertTriangle className="w-4 h-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-amber-950 dark:text-amber-100 leading-tight">
+                  {alertDocs.length} documento(s) vencido(s) ou vencendo em até 30 dias
+                </p>
+                <p className="text-[11px] text-amber-800/80 dark:text-amber-300/80">
+                  {onlyExpiringFilter
+                    ? 'Exibindo somente os documentos em alerta abaixo.'
+                    : 'Clique em um documento para editar ou filtre a tabela.'}
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setOnlyExpiringFilter((prev) => !prev)}
+              className="h-8 px-3 rounded-xl bg-white dark:bg-slate-900 border border-amber-300/80 dark:border-amber-700/60 text-[11px] font-bold text-amber-800 dark:text-amber-200 hover:bg-amber-100/70 dark:hover:bg-amber-900/30 transition-colors cursor-pointer shrink-0"
+            >
+              {onlyExpiringFilter ? 'Mostrar todos os documentos' : 'Filtrar só pendentes'}
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+            {alertDocs.slice(0, 6).map((docItem) => {
+              const expDays = daysUntil(docItem.expirationDate);
+              const isExp = docItem.status === 'Vencido' || (expDays !== null && expDays < 0);
+              const label =
+                expDays === null
+                  ? 'Status: Vencido'
+                  : expDays < 0
+                    ? `Vencido há ${Math.abs(expDays)}d`
+                    : expDays === 0
+                      ? 'Vence hoje'
+                      : `Vence em ${expDays}d`;
+
+              return (
+                <button
+                  key={docItem.id}
+                  type="button"
+                  onClick={() => openEditModal(docItem)}
+                  className="text-left bg-white/90 dark:bg-slate-900/80 hover:bg-white dark:hover:bg-slate-900 border border-amber-200/80 dark:border-amber-800/50 rounded-xl px-3 py-2 flex items-center justify-between gap-2 transition-colors cursor-pointer"
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                      {docItem.title}
+                    </p>
+                    <p className={`text-[10.5px] font-semibold tabular-nums mt-0.5 ${isExp ? 'text-rose-600 dark:text-rose-400' : 'text-amber-700 dark:text-amber-300'}`}>
+                      {label}
+                      {docItem.expirationDate ? ` · ${formatDateBR(docItem.expirationDate)}` : ''}
+                    </p>
+                  </div>
+                  <span className="text-[10.5px] font-bold text-indigo-600 dark:text-indigo-400 shrink-0">
+                    Abrir
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Filters & Actions Toolbar */}
       <div className="bg-white dark:bg-slate-900 border border-slate-200/70 dark:border-slate-800 rounded-2xl p-3 sm:p-4 shadow-xs space-y-3">
@@ -1162,12 +1270,21 @@ export default function Documentos() {
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {filteredDocs.map((item) => {
                   const expDays = daysUntil(item.expirationDate);
-                  const isExpired = expDays !== null && expDays < 0 && item.status !== 'Arquivado';
-                  const isExpiringSoon = expDays !== null && expDays >= 0 && expDays <= 30 && item.status !== 'Arquivado';
+                  const isExpired = (expDays !== null && expDays < 0 && item.status !== 'Arquivado') || item.status === 'Vencido';
+                  const isExpiringSoon = expDays !== null && expDays >= 0 && expDays <= 30 && item.status !== 'Arquivado' && !isExpired;
                   const hasUrl = isSafeHttpUrl(item.externalUrl);
 
                   return (
-                    <tr key={item.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
+                    <tr
+                      key={item.id}
+                      className={`transition-colors ${
+                        isExpired
+                          ? 'bg-rose-50/50 dark:bg-rose-950/15 hover:bg-rose-50/80 dark:hover:bg-rose-950/25 border-l-2 border-l-rose-500'
+                          : isExpiringSoon
+                            ? 'bg-amber-50/50 dark:bg-amber-950/15 hover:bg-amber-50/80 dark:hover:bg-amber-950/25 border-l-2 border-l-amber-500'
+                            : 'hover:bg-slate-50/80 dark:hover:bg-slate-800/40'
+                      }`}
+                    >
                       <td className="py-3 px-4">
                         <div className="flex flex-col min-w-0">
                           <span className="text-xs font-bold text-slate-900 dark:text-slate-100 leading-snug">

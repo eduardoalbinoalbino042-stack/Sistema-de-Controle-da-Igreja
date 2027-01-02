@@ -245,7 +245,9 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
 
     const pendingVisitors = visitors.filter((v) => v.status === 'Primeira Visita' || v.status === 'Em Contato');
     const expiringDocs = secDocs.filter(
-      (d) => d.status !== 'Arquivado' && d.expirationDate && d.expirationDate <= in30Days
+      (d) =>
+        d.status !== 'Arquivado' &&
+        (d.status === 'Vencido' || Boolean(d.expirationDate && d.expirationDate <= in30Days))
     );
 
     return {
@@ -692,7 +694,14 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
 
             {/* Pendências */}
             <div
-              onClick={() => onNavigate && onNavigate('financas')}
+              onClick={() => {
+                if (!onNavigate) return;
+                const hasInvoiceAlert = todayData.overdue.length + todayData.todayBills.length > 0;
+                onNavigate(
+                  'financas',
+                  hasInvoiceAlert ? { tab: 'invoices', focusPending: true, triggerKey: Date.now() } : undefined
+                );
+              }}
               className="bg-white dark:bg-slate-900/40 border border-slate-200/70 dark:border-slate-800/60 rounded-xl px-3.5 py-2.5 cursor-pointer hover:border-orange-500/50 hover:shadow-sm transition-all flex flex-col justify-between min-h-[82px]"
             >
               <div className="flex items-center justify-between gap-2 mb-1.5">
@@ -770,7 +779,26 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
           {/* Saúde & Secretaria Integrated Summary Row */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
             <div
-              onClick={() => onNavigate && onNavigate('saude')}
+              onClick={() => {
+                if (!onNavigate) return;
+                if (todayData.attentionExamsCount > 0) {
+                  onNavigate('saude', {
+                    tab: 'overview',
+                    focusPending: true,
+                    pendingType: 'attention',
+                    triggerKey: Date.now(),
+                  });
+                } else if (todayData.upcomingReturnsCount > 0) {
+                  onNavigate('saude', {
+                    tab: 'visits',
+                    focusPending: true,
+                    pendingType: 'returns',
+                    triggerKey: Date.now(),
+                  });
+                } else {
+                  onNavigate('saude');
+                }
+              }}
               className="bg-white dark:bg-slate-900/40 border border-slate-200/70 dark:border-slate-800/60 rounded-xl px-3.5 py-2.5 cursor-pointer hover:border-blue-500/50 hover:shadow-sm transition-all flex items-center justify-between gap-3"
             >
               <div className="flex items-center gap-3 min-w-0">
@@ -783,8 +811,18 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
                       Saúde e Retornos
                     </h3>
                     <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
-                    <span className={`text-[11px] font-semibold tabular-nums ${todayData.attentionExamsCount > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
-                      {todayData.attentionExamsCount > 0 ? `${todayData.attentionExamsCount} atenção` : 'Em dia'}
+                    <span
+                      className={`text-[11px] font-semibold tabular-nums ${
+                        todayData.attentionExamsCount > 0 || todayData.upcomingReturnsCount > 0
+                          ? 'text-amber-600 dark:text-amber-400'
+                          : 'text-emerald-600 dark:text-emerald-400'
+                      }`}
+                    >
+                      {todayData.attentionExamsCount > 0
+                        ? `${todayData.attentionExamsCount} atenção`
+                        : todayData.upcomingReturnsCount > 0
+                          ? `${todayData.upcomingReturnsCount} retorno(s)`
+                          : 'Em dia'}
                     </span>
                   </div>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate tabular-nums">
@@ -796,7 +834,24 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
             </div>
 
             <div
-              onClick={() => onNavigate && onNavigate('secretaria')}
+              onClick={() => {
+                if (!onNavigate) return;
+                if (todayData.expiringDocsCount > 0) {
+                  onNavigate('secretaria', {
+                    tab: 'documentos',
+                    focusPending: true,
+                    triggerKey: Date.now(),
+                  });
+                } else if (todayData.pendingVisitorsCount > 0) {
+                  onNavigate('secretaria', {
+                    tab: 'visitantes',
+                    focusPending: true,
+                    triggerKey: Date.now(),
+                  });
+                } else {
+                  onNavigate('secretaria');
+                }
+              }}
               className="bg-white dark:bg-slate-900/40 border border-slate-200/70 dark:border-slate-800/60 rounded-xl px-3.5 py-2.5 cursor-pointer hover:border-indigo-500/50 hover:shadow-sm transition-all flex items-center justify-between gap-3"
             >
               <div className="flex items-center gap-3 min-w-0">
