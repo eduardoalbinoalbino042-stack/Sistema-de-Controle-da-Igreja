@@ -11,9 +11,27 @@ import { showInfo } from '../../lib/alerts';
 
 export function PrintPreviewHost() {
   const [item, setItem] = useState<PrintPreviewItem | null>(null);
+  const [htmlBlobUrl, setHtmlBlobUrl] = useState<string | null>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
 
   useEffect(() => subscribePrintPreview(setItem), []);
+
+  useEffect(() => {
+    if (!item || item.kind !== 'html') {
+      setHtmlBlobUrl(null);
+      return;
+    }
+    const blob = new Blob([item.html], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    setHtmlBlobUrl(url);
+    return () => {
+      try {
+        URL.revokeObjectURL(url);
+      } catch {
+        // Ignore revoke errors
+      }
+    };
+  }, [item]);
 
   useEffect(() => {
     if (!item) return;
@@ -34,12 +52,21 @@ export function PrintPreviewHost() {
       win.focus();
       win.print();
     } catch {
-      if (item?.kind === 'pdf') {
-        showInfo(
-          'Use o botão de impressão do PDF',
-          'Caso o navegador bloqueie a impressão direta, clique no ícone de impressora na barra do PDF ou em Baixar PDF.'
-        );
+      try {
+        const doc = iframeRef.current?.contentDocument;
+        if (doc && typeof doc.execCommand === 'function') {
+          const ok = doc.execCommand('print', false);
+          if (ok) return;
+        }
+      } catch {
+        // Ignore fallback error
       }
+      showInfo(
+        'Use o botão "Nova aba" para imprimir',
+        item?.kind === 'pdf'
+          ? 'Caso o navegador bloqueie a impressão direta, clique em Baixar PDF ou em Nova aba.'
+          : 'Caso o navegador bloqueie a impressão direta dentro da janela, clique em "Nova aba" e pressione Ctrl+P.'
+      );
     }
   };
 
@@ -96,6 +123,19 @@ export function PrintPreviewHost() {
                   </>
                 )}
 
+                {item.kind === 'html' && htmlBlobUrl && (
+                  <a
+                    href={htmlBlobUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="h-9 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold inline-flex items-center gap-1.5 transition-colors"
+                    title="Abrir em nova aba para imprimir"
+                  >
+                    <ExternalLink className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Nova aba</span>
+                  </a>
+                )}
+
                 <button
                   type="button"
                   onClick={handlePrint}
@@ -123,7 +163,8 @@ export function PrintPreviewHost() {
                   <iframe
                     ref={iframeRef}
                     title={item.title}
-                    srcDoc={item.html}
+                    src={htmlBlobUrl || undefined}
+                    srcDoc={!htmlBlobUrl ? item.html : undefined}
                     className="w-full h-full border-0 bg-white"
                   />
                 </div>

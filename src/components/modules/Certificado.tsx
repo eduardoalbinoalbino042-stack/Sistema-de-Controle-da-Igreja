@@ -24,6 +24,7 @@ import { collection, query, onSnapshot, getDocs, doc, where } from 'firebase/fir
 import { useAuth } from '../../context/AuthContext';
 import { GoogleGenAI } from "@google/genai";
 import { openPrintPreview, buildStyledDocumentHtml } from '../../lib/printPreviewStore';
+import { CARGOS } from '../../lib/member-types';
 
 
 interface CertificateConfig {
@@ -31,6 +32,7 @@ interface CertificateConfig {
   fontSizeTitle: number;
   fontSizeBody: number;
   fontColor: string;
+  titleColor: string;
   backgroundImage: string;
   showBorder: boolean;
   borderColor: string;
@@ -49,6 +51,8 @@ const FONT_OPTIONS = [
   { id: 'playfair', name: 'Playfair (Elegante)', value: '"Playfair Display", serif' },
 ];
 
+const DEFAULT_CHURCH_NAME = 'IGREJA EVANGÉLICA ASSEMBLEIA DE DEUS ALIANÇA EM CRISTO';
+
 const CATEGORIES = [
   { 
     id: 'apresentacao', 
@@ -56,7 +60,8 @@ const CATEGORIES = [
     icon: User,
     defaultTitle: 'Certificado de Apresentação',
     defaultBody: 'Pelo presente certificado, fazemos saber que [NOME], nascido(a) em [DATA_NASC], filho(a) de [PAIS], foi apresentado(a) ao Senhor Deus, em conformidade com as Sagradas Escrituras, para receber a bênção divina e a dedicação de sua vida ao serviço cristão.',
-    defaultFooter: '"Ensina a criança no caminho em que deve andar, e, ainda quando estiver velho, não se desviará dele." - Provérbios 22:6',
+    defaultFooter: '"Ensina a criança no caminho em que deve andar, e, ainda quando estiver velho, não se desviará dele."',
+    defaultFooterRef: 'Provérbios 22:6',
     fields: ['dataNasc', 'pais']
   },
   { 
@@ -65,7 +70,8 @@ const CATEGORIES = [
     icon: Award,
     defaultTitle: 'Certificado de Batismo',
     defaultBody: 'Certificamos que [NOME], tendo professado sua fé pública no Senhor Jesus Cristo como seu único e suficiente Salvador, foi batizado(a) nas águas em nome do Pai, do Filho e do Espírito Santo, em cumprimento ao ordenamento bíblico.',
-    defaultFooter: '"Quem crer e for batizado será salvo." - Marcos 16:16',
+    defaultFooter: '"Quem crer e for batizado será salvo."',
+    defaultFooterRef: 'Marcos 16:16',
     fields: []
   },
   { 
@@ -74,7 +80,8 @@ const CATEGORIES = [
     icon: Award,
     defaultTitle: 'Certificado de Consagração',
     defaultBody: 'Certificamos que [NOME] foi devidamente consagrado(a) ao cargo de [CARGO] nesta instituição religiosa, após ter demonstrado chamado ministerial, fidelidade doutrinária e testemunho cristão íntegro para o exercício do santo ministério.',
-    defaultFooter: '"Procura apresentar-te a Deus aprovado, como obreiro que não tem de que se envergonhar." - 2 Timóteo 2:15',
+    defaultFooter: '"Procura apresentar-te a Deus aprovado, como obreiro que não tem de que se envergonhar."',
+    defaultFooterRef: '2 Timóteo 2:15',
     fields: ['cargo']
   },
   { 
@@ -83,7 +90,8 @@ const CATEGORIES = [
     icon: Award,
     defaultTitle: 'Certificado de Conclusão',
     defaultBody: 'Certificamos que [NOME] concluiu com aproveitamento o curso de [CURSO], realizado no período de [PERIODO], com carga horária total de [CARGA_HORARIA], cumprindo todos os requisitos acadêmicos e práticos exigidos.',
-    defaultFooter: 'Aperfeiçoando os santos para a obra do ministério.',
+    defaultFooter: '"Aperfeiçoando os santos para a obra do ministério."',
+    defaultFooterRef: 'Efésios 4:12',
     fields: ['curso', 'periodo', 'cargaHoraria']
   },
 ];
@@ -115,6 +123,7 @@ export default function Certificado() {
     fontSizeTitle: 40,
     fontSizeBody: 18,
     fontColor: '#000000',
+    titleColor: '#000000',
     backgroundImage: '',
     showBorder: false,
     borderColor: '#B8860B',
@@ -129,9 +138,11 @@ export default function Certificado() {
     title: category.defaultTitle,
     body: category.defaultBody,
     footer: category.defaultFooter,
+    footerRef: category.defaultFooterRef,
     date: new Date().toLocaleDateString('pt-BR'),
     location: '',
   });
+  const [customCargoMode, setCustomCargoMode] = useState(false);
 
   const [isConfigOpen, setIsConfigOpen] = useState(true);
   const [previewScale, setPreviewScale] = useState(0.75);
@@ -205,7 +216,8 @@ export default function Certificado() {
       ...prev,
       title: category.defaultTitle,
       body: category.defaultBody,
-      footer: category.defaultFooter
+      footer: category.defaultFooter,
+      footerRef: category.defaultFooterRef,
     }));
   }, [category]);
 
@@ -306,6 +318,11 @@ export default function Certificado() {
             var scale = Math.min(vw / W, vh / H, 1);
             el.style.transform = 'scale(' + scale + ')';
           }
+          window.addEventListener('beforeprint', function () {
+            var el = document.getElementById('cert-sheet');
+            if (el) el.style.transform = 'none';
+          });
+          window.addEventListener('afterprint', fit);
           window.addEventListener('resize', fit);
           window.addEventListener('load', fit);
           fit();
@@ -313,13 +330,15 @@ export default function Certificado() {
         })();
       </script>`,
       `
+      * { box-sizing: border-box; }
       html, body {
         margin: 0 !important;
         padding: 0 !important;
         width: 100%;
         height: 100%;
         overflow: hidden !important;
-        background: #e2e8f0;
+        background: #e2e8f0 !important;
+        -webkit-font-smoothing: antialiased;
       }
       .cert-viewport {
         width: 100vw;
@@ -329,6 +348,7 @@ export default function Certificado() {
         justify-content: center;
         overflow: hidden;
         box-sizing: border-box;
+        background: #e2e8f0;
       }
       .cert-sheet {
         width: ${CERT_WIDTH}px;
@@ -338,6 +358,189 @@ export default function Certificado() {
         transform-origin: center center;
         overflow: hidden;
         flex-shrink: 0;
+        position: relative;
+      }
+      .cert-root {
+        width: 100%;
+        height: 100%;
+        padding: 48px;
+        background-color: #ffffff;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        overflow: hidden;
+        box-sizing: border-box;
+      }
+      .cert-border-outer {
+        position: absolute;
+        inset: 16px;
+        pointer-events: none;
+        z-index: 5;
+      }
+      .cert-border-inner {
+        position: absolute;
+        inset: 4px;
+        pointer-events: none;
+      }
+      .cert-watermark {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+        opacity: 0.04;
+        z-index: 0;
+        overflow: hidden;
+      }
+      .cert-watermark-img {
+        width: 520px !important;
+        height: 520px !important;
+        max-width: 68% !important;
+        max-height: 68% !important;
+        object-fit: contain !important;
+        display: block;
+      }
+      .cert-content {
+        width: 88%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: space-between;
+        position: relative;
+        z-index: 10;
+        padding: 16px 0;
+        box-sizing: border-box;
+      }
+      .cert-header {
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding-top: 24px;
+        text-align: center;
+      }
+      .cert-header-logo {
+        height: 80px !important;
+        width: auto !important;
+        max-width: 180px !important;
+        margin-bottom: 14px;
+        object-fit: contain !important;
+        display: block;
+      }
+      .cert-church-name {
+        font-size: 16.5px;
+        font-weight: 700;
+        letter-spacing: 0.055em;
+        text-transform: uppercase;
+        margin: 0 0 4px;
+        line-height: 1.3;
+        white-space: nowrap;
+      }
+      .cert-ministry {
+        font-size: 13px;
+        font-weight: 500;
+        opacity: 0.8;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        margin: 0;
+      }
+      .cert-title-wrap {
+        text-align: center;
+        width: 100%;
+        margin-top: 12px;
+      }
+      .cert-title {
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        margin: 0;
+        line-height: 1.15;
+      }
+      .cert-divider {
+        height: 4px;
+        width: 128px;
+        background: rgba(217, 119, 6, 0.35);
+        margin: 14px auto 0;
+        border-radius: 999px;
+      }
+      .cert-body-wrap {
+        text-align: center;
+        width: 100%;
+        margin-top: 24px;
+        line-height: 1.65;
+      }
+      .cert-body {
+        font-style: italic;
+        margin: 0;
+        line-height: 1.65;
+      }
+      .cert-date-wrap {
+        text-align: center;
+        width: 100%;
+        margin-top: 20px;
+      }
+      .cert-date {
+        font-weight: 700;
+        font-size: 13px;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        opacity: 0.78;
+        margin: 0;
+      }
+      .cert-signatures {
+        width: 100%;
+        display: flex;
+        justify-content: space-around;
+        align-items: flex-end;
+        padding-bottom: 24px;
+        margin-top: auto;
+        gap: 32px;
+      }
+      .cert-sig-col {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+      }
+      .cert-sig-line {
+        width: 192px;
+        border-top: 1px solid #0f172a;
+        margin-bottom: 6px;
+      }
+      .cert-sig-name {
+        font-size: 10px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        opacity: 0.7;
+        min-height: 14px;
+      }
+      .cert-sig-role {
+        font-size: 9px;
+        font-weight: 500;
+        opacity: 0.5;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        margin-top: 2px;
+      }
+      .cert-footer {
+        text-align: center;
+        width: 100%;
+        padding-top: 12px;
+        padding-bottom: 8px;
+      }
+      .cert-footer-text {
+        font-size: 10px;
+        font-weight: 500;
+        font-style: italic;
+        opacity: 0.65;
+        width: 100%;
+        border-top: 1px solid #e2e8f0;
+        padding-top: 12px;
+        margin: 0;
       }
       @media print {
         @page { size: A4 landscape; margin: 0; }
@@ -348,12 +551,15 @@ export default function Certificado() {
           padding: 0 !important;
           overflow: hidden !important;
           background: #ffffff !important;
+          -webkit-print-color-adjust: exact !important;
+          print-color-adjust: exact !important;
         }
         .cert-viewport {
           width: 297mm !important;
           height: 210mm !important;
           display: block !important;
           overflow: hidden !important;
+          background: #ffffff !important;
         }
         .cert-sheet {
           width: 297mm !important;
@@ -364,7 +570,7 @@ export default function Certificado() {
           break-inside: avoid !important;
           margin: 0 !important;
         }
-        .cert-sheet > div {
+        .cert-sheet > .cert-root {
           width: 297mm !important;
           height: 210mm !important;
         }
@@ -569,39 +775,48 @@ export default function Certificado() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-tight ml-1">Cor do Texto</label>
-                  <div className="flex items-center gap-2">
+              {/* Font & Title Colors */}
+              <div className="space-y-3">
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-tight ml-1">Cor da Fonte (Texto)</label>
                     <ModernColorPicker
                       value={config.fontColor}
                       onChange={(hex) => setConfig(prev => ({ ...prev, fontColor: hex }))}
-                      ariaLabel="Cor do texto"
+                      showHex
+                      className="w-full justify-between"
+                      ariaLabel="Cor da fonte do texto"
                     />
-                    <input 
-                      type="text" value={config.fontColor}
-                      onChange={(e) => setConfig(prev => ({ ...prev, fontColor: e.target.value }))}
-                      className="flex-1 bg-slate-50 dark:bg-slate-800/50 border border-transparent rounded-lg py-1 px-2 text-[10px] uppercase font-mono"
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-tight ml-1">Cor da Fonte (Título)</label>
+                    <ModernColorPicker
+                      value={config.titleColor}
+                      onChange={(hex) => setConfig(prev => ({ ...prev, titleColor: hex }))}
+                      showHex
+                      className="w-full justify-between"
+                      ariaLabel="Cor da fonte do título"
                     />
                   </div>
                 </div>
-                <div className="space-y-2">
-                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-tight ml-1">Cor da Borda</label>
-                  <div className="flex items-center gap-2">
+
+                <div className="flex items-center justify-between gap-3 pt-1">
+                  <div className="flex items-center gap-2.5">
                     <ModernColorPicker
                       value={config.borderColor}
                       onChange={(hex) => setConfig(prev => ({ ...prev, borderColor: hex }))}
                       ariaLabel="Cor da borda"
                     />
-                    <div className="flex items-center gap-2 ml-auto">
-                      <button 
-                        onClick={() => setConfig(prev => ({ ...prev, showBorder: !prev.showBorder }))}
-                        className={`w-8 h-4 rounded-full transition-all relative ${config.showBorder ? 'bg-amber-600' : 'bg-slate-300'}`}
-                      >
-                        <div className={`absolute top-0.5 w-3 h-3 rounded-full bg-white transition-all ${config.showBorder ? 'right-0.5' : 'left-0.5'}`} />
-                      </button>
-                    </div>
+                    <span className="text-[10px] font-bold text-slate-500 uppercase tracking-tight">Borda Decorativa</span>
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => setConfig(prev => ({ ...prev, showBorder: !prev.showBorder }))}
+                    aria-label="Ativar ou desativar borda"
+                    className={`w-9 h-5 rounded-full transition-all relative cursor-pointer ${config.showBorder ? 'bg-amber-600' : 'bg-slate-300 dark:bg-slate-700'}`}
+                  >
+                    <div className={`absolute top-0.5 w-4 h-4 rounded-full bg-white transition-all shadow-sm ${config.showBorder ? 'right-0.5' : 'left-0.5'}`} />
+                  </button>
                 </div>
               </div>
 
@@ -706,14 +921,36 @@ export default function Certificado() {
                 {/* Dynamic Variables Fields */}
                 <div className="grid grid-cols-1 gap-3 pt-2">
                   {category.fields?.includes('cargo') && (
-                    <div className="space-y-1">
+                    <div className="space-y-1.5">
                       <label className="text-[9px] font-bold text-slate-400 uppercase tracking-tight ml-1">Cargo (Obreiros)</label>
-                      <input 
-                        type="text" value={vars.cargo}
-                        onChange={(e) => setVars(prev => ({ ...prev, cargo: e.target.value }))}
-                        placeholder="Ex: Diácono"
-                        className="w-full bg-slate-50 dark:bg-slate-800/50 border border-transparent rounded-lg py-1.5 px-3 text-xs"
-                      />
+                      <select
+                        value={customCargoMode ? '__custom__' : (CARGOS.includes(vars.cargo) ? vars.cargo : (vars.cargo ? '__custom__' : ''))}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          if (val === '__custom__') {
+                            setCustomCargoMode(true);
+                          } else {
+                            setCustomCargoMode(false);
+                            setVars(prev => ({ ...prev, cargo: val }));
+                          }
+                        }}
+                        className="w-full bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-lg py-2 px-3 text-xs font-medium outline-none cursor-pointer focus:border-amber-500"
+                      >
+                        <option value="">Selecione um cargo...</option>
+                        {CARGOS.map((cargo) => (
+                          <option key={cargo} value={cargo}>{cargo}</option>
+                        ))}
+                        <option value="__custom__">Outro (digitar manualmente)...</option>
+                      </select>
+                      {(customCargoMode || (vars.cargo && !CARGOS.includes(vars.cargo))) && (
+                        <input
+                          type="text"
+                          value={vars.cargo}
+                          onChange={(e) => setVars(prev => ({ ...prev, cargo: e.target.value }))}
+                          placeholder="Digite o cargo desejado..."
+                          className="w-full bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-lg py-1.5 px-3 text-xs outline-none focus:border-amber-500"
+                        />
+                      )}
                     </div>
                   )}
                   {category.fields?.includes('dataNasc') && (
@@ -777,13 +1014,27 @@ export default function Certificado() {
                   )}
                 </div>
 
-                <div className="space-y-2">
-                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-tight ml-1">Versículo / Rodapé</label>
-                  <input 
-                    type="text" value={content.footer}
-                    onChange={(e) => setContent(prev => ({ ...prev, footer: e.target.value }))}
-                    className="w-full bg-slate-50 dark:bg-slate-800/50 border border-transparent rounded-xl py-2 px-3 text-xs"
-                  />
+                <div className="space-y-2.5">
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-tight ml-1">Versículo / Rodapé</label>
+                    <textarea
+                      rows={2}
+                      value={content.footer}
+                      onChange={(e) => setContent(prev => ({ ...prev, footer: e.target.value }))}
+                      placeholder="Digite o texto do versículo..."
+                      className="w-full bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-xl py-2 px-3 text-xs resize-none outline-none focus:border-amber-500"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-bold text-slate-500 uppercase tracking-tight ml-1">Referência do Versículo</label>
+                    <input
+                      type="text"
+                      value={content.footerRef}
+                      onChange={(e) => setContent(prev => ({ ...prev, footerRef: e.target.value }))}
+                      placeholder="Ex: Provérbios 22:6"
+                      className="w-full bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 rounded-xl py-2 px-3 text-xs outline-none focus:border-amber-500"
+                    />
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4 pt-2">
@@ -834,6 +1085,7 @@ export default function Certificado() {
                   fontSizeTitle: 40,
                   fontSizeBody: 18,
                   fontColor: '#000000',
+                  titleColor: '#000000',
                   backgroundImage: '',
                   showBorder: false,
                   borderColor: '#B8860B',
@@ -872,7 +1124,7 @@ export default function Certificado() {
             >
             <div 
               ref={certificateRef}
-              className="w-full h-full p-12 bg-white relative flex flex-col items-center justify-between overflow-hidden transition-all duration-300"
+              className="cert-root w-full h-full p-12 bg-white relative flex flex-col items-center justify-between overflow-hidden transition-all duration-300"
               style={{ 
                 color: config.fontColor,
                 fontFamily: config.fontFamily,
@@ -885,11 +1137,11 @@ export default function Certificado() {
               {/* Border */}
               {config.showBorder && (
                 <div 
-                  className="absolute inset-4 pointer-events-none"
+                  className="cert-border-outer absolute inset-4 pointer-events-none"
                   style={{ border: `4px double ${config.borderColor}` }}
                 >
                   <div 
-                    className="absolute inset-1 pointer-events-none"
+                    className="cert-border-inner absolute inset-1 pointer-events-none"
                     style={{ border: `1px solid ${config.borderColor}` }}
                   ></div>
                 </div>
@@ -897,85 +1149,101 @@ export default function Certificado() {
 
               {/* Watermark Logo (Optional) */}
               {churchData?.logos?.[0] && (
-                <div className="absolute inset-0 flex items-center justify-center pointer-events-none opacity-[0.03] z-0">
-                  <img src={churchData.logos[0]} alt="Watermark" className="w-[600px] object-contain" />
+                <div className="cert-watermark absolute inset-0 flex items-center justify-center pointer-events-none opacity-[0.03] z-0">
+                  <img src={churchData.logos[0]} alt="Watermark" className="cert-watermark-img w-[600px] max-w-[68%] max-h-[68%] object-contain" />
                 </div>
               )}
 
-              {/* Content Wrapper restricted to 70% width */}
+              {/* Content Wrapper */}
               <div 
-                className="w-[70%] h-full flex flex-col items-center justify-between z-10 py-4 relative transition-transform duration-200"
+                className="cert-content w-[88%] h-full flex flex-col items-center justify-between z-10 py-4 relative transition-transform duration-200"
                 style={{ 
                   transform: `translate(${config.offsetX}px, ${config.offsetY}px)`
                 }}
               >
-                {/* Header Header */}
-                <div className="w-full flex flex-col items-center pt-8">
+                {/* Header */}
+                <div className="cert-header w-full flex flex-col items-center pt-8">
                   {churchData?.logos?.[0] && (
-                    <img src={churchData.logos[0]} alt="Logo" className="h-20 mb-4 object-contain" />
+                    <img src={churchData.logos[0]} alt="Logo" className="cert-header-logo h-20 max-w-[180px] mb-4 object-contain" />
                   )}
-                  <div className="text-center">
-                    <h2 className="text-lg font-bold tracking-widest uppercase mb-1">{churchData?.socialName || 'Igreja Evangélica'}</h2>
+                  <div className="text-center w-full">
+                    <h2
+                      className="cert-church-name font-bold uppercase mb-1 whitespace-nowrap"
+                      style={{ fontSize: '16.5px', letterSpacing: '0.055em' }}
+                    >
+                      {churchData?.socialName || DEFAULT_CHURCH_NAME}
+                    </h2>
                     {churchData?.ministry && (
-                      <p className="text-[10pt] font-medium opacity-80 uppercase tracking-widest">{churchData.ministry}</p>
+                      <p className="cert-ministry text-[10pt] font-medium opacity-80 uppercase tracking-widest">{churchData.ministry}</p>
                     )}
                   </div>
                 </div>
 
                 {/* Title Section */}
-                <div className="text-center w-full mt-4">
+                <div className="cert-title-wrap text-center w-full mt-4">
                   <h1 
-                    className="font-bold tracking-tight"
-                    style={{ fontSize: `${config.fontSizeTitle}px` }}
+                    className="cert-title font-bold tracking-tight"
+                    style={{ fontSize: `${config.fontSizeTitle}px`, color: config.titleColor }}
                   >
                     {content.title}
                   </h1>
-                  <div className="h-1 w-32 bg-amber-600/30 mx-auto mt-4 rounded-full"></div>
+                  <div
+                    className="cert-divider h-1 w-32 mx-auto mt-4 rounded-full"
+                    style={{ backgroundColor: config.titleColor, opacity: 0.25 }}
+                  ></div>
                 </div>
 
                 {/* Body Section */}
-                <div className="text-center w-full mt-8 leading-relaxed">
+                <div className="cert-body-wrap text-center w-full max-w-[780px] mt-8 leading-relaxed">
                   <p 
-                    className="italic"
-                    style={{ fontSize: `${config.fontSizeBody}px` }}
+                    className="cert-body italic"
+                    style={{ fontSize: `${config.fontSizeBody}px`, color: config.fontColor }}
                   >
                     {replacePlaceholders(content.body)}
                   </p>
                 </div>
 
                 {/* Date & Location */}
-                <div className="text-center w-full mt-6">
-                  <p className="font-bold text-sm tracking-widest uppercase opacity-75">
+                <div className="cert-date-wrap text-center w-full mt-6">
+                  <p className="cert-date font-bold text-sm tracking-widest uppercase opacity-75">
                     {content.location && `${content.location}, `}{content.date}
                   </p>
                 </div>
 
                 {/* Signatures */}
-                <div className="w-full flex justify-around items-end pb-8 mt-auto">
-                  <div className="flex flex-col items-center">
-                    <div className="w-48 border-t border-black mb-1"></div>
-                    <span className="text-[10px] font-bold uppercase tracking-widest opacity-60">
+                <div className="cert-signatures w-full max-w-[720px] flex justify-around items-end pb-8 mt-auto">
+                  <div className="cert-sig-col flex flex-col items-center">
+                    <div className="cert-sig-line w-48 border-t mb-1" style={{ borderColor: config.fontColor }}></div>
+                    <span className="cert-sig-name text-[10px] font-bold uppercase tracking-widest opacity-60">
                       {churchData?.pastorPresident || 'Pastor Presidente'}
                     </span>
-                    <span className="text-[8px] font-medium opacity-40 uppercase">
+                    <span className="cert-sig-role text-[8px] font-medium opacity-40 uppercase">
                       {config.signature1Label}
                     </span>
                   </div>
-                  <div className="flex flex-col items-center">
-                    <div className="w-48 border-t border-black mb-1"></div>
-                    <span className="text-[10px] font-bold uppercase tracking-widest opacity-60 h-4">
+                  <div className="cert-sig-col flex flex-col items-center">
+                    <div className="cert-sig-line w-48 border-t mb-1" style={{ borderColor: config.fontColor }}></div>
+                    <span className="cert-sig-name text-[10px] font-bold uppercase tracking-widest opacity-60 h-4">
                       {churchData?.secretary1 || '___________________'}
                     </span>
-                    <span className="text-[8px] font-medium opacity-40 uppercase">
+                    <span className="cert-sig-role text-[8px] font-medium opacity-40 uppercase">
                       {config.signature2Label}
                     </span>
                   </div>
                 </div>
 
                 {/* Footer Verse */}
-                <div className="text-center w-full pt-4 pb-4">
-                  <p className="text-[10px] font-medium italic opacity-60 w-full border-t border-slate-100 pt-4">
-                    {content.footer}
+                <div className="cert-footer text-center w-full max-w-[780px] pt-4 pb-4">
+                  <p className="cert-footer-text text-[10px] font-medium italic opacity-70 w-full border-t border-slate-200/70 pt-3">
+                    <span>{content.footer}</span>
+                    {content.footerRef.trim() && (
+                      <span
+                        className="cert-footer-ref not-italic font-bold ml-1.5"
+                        style={{ marginLeft: '6px', fontStyle: 'normal', fontWeight: 700 }}
+                      >
+                        — {content.footerRef.trim()}
+                      </span>
+                    )}
                   </p>
                 </div>
               </div>

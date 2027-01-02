@@ -103,16 +103,31 @@ export function buildStyledDocumentHtml(
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
 
+  const origin =
+    typeof window !== 'undefined' && window.location?.origin
+      ? window.location.origin.replace(/"/g, '&quot;')
+      : '';
+
   const headStyles = Array.from(
     document.head.querySelectorAll('style, link[rel="stylesheet"]')
   )
-    .map((el) => el.outerHTML)
+    .map((el) => {
+      if (el.tagName === 'LINK') {
+        const link = el as HTMLLinkElement;
+        const href = (link.href || link.getAttribute('href') || '').replace(/"/g, '&quot;');
+        if (!href) return '';
+        return `<link rel="stylesheet" href="${href}" />`;
+      }
+      return el.outerHTML;
+    })
+    .filter(Boolean)
     .join('\n');
 
   return `<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8" />
+  ${origin ? `<base href="${origin}/" />` : ''}
   <title>${safeTitle}</title>
   ${headStyles}
   <style>
