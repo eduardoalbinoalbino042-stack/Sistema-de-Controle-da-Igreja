@@ -123,6 +123,12 @@ const isSafeHttpUrl = (raw?: string) => {
   return /^https?:\/\/.+/i.test(trimmed);
 };
 
+const isSafeImageUrl = (raw?: string) => {
+  if (!raw) return false;
+  const trimmed = raw.trim();
+  return /^https?:\/\/.+/i.test(trimmed) || /^data:image\/(png|jpeg|jpg|webp|gif);base64,/i.test(trimmed);
+};
+
 const daysUntil = (iso?: string): number | null => {
   if (!iso) return null;
   const parts = iso.split('-').map(Number);
@@ -269,8 +275,28 @@ export default function Documentos() {
     };
   }, [user?.uid]);
 
-  const churchName = churchData?.name || churchData?.nome || churchData?.churchName || 'Igreja';
-  const churchCity = churchData?.city || churchData?.cidade || '';
+  const churchName =
+    churchData?.socialName ||
+    churchData?.name ||
+    churchData?.nome ||
+    churchData?.churchName ||
+    'Igreja';
+  const churchMinistry = (churchData?.ministry || '').trim();
+  const churchCnpj = (churchData?.cnpj || '').trim();
+  const churchAddress = (churchData?.address || '').trim();
+  const churchCityRaw = (churchData?.city || churchData?.cidade || '').trim();
+  const churchState = (churchData?.state || churchData?.uf || '').trim();
+  const churchCity =
+    churchCityRaw && churchState ? `${churchCityRaw}/${churchState}` : churchCityRaw;
+  const churchZip = (churchData?.zipCode || '').trim();
+  const churchPhone = (churchData?.phone || '').trim();
+  const churchEmail = (churchData?.email || '').trim();
+  const churchPastor = (churchData?.pastorPresident || '').trim();
+  const churchSecretary = (churchData?.secretary1 || '').trim();
+  const churchLogo =
+    Array.isArray(churchData?.logos) && churchData.logos.length > 0 && isSafeImageUrl(churchData.logos[0])
+      ? String(churchData.logos[0]).trim()
+      : '';
 
   const filteredDocs = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -438,10 +464,161 @@ export default function Documentos() {
   };
 
   const handlePrint = (item: SecretaryDocument) => {
-    const paragraphs = (item.content || item.notes || 'Sem conteúdo registrado para impressão.')
-      .split('\n')
-      .map((line) => (line.trim() ? `<p>${escapeHtml(line)}</p>` : '<p class="spacer">&nbsp;</p>'))
-      .join('');
+    const rawContent = (item.content || item.notes || 'Sem conteúdo registrado para impressão.').trim();
+    const isCertificate = item.category === 'Certificado';
+    const isOficio = item.category === 'Ofício';
+    const isAtaOrEstatuto = item.category === 'Ata' || item.category === 'Estatuto';
+
+    const rawLines = rawContent.split('\n');
+    const bodyHtmlParts: string[] = [];
+
+    // Extract optional signer names typed into the content (keeps signatures clean without duplicating)
+    let inlinePresident = '';
+    let inlineSecretary = '';
+    let inlineOficioSigner = '';
+
+    rawLines.forEach((origLine, idx) => {
+      const line = origLine.trim();
+      if (!line) {
+        if (bodyHtmlParts.length > 0 && bodyHtmlParts[bodyHtmlParts.length - 1] !== '<div class="spacer"></div>') {
+          bodyHtmlParts.push('<div class="spacer"></div>');
+        }
+        return;
+      }
+
+      // Check inline signer labels produced by DocumentDataModal
+      if (/^Presidente\/Dirigente\s*:/i.test(line)) {
+        inlinePresident = line.replace(/^Presidente\/Dirigente\s*:\s*/i, '').trim();
+        return;
+      }
+      if (/^Secret[aá]rio\(a\)\s*:/i.test(line)) {
+        inlineSecretary = line.replace(/^Secret[aá]rio\(a\)\s*:\s*/i, '').trim();
+        return;
+      }
+      if (isOficio && idx > 0 && /^Atenciosamente,?$/i.test(rawLines.slice(0, idx).reverse().find((l) => l.trim())?.trim() || '') && idx >= rawLines.length - 2) {
+        inlineOficioSigner = line;
+        return;
+      }
+
+      const safe = escapeHtml(line);
+
+      if (isOficio) {
+        // First non-empty line in Ofício: City, DD/MM/YYYY -> right-aligned date line
+        if (bodyHtmlParts.length === 0 && /\d{2}\/\d{2}\/\d{4}$/.test(line) && line.length <= 65) {
+          bodyHtmlParts.push(`<p class="oficio-date">${safe}</p>`);
+          return;
+        }
+        if (/^(À|Ao|A|Para)\s+/i.test(line) && bodyHtmlParts.length <= 2) {
+          bodyHtmlParts.push(`<p class="oficio-addressee">${safe}</p>`);
+          return;
+        }
+        if (/^Assunto\s*:/i.test(line)) {
+          const rest = escapeHtml(line.replace(/^Assunto\s*:\s*/i, ''));
+          bodyHtmlParts.push(`<div class="oficio-subject"><strong>Assunto:</strong> ${rest}</div>`);
+          return;
+        }
+        if (/^(Prezados?|Prezado|Prezada|Excelent[ií]ssim|Ilustr[ií]ssim|Caro|Cara)/i.test(line) && line.endsWith(',')) {
+          bodyHtmlParts.push(`<p class="oficio-salutation">${safe}</p>`);
+          return;
+        }
+        if (/^(Atenciosamente|Respeitosamente|Cordialmente|At\.te)/i.test(line)) {
+          bodyHtmlParts.push(`<p class="oficio-closing">${safe}</p>`);
+          return;
+        }
+        bodyHtmlParts.push(`<p class="paragraph indent">${safe}</p>`);
+        return;
+      }
+
+      if (isCertificate) {
+        // Biblical quote lines
+        if (/^[""“].+[""”]/.test(line) || /\([1-3]?\s?[A-Za-zÀ-ÿ]+\s+\d+:\d+/.test(line)) {
+          bodyHtmlParts.push(`<blockquote class="verse-quote">${safe}</blockquote>`);
+          return;
+        }
+        if (/^(Cerimônia celebrada por|Testemunhas|Apresentação conduzida por|Celebrante)\s*:/i.test(line)) {
+          const [lbl, ...rest] = line.split(':');
+          bodyHtmlParts.push(`<p class="cert-detail"><strong>${escapeHtml(lbl)}:</strong> ${escapeHtml(rest.join(':').trim())}</p>`);
+          return;
+        }
+        bodyHtmlParts.push(`<p class="cert-paragraph">${safe}</p>`);
+        return;
+      }
+
+      if (isAtaOrEstatuto) {
+        if (/^(Pauta\s*\/\s*Assuntos tratados|Deliberações\s*\/\s*Decisões|Art\.?\s*\d+|Cap[ií]tulo\s+[IVX0-9]+|Seção\s+[IVX0-9]+)/i.test(line)) {
+          bodyHtmlParts.push(`<p class="section-label">${safe}</p>`);
+          return;
+        }
+        if (/^\d+[.)]\s+/.test(line)) {
+          bodyHtmlParts.push(`<p class="list-item">${safe}</p>`);
+          return;
+        }
+        bodyHtmlParts.push(`<p class="paragraph indent">${safe}</p>`);
+        return;
+      }
+
+      // Declaração / Outro
+      if (/^(Assunto|Finalidade|Observações?)\s*:/i.test(line)) {
+        const [lbl, ...rest] = line.split(':');
+        bodyHtmlParts.push(`<p class="detail-line"><strong>${escapeHtml(lbl)}:</strong> ${escapeHtml(rest.join(':').trim())}</p>`);
+        return;
+      }
+      bodyHtmlParts.push(`<p class="paragraph indent">${safe}</p>`);
+    });
+
+    // Remove trailing spacer
+    while (bodyHtmlParts.length > 0 && bodyHtmlParts[bodyHtmlParts.length - 1] === '<div class="spacer"></div>') {
+      bodyHtmlParts.pop();
+    }
+
+    const addressLineParts = [
+      churchAddress,
+      churchCity,
+      churchZip ? `CEP ${churchZip}` : '',
+    ].filter(Boolean);
+    const contactLineParts = [
+      churchCnpj ? `CNPJ: ${churchCnpj}` : '',
+      churchPhone ? `Tel.: ${churchPhone}` : '',
+      churchEmail,
+    ].filter(Boolean);
+
+    const primarySignerName = inlineOficioSigner || inlinePresident || churchPastor;
+    const secondarySignerName = inlineSecretary || churchSecretary;
+
+    const showTwoSignatures = !(isOficio && inlineOficioSigner && !inlineSecretary);
+    const sigHtml = showTwoSignatures
+      ? `
+        <div class="signatures">
+          <div class="sig-box">
+            <div class="sig-line"></div>
+            ${primarySignerName ? `<div class="sig-name">${escapeHtml(primarySignerName)}</div>` : ''}
+            <div class="sig-role">${isOficio && inlineOficioSigner ? 'Responsável / Signatário' : 'Pastor / Presidente'}</div>
+          </div>
+          <div class="sig-box">
+            <div class="sig-line"></div>
+            ${secondarySignerName ? `<div class="sig-name">${escapeHtml(secondarySignerName)}</div>` : ''}
+            <div class="sig-role">Secretário(a)</div>
+          </div>
+        </div>`
+      : `
+        <div class="signatures single">
+          <div class="sig-box">
+            <div class="sig-line"></div>
+            <div class="sig-name">${escapeHtml(inlineOficioSigner)}</div>
+            <div class="sig-role">${escapeHtml(churchName)}</div>
+          </div>
+        </div>`;
+
+    const refBadge = item.referenceNumber
+      ? `<span class="ref-badge">Nº ${escapeHtml(item.referenceNumber)}</span>`
+      : '';
+
+    const accentColor = isCertificate ? '#8a6d3b' : '#1e3a8a';
+    const docClass = isCertificate
+      ? 'doc-sheet cert-sheet'
+      : isOficio
+        ? 'doc-sheet oficio-sheet'
+        : 'doc-sheet';
 
     const html = `<!DOCTYPE html>
 <html lang="pt-BR">
@@ -449,90 +626,371 @@ export default function Documentos() {
   <meta charset="utf-8" />
   <title>${escapeHtml(item.title)}</title>
   <style>
-    @page { size: A4; margin: 22mm 20mm; }
-    body {
-      font-family: Georgia, "Times New Roman", serif;
-      color: #0f172a;
+    @page {
+      size: A4 portrait;
+      margin: 14mm 14mm 14mm 14mm;
+    }
+    * { box-sizing: border-box; }
+    html, body {
       margin: 0;
       padding: 0;
-      line-height: 1.7;
+      background: #e2e8f0;
+      color: #0f172a;
+      font-family: Georgia, "Times New Roman", serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .page-stage {
+      min-height: 100vh;
+      padding: 24px 16px 32px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+    .doc-sheet {
+      width: 100%;
+      max-width: 210mm;
+      min-height: 297mm;
+      background: #ffffff;
+      padding: 20mm 20mm 16mm;
+      border-radius: 6px;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+      border: 1px solid #cbd5e1;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+    .cert-sheet {
+      border: 2px solid ${accentColor};
+      padding: 10mm;
+    }
+    .cert-inner {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      border: 1px solid #d6c5a3;
+      padding: 14mm 16mm 12mm;
     }
     .header {
-      text-align: center;
-      border-bottom: 2px solid #1e3a8a;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      border-bottom: 2px solid ${accentColor};
       padding-bottom: 14px;
-      margin-bottom: 28px;
+      margin-bottom: 22px;
+    }
+    .cert-sheet .header {
+      flex-direction: column;
+      text-align: center;
+      gap: 8px;
+      border-bottom: 1px solid #d6c5a3;
+      padding-bottom: 16px;
+    }
+    .header-logo {
+      width: 62px;
+      height: 62px;
+      object-fit: contain;
+      flex-shrink: 0;
+      border-radius: 8px;
+    }
+    .header-info {
+      flex: 1;
+      min-width: 0;
     }
     .church {
-      font-size: 20px;
+      font-size: 18px;
       font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: #1e3a8a;
+      letter-spacing: 0.05em;
+      color: ${accentColor};
+      line-height: 1.25;
       margin: 0;
     }
-    .meta {
+    .ministry {
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #475569;
+      margin-top: 2px;
+    }
+    .header-meta {
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 10.5px;
+      color: #64748b;
+      margin-top: 4px;
+      line-height: 1.45;
+    }
+    .doc-meta-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 18px;
       font-family: "Segoe UI", Arial, sans-serif;
       font-size: 11px;
       color: #475569;
-      margin-top: 4px;
+    }
+    .cat-pill {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 4px;
+      background: ${isCertificate ? '#fbf6ea' : '#eff6ff'};
+      color: ${accentColor};
+      border: 1px solid ${isCertificate ? '#e5d4b0' : '#bfdbfe'};
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-size: 10px;
+    }
+    .ref-badge {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      background: #f1f5f9;
+      color: #334155;
+      font-weight: 600;
+      font-size: 10.5px;
     }
     .title {
       text-align: center;
-      font-size: 22px;
+      font-size: ${isCertificate ? '24px' : '19px'};
       font-weight: 700;
-      margin: 12px 0 6px;
+      color: #0f172a;
+      margin: ${isCertificate ? '10px 0 8px' : '4px 0 6px'};
       text-transform: uppercase;
-      letter-spacing: 0.03em;
+      letter-spacing: 0.04em;
+      line-height: 1.3;
+    }
+    .title-divider {
+      width: 64px;
+      height: 2px;
+      background: ${accentColor};
+      margin: 0 auto 22px;
+      border-radius: 2px;
     }
     .submeta {
       text-align: center;
       font-family: "Segoe UI", Arial, sans-serif;
-      font-size: 12px;
+      font-size: 11.5px;
       color: #64748b;
-      margin-bottom: 28px;
+      margin-bottom: 24px;
+    }
+    .body {
+      flex: 1;
+      font-size: ${isCertificate ? '15px' : '13.5px'};
+      line-height: ${isCertificate ? '1.85' : '1.72'};
+      color: #1e293b;
     }
     .body p {
-      font-size: 14px;
-      text-align: justify;
-      margin: 0 0 10px;
+      margin: 0 0 11px;
     }
-    .body p.spacer { margin: 0 0 6px; }
+    .body p.paragraph {
+      text-align: justify;
+      hyphens: auto;
+    }
+    .body p.indent {
+      text-indent: 1.25cm;
+    }
+    .body .spacer {
+      height: 8px;
+    }
+    .body p.oficio-date {
+      text-align: right;
+      margin-bottom: 20px;
+      color: #334155;
+      font-size: 13px;
+    }
+    .body p.oficio-addressee {
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 8px;
+      text-align: left;
+    }
+    .body .oficio-subject {
+      background: #f8fafc;
+      border-left: 3px solid ${accentColor};
+      padding: 8px 12px;
+      margin: 10px 0 20px;
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 12.5px;
+      color: #0f172a;
+    }
+    .body p.oficio-salutation {
+      margin-bottom: 14px;
+      text-align: left;
+    }
+    .body p.oficio-closing {
+      margin-top: 22px;
+      text-indent: 1.25cm;
+      text-align: left;
+    }
+    .body p.section-label {
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #0f172a;
+      margin: 14px 0 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .body p.list-item {
+      padding-left: 20px;
+      text-align: justify;
+      margin-bottom: 6px;
+    }
+    .body p.detail-line {
+      margin-bottom: 8px;
+      text-align: left;
+    }
+    .body p.cert-paragraph {
+      text-align: center;
+      max-width: 155mm;
+      margin: 0 auto 14px;
+    }
+    .body p.cert-detail {
+      text-align: center;
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 12.5px;
+      color: #334155;
+      margin: 8px auto;
+    }
+    .body blockquote.verse-quote {
+      margin: 22px auto 8px;
+      max-width: 145mm;
+      text-align: center;
+      font-style: italic;
+      font-size: 13px;
+      line-height: 1.65;
+      color: #5b4927;
+      border-top: 1px solid #e5d4b0;
+      border-bottom: 1px solid #e5d4b0;
+      padding: 12px 16px;
+    }
     .signatures {
-      margin-top: 64px;
+      margin-top: auto;
+      padding-top: 56px;
       display: flex;
       justify-content: space-between;
-      gap: 40px;
+      gap: 44px;
       font-family: "Segoe UI", Arial, sans-serif;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .signatures.single {
+      justify-content: center;
+    }
+    .signatures.single .sig-box {
+      max-width: 300px;
     }
     .sig-box {
       flex: 1;
       text-align: center;
+    }
+    .sig-line {
       border-top: 1px solid #334155;
-      padding-top: 8px;
+      margin-bottom: 7px;
+    }
+    .sig-name {
       font-size: 12px;
-      color: #334155;
+      font-weight: 700;
+      color: #0f172a;
+      line-height: 1.3;
+    }
+    .sig-role {
+      font-size: 11px;
+      color: #475569;
+      margin-top: 2px;
+    }
+    .doc-footer {
+      margin-top: 28px;
+      padding-top: 10px;
+      border-top: 1px solid #e2e8f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      font-family: "Segoe UI", Arial, sans-serif;
+      font-size: 9.5px;
+      color: #94a3b8;
+    }
+    @media print {
+      html, body {
+        background: #ffffff !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .page-stage {
+        min-height: auto;
+        padding: 0;
+        display: block;
+      }
+      .doc-sheet {
+        width: auto;
+        max-width: none;
+        min-height: calc(297mm - 28mm);
+        margin: 0;
+        padding: 4mm 4mm 0;
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
+      }
+      .cert-sheet {
+        border: 2px solid ${accentColor};
+        padding: 6mm;
+      }
+      .cert-inner {
+        padding: 12mm 14mm 10mm;
+      }
     }
   </style>
 </head>
 <body>
-  <div class="header">
-    <div class="church">${escapeHtml(churchName)}</div>
-    <div class="meta">Secretaria${churchCity ? ` · ${escapeHtml(churchCity)}` : ''}${item.referenceNumber ? ` · Nº ${escapeHtml(item.referenceNumber)}` : ''}</div>
-  </div>
-  <div class="title">${escapeHtml(item.title)}</div>
-  <div class="submeta">${escapeHtml(item.category)} · Emitido em ${escapeHtml(formatDateBR(item.documentDate))}${item.relatedPerson ? ` · ${escapeHtml(item.relatedPerson)}` : ''}</div>
-  <div class="body">${paragraphs}</div>
-  <div class="signatures">
-    <div class="sig-box">Pastor / Presidente</div>
-    <div class="sig-box">Secretário(a)</div>
+  <div class="page-stage">
+    <div class="${docClass}">
+      ${isCertificate ? '<div class="cert-inner">' : ''}
+      <header class="header">
+        ${churchLogo ? `<img src="${escapeHtml(churchLogo)}" alt="Logo" class="header-logo" />` : ''}
+        <div class="header-info">
+          <div class="church">${escapeHtml(churchName)}</div>
+          ${churchMinistry ? `<div class="ministry">${escapeHtml(churchMinistry)}</div>` : ''}
+          ${addressLineParts.length ? `<div class="header-meta">${escapeHtml(addressLineParts.join(' · '))}</div>` : ''}
+          ${contactLineParts.length ? `<div class="header-meta">${escapeHtml(contactLineParts.join(' · '))}</div>` : ''}
+        </div>
+      </header>
+
+      <div class="doc-meta-row">
+        <div>
+          <span class="cat-pill">${escapeHtml(item.category)}</span>
+          ${refBadge}
+        </div>
+        <div>Emitido em <strong>${escapeHtml(formatDateBR(item.documentDate))}</strong></div>
+      </div>
+
+      <h1 class="title">${escapeHtml(item.title)}</h1>
+      ${item.relatedPerson && !isOficio ? `<div class="submeta">${escapeHtml(item.relatedPerson)}</div>` : '<div class="title-divider"></div>'}
+
+      <main class="body">
+        ${bodyHtmlParts.join('\n        ')}
+      </main>
+
+      ${sigHtml}
+
+      <footer class="doc-footer">
+        <span>Secretaria · ${escapeHtml(churchName)}</span>
+        <span>Documento oficial · ${escapeHtml(formatDateBR(item.documentDate))}</span>
+      </footer>
+      ${isCertificate ? '</div>' : ''}
+    </div>
   </div>
 </body>
 </html>`;
 
     openPrintPreview({
       title: item.title,
-      subtitle: `${item.category} · Emitido em ${formatDateBR(item.documentDate)}`,
+      subtitle: `${item.category}${item.referenceNumber ? ` · Nº ${item.referenceNumber}` : ''} · Emitido em ${formatDateBR(item.documentDate)}`,
       html,
       orientation: 'portrait',
     });

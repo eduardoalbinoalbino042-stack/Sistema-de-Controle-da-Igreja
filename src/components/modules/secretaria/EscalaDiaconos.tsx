@@ -587,17 +587,30 @@ export default function EscalaDiaconos() {
           <meta charset="utf-8" />
           <title>Escala de Diáconos - ${escapeHtml(monthYear)}</title>
           <style>
-            @media print {
-              @page { size: landscape; margin: 8mm; }
-              body { margin: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-            }
+            @page { size: A4 landscape; margin: 10mm; }
             * { box-sizing: border-box; }
-            body {
+            html, body {
               font-family: "Segoe UI", ui-sans-serif, system-ui, -apple-system, Roboto, Arial, sans-serif;
-              background: #ffffff;
+              background: #e2e8f0;
               color: #0f172a;
               margin: 0;
-              padding: 20px 24px;
+              padding: 0;
+            }
+            .page-stage {
+              min-height: 100vh;
+              padding: 20px 16px 28px;
+              display: flex;
+              justify-content: center;
+              align-items: flex-start;
+            }
+            .sheet {
+              width: 100%;
+              max-width: 297mm;
+              background: #ffffff;
+              padding: 14mm 14mm;
+              border-radius: 6px;
+              border: 1px solid #cbd5e1;
+              box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
             }
             h2 {
               text-align: center;
@@ -643,23 +656,32 @@ export default function EscalaDiaconos() {
               vertical-align: middle;
             }
             td:last-child { border-right: none; }
+            @media print {
+              html, body { background: #ffffff !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+              .page-stage { min-height: auto; padding: 0; display: block; }
+              .sheet { max-width: none; padding: 0; border: none; border-radius: 0; box-shadow: none; }
+            }
           </style>
         </head>
         <body>
-          <h2>${escapeHtml(monthTitle)}</h2>
-          <table>
-            <thead>
-              <tr>
-                <th style="width: 15%;">Data</th>
-                <th style="width: 21%;">Dia da Semana</th>
-                <th style="width: 32%;">Porta 1</th>
-                <th style="width: 32%;">Porta 2</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${rowsHtml}
-            </tbody>
-          </table>
+          <div class="page-stage">
+            <div class="sheet">
+              <h2>${escapeHtml(monthTitle)}</h2>
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width: 15%;">Data</th>
+                    <th style="width: 21%;">Dia da Semana</th>
+                    <th style="width: 32%;">Porta 1</th>
+                    <th style="width: 32%;">Porta 2</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${rowsHtml}
+                </tbody>
+              </table>
+            </div>
+          </div>
         </body>
       </html>
     `;
