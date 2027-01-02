@@ -538,12 +538,28 @@ export default function Certificado() {
         display: flex;
         flex-direction: column;
         align-items: center;
+        justify-content: flex-end;
         text-align: center;
+      }
+      .cert-sig-img {
+        height: 76px !important;
+        width: auto !important;
+        max-width: 190px !important;
+        margin-bottom: -14px;
+        object-fit: contain !important;
+        mix-blend-mode: multiply;
+        display: block;
+        pointer-events: none;
+      }
+      .cert-sig-spacer {
+        height: 62px;
       }
       .cert-sig-line {
         width: 192px;
         border-top: 1px solid #0f172a;
         margin-bottom: 6px;
+        position: relative;
+        z-index: 1;
       }
       .cert-sig-name {
         font-size: 10px;
@@ -1301,8 +1317,17 @@ export default function Certificado() {
 
                 {/* Signatures */}
                 <div className="cert-signatures w-full max-w-[720px] flex justify-around items-end pb-8 mt-auto">
-                  <div className="cert-sig-col flex flex-col items-center">
-                    <div className="cert-sig-line w-48 border-t mb-1" style={{ borderColor: config.fontColor }}></div>
+                  <div className="cert-sig-col flex flex-col items-center justify-end">
+                    {churchData?.logos?.[1] ? (
+                      <img
+                        src={churchData.logos[1]}
+                        alt="Assinatura do Pastor Presidente"
+                        className="cert-sig-img h-[76px] max-w-[190px] -mb-3.5 object-contain mix-blend-multiply pointer-events-none"
+                      />
+                    ) : (
+                      <div className="cert-sig-spacer h-14" />
+                    )}
+                    <div className="cert-sig-line relative z-10 w-48 border-t mb-1" style={{ borderColor: config.fontColor }}></div>
                     <span className="cert-sig-name text-[10px] font-bold uppercase tracking-widest opacity-60">
                       {churchData?.pastorPresident || 'Pastor Presidente'}
                     </span>
@@ -1310,7 +1335,8 @@ export default function Certificado() {
                       {config.signature1Label}
                     </span>
                   </div>
-                  <div className="cert-sig-col flex flex-col items-center">
+                  <div className="cert-sig-col flex flex-col items-center justify-end">
+                    <div className="cert-sig-spacer h-14" />
                     <div className="cert-sig-line w-48 border-t mb-1" style={{ borderColor: config.fontColor }}></div>
                     <span className="cert-sig-name text-[10px] font-bold uppercase tracking-widest opacity-60 h-4">
                       {churchData?.secretary1 || '___________________'}
