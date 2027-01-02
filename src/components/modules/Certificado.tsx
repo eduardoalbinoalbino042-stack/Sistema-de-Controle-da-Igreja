@@ -16,7 +16,8 @@ import {
   RotateCcw,
   Sparkles,
   PanelLeftClose,
-  PanelLeftOpen
+  PanelLeftOpen,
+  Globe
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { db, auth } from '../../lib/firebase';
@@ -25,6 +26,7 @@ import { useAuth } from '../../context/AuthContext';
 import { GoogleGenAI } from "@google/genai";
 import { openPrintPreview, buildStyledDocumentHtml } from '../../lib/printPreviewStore';
 import { CARGOS } from '../../lib/member-types';
+import { ImageLinksTab, type QuickSearchPreset } from './envelope/components/ImageLinksTab';
 
 
 interface CertificateConfig {
@@ -52,6 +54,37 @@ const FONT_OPTIONS = [
 ];
 
 const DEFAULT_CHURCH_NAME = 'IGREJA EVANGÉLICA ASSEMBLEIA DE DEUS ALIANÇA EM CRISTO';
+
+const CERTIFICATE_IMAGE_PRESETS: readonly QuickSearchPreset[] = [
+  {
+    id: 'cert-apresentacao',
+    label: 'Apresentação de Bebê',
+    pt: 'fundo certificado elegante claro pastel floral suave horizontal',
+    en: 'diploma certificate soft light pastel gold border floral background landscape',
+    hint: 'Tons suaves e delicados para certificado de apresentação de bebê',
+  },
+  {
+    id: 'cert-batismo',
+    label: 'Batismo nas Águas',
+    pt: 'fundo certificado água azul clara raios de luz pomba paz horizontal',
+    en: 'christian baptism water light rays white dove soft blue certificate background landscape',
+    hint: 'Águas tranquilas, luz celestial e pomba para batismo',
+  },
+  {
+    id: 'cert-obreiro',
+    label: 'Consagração de Obreiro',
+    pt: 'fundo certificado clássico mármore branco moldura dourada elegante horizontal',
+    en: 'luxury diploma certificate white marble gold ornate frame background landscape',
+    hint: 'Mármore claro com detalhes dourados solenes para consagração',
+  },
+  {
+    id: 'cert-curso',
+    label: 'Cursos e Seminários',
+    pt: 'fundo certificado acadêmico pergaminho claro moldura dourada horizontal',
+    en: 'academic certificate parchment paper clean minimal gold border background landscape',
+    hint: 'Textura clássica de diploma/pergaminho claro com espaço para texto',
+  },
+];
 
 const CATEGORIES = [
   { 
@@ -144,6 +177,7 @@ export default function Certificado() {
   });
   const [customCargoMode, setCustomCargoMode] = useState(false);
 
+  const [activeView, setActiveView] = useState<'editor' | 'imagens8k'>('editor');
   const [isConfigOpen, setIsConfigOpen] = useState(true);
   const [previewScale, setPreviewScale] = useState(0.75);
 
@@ -155,6 +189,7 @@ export default function Certificado() {
   const CERT_HEIGHT = 793.7;
 
   useEffect(() => {
+    if (activeView !== 'editor') return;
     const el = previewContainerRef.current;
     if (!el) return;
 
@@ -176,7 +211,7 @@ export default function Certificado() {
       ro.disconnect();
       window.removeEventListener('resize', updateScale);
     };
-  }, [isConfigOpen]);
+  }, [isConfigOpen, activeView]);
 
   useEffect(() => {
     if (!user) return;
@@ -610,38 +645,91 @@ export default function Certificado() {
             <Award className="text-white w-5 h-5" />
           </div>
           <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide min-w-0">
-            {CATEGORIES.map((cat) => (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => setCategory(cat)}
-                className={`shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl border transition-all text-left whitespace-nowrap cursor-pointer ${
-                  category.id === cat.id 
-                    ? 'bg-amber-600/10 border-amber-500 text-amber-700 dark:text-amber-400 shadow-sm' 
-                    : 'bg-slate-50/50 dark:bg-slate-800/30 border-slate-200 dark:border-slate-700/50 text-slate-500 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-600'
-                }`}
-              >
-                <cat.icon className={`w-3.5 h-3.5 shrink-0 ${category.id === cat.id ? 'text-amber-600' : 'text-slate-400'}`} />
-                <span className="text-[11px] font-black uppercase tracking-tight">{cat.name}</span>
-                {category.id === cat.id && (
-                  <motion.div layoutId="activeCat" className="w-1.5 h-1.5 rounded-full bg-amber-600 ml-1 shrink-0" />
-                )}
-              </button>
-            ))}
+            {CATEGORIES.map((cat) => {
+              const isSelected = activeView === 'editor' && category.id === cat.id;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => {
+                    setCategory(cat);
+                    setActiveView('editor');
+                  }}
+                  className={`shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl border transition-all text-left whitespace-nowrap cursor-pointer ${
+                    isSelected
+                      ? 'bg-amber-600/10 border-amber-500 text-amber-700 dark:text-amber-400 shadow-sm'
+                      : 'bg-slate-50/50 dark:bg-slate-800/30 border-slate-200 dark:border-slate-700/50 text-slate-500 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-600'
+                  }`}
+                >
+                  <cat.icon className={`w-3.5 h-3.5 shrink-0 ${isSelected ? 'text-amber-600' : 'text-slate-400'}`} />
+                  <span className="text-[11px] font-black uppercase tracking-tight">{cat.name}</span>
+                  {isSelected && (
+                    <motion.div layoutId="activeCat" className="w-1.5 h-1.5 rounded-full bg-amber-600 ml-1 shrink-0" />
+                  )}
+                </button>
+              );
+            })}
+
+            <div className="h-6 w-px bg-slate-200 dark:bg-slate-700/70 mx-1 shrink-0" />
+
+            <button
+              type="button"
+              onClick={() => setActiveView('imagens8k')}
+              className={`shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl border transition-all text-left whitespace-nowrap cursor-pointer ${
+                activeView === 'imagens8k'
+                  ? 'bg-sky-600/10 border-sky-500 text-sky-700 dark:text-sky-400 shadow-sm'
+                  : 'bg-slate-50/50 dark:bg-slate-800/30 border-slate-200 dark:border-slate-700/50 text-slate-500 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-600'
+              }`}
+            >
+              <Globe className={`w-3.5 h-3.5 shrink-0 ${activeView === 'imagens8k' ? 'text-sky-600' : 'text-slate-400'}`} />
+              <span className="text-[11px] font-black uppercase tracking-tight">Imagens 8K</span>
+              {activeView === 'imagens8k' && (
+                <motion.div layoutId="activeCat" className="w-1.5 h-1.5 rounded-full bg-sky-600 ml-1 shrink-0" />
+              )}
+            </button>
           </div>
         </div>
 
-        <button 
-          type="button"
-          onClick={handlePrint}
-          className="flex items-center gap-2 bg-amber-600 hover:bg-amber-700 text-white font-black py-2.5 px-6 rounded-xl transition-all shadow-lg shadow-amber-600/20 text-[10px] uppercase tracking-widest whitespace-nowrap shrink-0 cursor-pointer"
-        >
-          <Printer className="w-4 h-4 shrink-0" />
-          <span className="hidden sm:inline">Imprimir Certificado</span>
-          <span className="sm:hidden">Imprimir</span>
-        </button>
+        {activeView === 'imagens8k' ? (
+          <button
+            type="button"
+            onClick={() => setActiveView('editor')}
+            className="flex items-center gap-2 bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white font-black py-2.5 px-5 rounded-xl transition-all shadow-sm text-[10px] uppercase tracking-widest whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Award className="w-4 h-4 shrink-0" />
+            <span>Voltar ao Certificado</span>
+          </button>
+        ) : (
+          <button 
+            type="button"
+            onClick={handlePrint}
+            className="flex items-center gap-2 bg-amber-600 hover:bg-amber-700 text-white font-black py-2.5 px-6 rounded-xl transition-all shadow-lg shadow-amber-600/20 text-[10px] uppercase tracking-widest whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Printer className="w-4 h-4 shrink-0" />
+            <span className="hidden sm:inline">Imprimir Certificado</span>
+            <span className="sm:hidden">Imprimir</span>
+          </button>
+        )}
       </div>
 
+      {activeView === 'imagens8k' ? (
+        <div
+          className="envelope-studio-theme flex-1 overflow-y-auto p-4 sm:p-6"
+          style={{ backgroundColor: 'var(--ui-canvas)' }}
+        >
+          <div className="max-w-6xl mx-auto">
+            <ImageLinksTab
+              quickPresets={CERTIFICATE_IMAGE_PRESETS}
+              searchPlaceholder="Ex.: fundo certificado dourado mármore, batismo águas luz suave..."
+              applySingleLabel="Aplicar como fundo"
+              onApplySingle={(url) => {
+                setConfig(prev => ({ ...prev, backgroundImage: url }));
+                setActiveView('editor');
+              }}
+            />
+          </div>
+        </div>
+      ) : (
       <div className="flex-1 flex overflow-hidden min-h-0">
         {/* Left: Form or slim collapsed rail matching official sidebar */}
         {!isConfigOpen ? (
@@ -1252,6 +1340,7 @@ export default function Certificado() {
           </div>
         </div>
       </div>
+      )}
     </div>
   );
 }

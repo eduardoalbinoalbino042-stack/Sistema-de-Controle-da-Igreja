@@ -31,10 +31,22 @@ export interface ImageSiteLink {
   createdAt: string;
 }
 
+export interface QuickSearchPreset {
+  id: string;
+  label: string;
+  pt: string;
+  en: string;
+  hint: string;
+}
+
 interface ImageLinksTabProps {
-  onApplyFront: (url: string, label: string) => void;
-  onApplyBack: (url: string, label: string) => void;
-  onApplyBoth: (url: string, label: string) => void;
+  onApplyFront?: (url: string, label: string) => void;
+  onApplyBack?: (url: string, label: string) => void;
+  onApplyBoth?: (url: string, label: string) => void;
+  onApplySingle?: (url: string, label: string) => void;
+  applySingleLabel?: string;
+  quickPresets?: readonly QuickSearchPreset[];
+  searchPlaceholder?: string;
 }
 
 const LINKS_STORAGE_KEY = 'molde-envelope-a4:image-links-8k:v1';
@@ -49,7 +61,7 @@ const CATEGORIES = [
   'Outro',
 ];
 
-const QUICK_SEARCH_PRESETS = [
+const DEFAULT_ENVELOPE_PRESETS: readonly QuickSearchPreset[] = [
   {
     id: 'lavoura-uva',
     label: 'Lavoura de uva',
@@ -64,7 +76,7 @@ const QUICK_SEARCH_PRESETS = [
     en: 'wheat field golden hour sunrise landscape copy space',
     hint: 'Trigo dourado e horizonte aberto com espaço para texto',
   },
-] as const;
+];
 
 const DEFAULT_SITE_LINKS: ImageSiteLink[] = [
   {
@@ -400,7 +412,12 @@ export const ImageLinksTab: React.FC<ImageLinksTabProps> = ({
   onApplyFront,
   onApplyBack,
   onApplyBoth,
+  onApplySingle,
+  applySingleLabel = 'Aplicar como fundo',
+  quickPresets,
+  searchPlaceholder = 'Ex.: campo de trigo e uvas dourado, céu com raios de sol...',
 }) => {
+  const activePresets = quickPresets && quickPresets.length > 0 ? quickPresets : DEFAULT_ENVELOPE_PRESETS;
   const [links, setLinks] = useState<ImageSiteLink[]>(() => readSavedLinks());
   const [siteFilterSearch, setSiteFilterSearch] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('Todos');
@@ -432,7 +449,7 @@ export const ImageLinksTab: React.FC<ImageLinksTabProps> = ({
     }
 
     // Keep curated English prompt when a quick preset is active
-    const matchedPreset = QUICK_SEARCH_PRESETS.find(
+    const matchedPreset = activePresets.find(
       (p) => p.pt.toLowerCase() === imageQuery.trim().toLowerCase()
     );
     if (matchedPreset) {
@@ -477,7 +494,7 @@ export const ImageLinksTab: React.FC<ImageLinksTabProps> = ({
       if (translateTimerRef.current) window.clearTimeout(translateTimerRef.current);
       controller.abort();
     };
-  }, [imageQuery, translateToEnglish]);
+  }, [imageQuery, translateToEnglish, activePresets]);
 
   const effectiveQuery = translateToEnglish
     ? (englishQuery.trim() || imageQuery.trim())
@@ -679,7 +696,7 @@ export const ImageLinksTab: React.FC<ImageLinksTabProps> = ({
                   type="text"
                   value={imageQuery}
                   onChange={(e) => setImageQuery(e.target.value)}
-                  placeholder="Ex.: campo de trigo e uvas dourado, céu com raios de sol..."
+                  placeholder={searchPlaceholder}
                   className="w-full h-10 pl-9 pr-9 rounded-xl border text-sm focus:outline-none focus:ring-2 focus:ring-sky-500/30"
                   style={inputStyle}
                 />
@@ -739,7 +756,7 @@ export const ImageLinksTab: React.FC<ImageLinksTabProps> = ({
             <Sparkles className="w-3.5 h-3.5" style={{ color: 'var(--ui-accent-text)' }} />
             Prompts prontos:
           </span>
-          {QUICK_SEARCH_PRESETS.map((preset) => {
+          {activePresets.map((preset) => {
             const isActive = imageQuery.trim().toLowerCase() === preset.pt.toLowerCase();
             return (
               <button
@@ -770,7 +787,7 @@ export const ImageLinksTab: React.FC<ImageLinksTabProps> = ({
               </button>
             );
           })}
-          {QUICK_SEARCH_PRESETS.some((p) => p.pt.toLowerCase() === imageQuery.trim().toLowerCase()) && (
+          {activePresets.some((p) => p.pt.toLowerCase() === imageQuery.trim().toLowerCase()) && (
             <span className="text-[11px]" style={{ color: 'var(--ui-text-muted)' }}>
               Prompt pronto — agora clique em <strong>Pesquisar</strong> no site desejado.
             </span>
@@ -1089,55 +1106,80 @@ export const ImageLinksTab: React.FC<ImageLinksTabProps> = ({
                         </p>
                       )}
 
-                      {item.previewUrl && (
+                      {item.previewUrl && onApplySingle && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            onApplySingle(item.previewUrl!, item.name);
+                            setFeedback({ type: 'ok', text: `Prévia de "${item.name}" aplicada como fundo.` });
+                          }}
+                          className="w-full inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-[11px] font-semibold cursor-pointer hover:opacity-85"
+                          style={{
+                            backgroundColor: 'var(--ui-surface)',
+                            borderColor: 'var(--ui-border)',
+                            color: 'var(--ui-text)',
+                          }}
+                        >
+                          <ImageIcon className="w-3.5 h-3.5" />
+                          {applySingleLabel}
+                        </button>
+                      )}
+
+                      {item.previewUrl && !onApplySingle && (onApplyFront || onApplyBack || onApplyBoth) && (
                         <div className="grid grid-cols-3 gap-1">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              onApplyFront(item.previewUrl!, item.name);
-                              setFeedback({ type: 'ok', text: `Prévia de "${item.name}" aplicada na frente.` });
-                            }}
-                            className="inline-flex items-center justify-center gap-1 px-2 py-1 rounded-lg border text-[10px] font-semibold cursor-pointer hover:opacity-85"
-                            style={{
-                              backgroundColor: 'var(--ui-surface)',
-                              borderColor: 'var(--ui-border)',
-                              color: 'var(--ui-text)',
-                            }}
-                          >
-                            <ImageIcon className="w-3 h-3" />
-                            Frente
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              onApplyBack(item.previewUrl!, item.name);
-                              setFeedback({ type: 'ok', text: `Prévia de "${item.name}" aplicada no verso.` });
-                            }}
-                            className="inline-flex items-center justify-center gap-1 px-2 py-1 rounded-lg border text-[10px] font-semibold cursor-pointer hover:opacity-85"
-                            style={{
-                              backgroundColor: 'var(--ui-surface)',
-                              borderColor: 'var(--ui-border)',
-                              color: 'var(--ui-text)',
-                            }}
-                          >
-                            <ImageIcon className="w-3 h-3" />
-                            Verso
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              onApplyBoth(item.previewUrl!, item.name);
-                              setFeedback({ type: 'ok', text: `Prévia de "${item.name}" aplicada nos 2 lados.` });
-                            }}
-                            className="inline-flex items-center justify-center gap-1 px-2 py-1 rounded-lg border text-[10px] font-semibold cursor-pointer hover:opacity-85"
-                            style={{
-                              backgroundColor: 'var(--ui-surface)',
-                              borderColor: 'var(--ui-border)',
-                              color: 'var(--ui-text)',
-                            }}
-                          >
-                            2 lados
-                          </button>
+                          {onApplyFront && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onApplyFront(item.previewUrl!, item.name);
+                                setFeedback({ type: 'ok', text: `Prévia de "${item.name}" aplicada na frente.` });
+                              }}
+                              className="inline-flex items-center justify-center gap-1 px-2 py-1 rounded-lg border text-[10px] font-semibold cursor-pointer hover:opacity-85"
+                              style={{
+                                backgroundColor: 'var(--ui-surface)',
+                                borderColor: 'var(--ui-border)',
+                                color: 'var(--ui-text)',
+                              }}
+                            >
+                              <ImageIcon className="w-3 h-3" />
+                              Frente
+                            </button>
+                          )}
+                          {onApplyBack && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onApplyBack(item.previewUrl!, item.name);
+                                setFeedback({ type: 'ok', text: `Prévia de "${item.name}" aplicada no verso.` });
+                              }}
+                              className="inline-flex items-center justify-center gap-1 px-2 py-1 rounded-lg border text-[10px] font-semibold cursor-pointer hover:opacity-85"
+                              style={{
+                                backgroundColor: 'var(--ui-surface)',
+                                borderColor: 'var(--ui-border)',
+                                color: 'var(--ui-text)',
+                              }}
+                            >
+                              <ImageIcon className="w-3 h-3" />
+                              Verso
+                            </button>
+                          )}
+                          {onApplyBoth && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onApplyBoth(item.previewUrl!, item.name);
+                                setFeedback({ type: 'ok', text: `Prévia de "${item.name}" aplicada nos 2 lados.` });
+                              }}
+                              className="inline-flex items-center justify-center gap-1 px-2 py-1 rounded-lg border text-[10px] font-semibold cursor-pointer hover:opacity-85"
+                              style={{
+                                backgroundColor: 'var(--ui-surface)',
+                                borderColor: 'var(--ui-border)',
+                                color: 'var(--ui-text)',
+                              }}
+                            >
+                              2 lados
+                            </button>
+                          )}
                         </div>
                       )}
 
