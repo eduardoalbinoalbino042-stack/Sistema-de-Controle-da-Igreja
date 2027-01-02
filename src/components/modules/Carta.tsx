@@ -594,35 +594,6 @@ export default function Carta() {
           )}
         </AnimatePresence>
       </div>
-
-      <style>{`
-        @media print {
-          body * {
-            visibility: hidden !important;
-          }
-          #printable-letter, #printable-letter * {
-            visibility: visible !important;
-          }
-          #printable-letter {
-            position: fixed !important;
-            left: 0 !important;
-            top: 0 !important;
-            width: 210mm !important;
-            height: 297mm !important;
-            margin: 0 !important;
-            padding: 1.5cm !important;
-            box-shadow: none !important;
-            border: none !important;
-            background: white !important;
-            color: black !important;
-            z-index: 9999 !important;
-          }
-          @page {
-            size: A4;
-            margin: 0;
-          }
-        }
-      `}</style>
     </div>
   );
 }

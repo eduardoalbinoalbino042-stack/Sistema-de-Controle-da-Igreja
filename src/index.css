@@ -540,3 +540,68 @@ html.theme-sepia .envelope-studio-theme {
   --ui-shadow-sheet: 0 22px 48px -20px rgba(35, 26, 17, 0.28);
 }
 
+/* =====================================================================
+ * GLOBAL PRINT ROOT ISOLATION
+ * ===================================================================== */
+#app-print-root {
+  display: none;
+}
+
+@media print {
+  html,
+  body {
+    height: auto !important;
+    min-height: 0 !important;
+    width: auto !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body[data-app-printing="true"] > *:not(#app-print-root) {
+    display: none !important;
+  }
+
+  #app-print-root {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .app-print-pdf-page {
+    width: 100%;
+    page-break-after: always;
+    break-after: page;
+    page-break-inside: avoid;
+    break-inside: avoid;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #ffffff;
+    overflow: hidden;
+  }
+
+  .app-print-pdf-page:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+
+  .app-print-pdf-page img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+}
