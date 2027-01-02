@@ -639,12 +639,12 @@ export default function Certificado() {
   return (
     <div className="flex-1 flex flex-col h-full bg-slate-50 dark:bg-transparent overflow-hidden">
       {/* Horizontal Header for Category Selection */}
-      <div className="shrink-0 bg-white dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800/50 px-6 py-4 flex items-center justify-between gap-4 z-30">
-        <div className="flex items-center gap-4 min-w-0 flex-1">
-          <div className="w-10 h-10 bg-amber-600 rounded-xl flex items-center justify-center shadow-lg shadow-amber-600/20 shrink-0">
-            <Award className="text-white w-5 h-5" />
+      <div className="shrink-0 bg-white dark:bg-slate-900/60 border-b border-slate-200 dark:border-slate-800/50 px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3 z-30">
+        <div className="flex flex-wrap items-center gap-2.5 min-w-0 flex-1">
+          <div className="w-9 h-9 bg-amber-600 rounded-xl flex items-center justify-center shadow-lg shadow-amber-600/20 shrink-0">
+            <Award className="text-white w-4.5 h-4.5" />
           </div>
-          <div className="flex items-center gap-2 overflow-x-auto scrollbar-hide min-w-0">
+          <div className="flex flex-wrap items-center gap-1.5 min-w-0">
             {CATEGORIES.map((cat) => {
               const isSelected = activeView === 'editor' && category.id === cat.id;
               return (
@@ -655,7 +655,7 @@ export default function Certificado() {
                     setCategory(cat);
                     setActiveView('editor');
                   }}
-                  className={`shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl border transition-all text-left whitespace-nowrap cursor-pointer ${
+                  className={`shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl border transition-all text-left whitespace-nowrap cursor-pointer ${
                     isSelected
                       ? 'bg-amber-600/10 border-amber-500 text-amber-700 dark:text-amber-400 shadow-sm'
                       : 'bg-slate-50/50 dark:bg-slate-800/30 border-slate-200 dark:border-slate-700/50 text-slate-500 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-600'
@@ -664,18 +664,18 @@ export default function Certificado() {
                   <cat.icon className={`w-3.5 h-3.5 shrink-0 ${isSelected ? 'text-amber-600' : 'text-slate-400'}`} />
                   <span className="text-[11px] font-black uppercase tracking-tight">{cat.name}</span>
                   {isSelected && (
-                    <motion.div layoutId="activeCat" className="w-1.5 h-1.5 rounded-full bg-amber-600 ml-1 shrink-0" />
+                    <motion.div layoutId="activeCat" className="w-1.5 h-1.5 rounded-full bg-amber-600 ml-0.5 shrink-0" />
                   )}
                 </button>
               );
             })}
 
-            <div className="h-6 w-px bg-slate-200 dark:bg-slate-700/70 mx-1 shrink-0" />
+            <div className="hidden sm:block h-6 w-px bg-slate-200 dark:bg-slate-700/70 mx-0.5 shrink-0" />
 
             <button
               type="button"
               onClick={() => setActiveView('imagens8k')}
-              className={`shrink-0 flex items-center gap-2 px-4 py-2.5 rounded-xl border transition-all text-left whitespace-nowrap cursor-pointer ${
+              className={`shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl border transition-all text-left whitespace-nowrap cursor-pointer ${
                 activeView === 'imagens8k'
                   ? 'bg-sky-600/10 border-sky-500 text-sky-700 dark:text-sky-400 shadow-sm'
                   : 'bg-slate-50/50 dark:bg-slate-800/30 border-slate-200 dark:border-slate-700/50 text-slate-500 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-600'
@@ -684,7 +684,7 @@ export default function Certificado() {
               <Globe className={`w-3.5 h-3.5 shrink-0 ${activeView === 'imagens8k' ? 'text-sky-600' : 'text-slate-400'}`} />
               <span className="text-[11px] font-black uppercase tracking-tight">Imagens 8K</span>
               {activeView === 'imagens8k' && (
-                <motion.div layoutId="activeCat" className="w-1.5 h-1.5 rounded-full bg-sky-600 ml-1 shrink-0" />
+                <motion.div layoutId="activeCat" className="w-1.5 h-1.5 rounded-full bg-sky-600 ml-0.5 shrink-0" />
               )}
             </button>
           </div>
@@ -694,7 +694,7 @@ export default function Certificado() {
           <button
             type="button"
             onClick={() => setActiveView('editor')}
-            className="flex items-center gap-2 bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white font-black py-2.5 px-5 rounded-xl transition-all shadow-sm text-[10px] uppercase tracking-widest whitespace-nowrap shrink-0 cursor-pointer"
+            className="flex items-center gap-2 bg-slate-800 hover:bg-slate-900 dark:bg-slate-700 dark:hover:bg-slate-600 text-white font-black py-2 px-4 rounded-xl transition-all shadow-sm text-[10px] uppercase tracking-widest whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Award className="w-4 h-4 shrink-0" />
             <span>Voltar ao Certificado</span>
@@ -703,7 +703,7 @@ export default function Certificado() {
           <button 
             type="button"
             onClick={handlePrint}
-            className="flex items-center gap-2 bg-amber-600 hover:bg-amber-700 text-white font-black py-2.5 px-6 rounded-xl transition-all shadow-lg shadow-amber-600/20 text-[10px] uppercase tracking-widest whitespace-nowrap shrink-0 cursor-pointer"
+            className="flex items-center gap-2 bg-amber-600 hover:bg-amber-700 text-white font-black py-2 px-4 rounded-xl transition-all shadow-lg shadow-amber-600/20 text-[10px] uppercase tracking-widest whitespace-nowrap shrink-0 cursor-pointer"
           >
             <Printer className="w-4 h-4 shrink-0" />
             <span className="hidden sm:inline">Imprimir Certificado</span>
