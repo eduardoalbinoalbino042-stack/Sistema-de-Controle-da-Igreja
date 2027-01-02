@@ -1,27 +1,32 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { motion } from 'motion/react';
-import { 
-  Wallet, 
-  UserPlus, 
-  Calendar, 
-  Activity, 
-  ChevronRight, 
-  Database, 
-  ExternalLink, 
-  Mail, 
-  User, 
+import {
+  Wallet,
+  UserPlus,
+  Calendar,
+  Activity,
+  ChevronRight,
+  Database,
+  User,
   Loader2,
   Gift,
   AlertTriangle,
   Sun,
   CloudRain,
-  Thermometer,
   Clock,
   HeartPulse,
   Briefcase,
-  Stethoscope,
+  TrendingDown,
 } from 'lucide-react';
-import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import {
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+} from 'recharts';
 import { useAuth } from '../../context/AuthContext';
 import { subscribeToRecentActivity, ActivityLog } from '../../lib/activityService';
 import { formatDistanceToNow } from 'date-fns';
@@ -33,6 +38,9 @@ import { handleFirestoreError, OperationType } from '../../lib/firestoreUtils';
 interface DashboardProps {
   onNavigate?: (module: string, data?: any) => void;
 }
+
+const MONTHS_SHORT = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
+const MONTHS_FULL = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 
 export default function Dashboard({ onNavigate }: DashboardProps) {
   const { user } = useAuth();
@@ -55,52 +63,62 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
 
   useEffect(() => {
     if (!user) return;
-    
-    // Activity listener
+
     const unsubActivity = subscribeToRecentActivity(user.uid, (data) => {
       setActivities(data);
     });
 
-    // Transactions listener
     const qTrans = query(
       collection(db, 'church_transactions'),
       where('userId', '==', user.uid),
       orderBy('date', 'desc')
     );
-    const unsubTrans = onSnapshot(qTrans, (snapshot) => {
-      setTransactions(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
-      setLoading(false);
-    }, (error) => {
-      handleFirestoreError(error, OperationType.LIST, 'church_transactions');
-    });
+    const unsubTrans = onSnapshot(
+      qTrans,
+      (snapshot) => {
+        setTransactions(snapshot.docs.map((d) => ({ id: d.id, ...d.data() })));
+        setLoading(false);
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, 'church_transactions');
+      }
+    );
 
-    // Members listener
     const qMembers = query(collection(db, 'members'), where('userId', '==', user.uid));
-    const unsubMembers = onSnapshot(qMembers, (snapshot) => {
-      const data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
-      setMembers(data);
-      setMembersCount(snapshot.size);
-    }, (error) => {
-      handleFirestoreError(error, OperationType.LIST, 'members');
-    });
+    const unsubMembers = onSnapshot(
+      qMembers,
+      (snapshot) => {
+        const data = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+        setMembers(data);
+        setMembersCount(snapshot.size);
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, 'members');
+      }
+    );
 
-    // Invoices listener
     const qInvoices = query(collection(db, 'invoices'), where('userId', '==', user.uid));
-    const unsubInvoices = onSnapshot(qInvoices, (snapshot) => {
-      setInvoices(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
-    }, (error) => {
-      handleFirestoreError(error, OperationType.LIST, 'invoices');
-    });
+    const unsubInvoices = onSnapshot(
+      qInvoices,
+      (snapshot) => {
+        setInvoices(snapshot.docs.map((d) => ({ id: d.id, ...d.data() })));
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, 'invoices');
+      }
+    );
 
-    // Events listener
     const qEvents = query(collection(db, 'events'), where('userId', '==', user.uid));
-    const unsubEvents = onSnapshot(qEvents, (snapshot) => {
-      setEventsList(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })));
-    }, (error) => {
-      handleFirestoreError(error, OperationType.LIST, 'events');
-    });
+    const unsubEvents = onSnapshot(
+      qEvents,
+      (snapshot) => {
+        setEventsList(snapshot.docs.map((d) => ({ id: d.id, ...d.data() })));
+      },
+      (error) => {
+        handleFirestoreError(error, OperationType.LIST, 'events');
+      }
+    );
 
-    // Saúde alerts
     const unsubHealthExams = onSnapshot(
       query(collection(db, 'health_exams'), where('userId', '==', user.uid)),
       (snapshot) => setHealthExams(snapshot.docs.map((d) => ({ id: d.id, ...d.data() }))),
@@ -112,7 +130,6 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
       () => {}
     );
 
-    // Secretaria alerts
     const unsubVisitors = onSnapshot(
       query(collection(db, 'visitors'), where('userId', '==', user.uid)),
       (snapshot) => setVisitors(snapshot.docs.map((d) => ({ id: d.id, ...d.data() }))),
@@ -152,37 +169,26 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
       if (active) setWeatherError(false);
 
       try {
-        // Default to Maracaí/Assis region based on sample data
         const res = await fetch(
           'https://api.open-meteo.com/v1/forecast?latitude=-22.6139&longitude=-50.6384&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=America%2FSao_Paulo',
           { signal: controller.signal }
         );
-        if (!res.ok) {
-          throw new Error(`HTTP ${res.status}`);
-        }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const contentType = res.headers.get('content-type') || '';
-        if (!contentType.includes('application/json')) {
-          throw new Error('Invalid weather response');
-        }
+        if (!contentType.includes('application/json')) throw new Error('Invalid weather response');
+
         const data = await res.json();
         const max = data?.daily?.temperature_2m_max?.[0];
         const min = data?.daily?.temperature_2m_min?.[0];
         const rainProb = data?.daily?.precipitation_probability_max?.[0];
-        if (
-          active &&
-          typeof max === 'number' &&
-          typeof min === 'number' &&
-          typeof rainProb === 'number'
-        ) {
+        if (active && typeof max === 'number' && typeof min === 'number' && typeof rainProb === 'number') {
           setWeather({ max, min, rainProb });
           setWeatherError(false);
         } else if (active) {
           setWeatherError(true);
         }
       } catch {
-        if (active) {
-          setWeatherError(true);
-        }
+        if (active) setWeatherError(true);
       } finally {
         window.clearTimeout(timeoutId);
       }
@@ -190,9 +196,7 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
 
     fetchWeather();
 
-    const handleOnline = () => {
-      setWeatherRetryKey((prev) => prev + 1);
-    };
+    const handleOnline = () => setWeatherRetryKey((prev) => prev + 1);
     window.addEventListener('online', handleOnline);
 
     return () => {
@@ -206,22 +210,21 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
   const todayData = useMemo(() => {
     const now = new Date();
     const todayStr = now.toISOString().split('T')[0];
-    const todayMonthDay = todayStr.substring(5); // MM-DD
+    const todayMonthDay = todayStr.substring(5);
 
-    const todayEvents = eventsList.filter(e => {
+    const todayEvents = eventsList.filter((e) => {
       const dateStr = e.start || e.date;
       return dateStr && dateStr.startsWith(todayStr);
     });
 
-    const todayBirthdays = members.filter(m => {
+    const todayBirthdays = members.filter((m) => {
       if (!m.dataNascimento) return false;
       return m.dataNascimento.endsWith(todayMonthDay);
     });
 
-    const overdueInvoices = invoices.filter(i => i.status !== 'Paga' && i.dueDate && i.dueDate < todayStr);
-    const todayInvoices = invoices.filter(i => i.status !== 'Paga' && i.dueDate && i.dueDate === todayStr);
+    const overdueInvoices = invoices.filter((i) => i.status !== 'Paga' && i.dueDate && i.dueDate < todayStr);
+    const todayInvoices = invoices.filter((i) => i.status !== 'Paga' && i.dueDate && i.dueDate === todayStr);
 
-    // Health: count latest exam per (profileId, examKey/examName) with attention rating
     const latestExamMap = new Map<string, any>();
     healthExams.forEach((e) => {
       const k = `${e.profileId}:${e.examKey === 'custom' ? e.examName : e.examKey}`;
@@ -258,74 +261,117 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
   }, [eventsList, members, invoices, healthExams, healthVisits, visitors, secDocs]);
 
   const years = [new Date().getFullYear() - 1, new Date().getFullYear(), new Date().getFullYear() + 1];
-  const monthsFull = ['JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'];
 
-  const stats = useMemo(() => {
-    const filtered = transactions.filter(t => {
-      const [y, m] = (t.date || '').split('-'); // date is YYYY-MM-DD
+  const { stats, netBalance } = useMemo(() => {
+    const filtered = transactions.filter((t) => {
+      const [y, m] = (t.date || '').split('-');
       const yearMatch = y === selectedYear.toString();
-      const monthMatch = selectedMonth === 'ALL' || parseInt(m) === (selectedMonth as number) + 1;
+      const monthMatch = selectedMonth === 'ALL' || parseInt(m, 10) === selectedMonth + 1;
       return yearMatch && monthMatch;
     });
 
-    const filteredEventsCount = eventsList.filter(e => {
+    const filteredEventsCount = eventsList.filter((e) => {
       const dateStr = e.start || e.date;
       if (!dateStr) return false;
-      
-      // Events usually have start as an ISO string (e.g. 2024-03-12T10:00:00) 
       const datePart = dateStr.includes('T') ? dateStr.split('T')[0] : dateStr.split(' ')[0];
-      const [y, m] = datePart.split('-'); 
-      
+      const [y, m] = datePart.split('-');
       const yearMatch = y === selectedYear.toString();
-      const monthMatch = selectedMonth === 'ALL' || parseInt(m) === (selectedMonth as number) + 1;
+      const monthMatch = selectedMonth === 'ALL' || parseInt(m, 10) === selectedMonth + 1;
       return yearMatch && monthMatch;
     }).length;
 
-    const entries = filtered.filter(t => t.type === 'entrada').reduce((acc, t) => acc + (t.value || 0), 0);
-    const exits = filtered.filter(t => t.type === 'saida').reduce((acc, t) => acc + (t.value || 0), 0);
-    
-    return [
-      { id: 'caixa', label: 'Entradas Totais', value: `R$ ${entries.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`, change: '+12.5%', icon: Wallet, color: 'text-emerald-600 dark:text-emerald-400', bg: 'bg-emerald-500/10' },
-      { id: 'cadastro', label: 'Membros Ativos', value: membersCount.toString(), change: 'Total', icon: UserPlus, color: 'text-cyan-600 dark:text-cyan-400', bg: 'bg-cyan-500/10' },
-      { id: 'agenda', label: 'Agendamentos', value: filteredEventsCount.toString(), change: 'No Período', icon: Calendar, color: 'text-amber-600 dark:text-amber-400', bg: 'bg-amber-500/10' },
-      { id: 'caixa', label: 'Saídas Total', value: `R$ ${exits.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`, change: 'Total', icon: Activity, color: 'text-rose-600 dark:text-rose-400', bg: 'bg-rose-500/10' },
-      { id: 'configuracoes', label: 'Banco de Dados', value: '0.2%', change: '99.8% Livre', icon: Database, color: 'text-indigo-600 dark:text-indigo-400', bg: 'bg-indigo-500/10', subValue: '2.14 MB de 1GB' },
-    ];
+    const entries = filtered.filter((t) => t.type === 'entrada').reduce((acc, t) => acc + (t.value || 0), 0);
+    const exits = filtered.filter((t) => t.type === 'saida').reduce((acc, t) => acc + (t.value || 0), 0);
+
+    return {
+      netBalance: entries - exits,
+      stats: [
+        {
+          id: 'caixa',
+          label: 'Entradas Totais',
+          value: `R$ ${entries.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`,
+          meta: selectedMonth === 'ALL' ? `Ano ${selectedYear}` : MONTHS_FULL[selectedMonth],
+          icon: Wallet,
+          color: 'text-emerald-600 dark:text-emerald-400',
+          bg: 'bg-emerald-500/10',
+          metaColor: 'text-emerald-600 dark:text-emerald-400',
+        },
+        {
+          id: 'caixa',
+          label: 'Saídas Totais',
+          value: `R$ ${exits.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`,
+          meta: 'Despesas',
+          icon: TrendingDown,
+          color: 'text-rose-600 dark:text-rose-400',
+          bg: 'bg-rose-500/10',
+          metaColor: 'text-rose-600 dark:text-rose-400',
+        },
+        {
+          id: 'cadastro',
+          label: 'Membros Ativos',
+          value: membersCount.toString(),
+          meta: 'Cadastrados',
+          icon: UserPlus,
+          color: 'text-cyan-600 dark:text-cyan-400',
+          bg: 'bg-cyan-500/10',
+          metaColor: 'text-slate-500 dark:text-slate-400',
+        },
+        {
+          id: 'agenda',
+          label: 'Agendamentos',
+          value: filteredEventsCount.toString(),
+          meta: 'No período',
+          icon: Calendar,
+          color: 'text-amber-600 dark:text-amber-400',
+          bg: 'bg-amber-500/10',
+          metaColor: 'text-slate-500 dark:text-slate-400',
+        },
+        {
+          id: 'configuracoes',
+          label: 'Banco de Dados',
+          value: '0.2%',
+          meta: '2.14 MB / 1 GB',
+          icon: Database,
+          color: 'text-indigo-600 dark:text-indigo-400',
+          bg: 'bg-indigo-500/10',
+          metaColor: 'text-emerald-600 dark:text-emerald-400',
+        },
+      ],
+    };
   }, [transactions, eventsList, selectedYear, selectedMonth, membersCount]);
 
   const chartData = useMemo(() => {
     if (selectedMonth === 'ALL') {
       const monthNames = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
-      const data = monthNames.map(name => ({ name, value1: 0, value2: 0 }));
-      
-      transactions.forEach(t => {
+      const data = monthNames.map((name) => ({ name, value1: 0, value2: 0 }));
+
+      transactions.forEach((t) => {
         const [y, m] = (t.date || '').split('-');
         if (y === selectedYear.toString()) {
-          const mIdx = parseInt(m) - 1;
+          const mIdx = parseInt(m, 10) - 1;
           if (data[mIdx]) {
-            if (t.type === 'entrada') data[mIdx].value1 += (t.value || 0);
-            if (t.type === 'saida') data[mIdx].value2 += (t.value || 0);
+            if (t.type === 'entrada') data[mIdx].value1 += t.value || 0;
+            if (t.type === 'saida') data[mIdx].value2 += t.value || 0;
           }
         }
       });
       return data;
     } else {
-      // Daily view for selected month
-      const daysInMonth = new Date(selectedYear, (selectedMonth as number) + 1, 0).getDate();
+      const daysInMonth = new Date(selectedYear, selectedMonth + 1, 0).getDate();
       const data = Array.from({ length: daysInMonth }, (_, i) => ({
         name: (i + 1).toString().padStart(2, '0'),
         value1: 0,
-        value2: 0
+        value2: 0,
       }));
 
-      transactions.forEach(t => {
+      transactions.forEach((t) => {
         const [y, m, d] = (t.date || '').split('-');
-        const targetMonth = ((selectedMonth as number) + 1).toString().padStart(2, '0');
+        const targetMonth = (selectedMonth + 1).toString().padStart(2, '0');
         if (y === selectedYear.toString() && m === targetMonth) {
-          const dIdx = parseInt(d) - 1;
+          const dIdx = parseInt(d, 10) - 1;
           if (data[dIdx]) {
-            if (t.type === 'entrada') data[dIdx].value1 += (t.value || 0);
-            if (t.type === 'saida') data[dIdx].value2 += (t.value || 0);
+            if (t.type === 'entrada') data[dIdx].value1 += t.value || 0;
+            if (t.type === 'saida') data[dIdx].value2 += t.value || 0;
           }
         }
       });
@@ -333,390 +379,449 @@ export default function Dashboard({ onNavigate }: DashboardProps) {
     }
   }, [transactions, selectedYear, selectedMonth]);
 
+  const secAlertsCount = todayData.pendingVisitorsCount + todayData.expiringDocsCount;
+
   return (
-    <div className="h-full overflow-y-auto scrollbar-hide px-3 sm:px-[15px] pb-[15px] pt-0 bg-slate-50 dark:bg-[#0b1120]">
-      <div className="bg-white dark:bg-[#0f172a] rounded-2xl border border-slate-200/60 dark:border-slate-800/60 shadow-[0_4px_24px_-8px_rgba(0,0,0,0.04)] p-4 sm:p-6 lg:p-8 space-y-6 sm:space-y-8 min-h-full">
-        {/* Date Filters */}
-      <div className="flex flex-col lg:flex-row items-start lg:items-center gap-4 bg-white dark:bg-slate-900/40 p-2.5 rounded-2xl border border-slate-200/60 dark:border-slate-800/50 shadow-sm w-full transition-all">
-        {/* Year Selector */}
-        <div className="flex items-center bg-slate-50 dark:bg-slate-950 rounded-xl p-1 shrink-0 border border-slate-100 dark:border-slate-800/60">
-          {years.map(year => (
-            <button
-              key={year}
-              onClick={() => setSelectedYear(year)}
-              className={`px-4 py-1.5 rounded-lg text-xs font-black transition-all ${
-                selectedYear === year 
-                  ? 'bg-cyan-500 text-white shadow-md shadow-cyan-500/20' 
-                  : 'text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300'
-              }`}
-            >
-              {year}
-            </button>
-          ))}
-        </div>
+    <div className="h-full overflow-y-auto scrollbar-hide px-3 sm:px-[15px] pb-3 pt-0 bg-slate-50 dark:bg-[#0b1120]">
+      <div className="bg-white dark:bg-[#0f172a] rounded-2xl border border-slate-200/60 dark:border-slate-800/60 shadow-[0_4px_24px_-8px_rgba(0,0,0,0.04)] p-3.5 sm:p-4 lg:p-5 space-y-3 min-h-full flex flex-col justify-between">
+        {/* Top Area: Compact Filter Bar + Compact KPI Strip */}
+        <div className="space-y-3">
+          {/* Date Filters */}
+          <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-2 bg-slate-50/70 dark:bg-slate-900/40 p-1.5 rounded-xl border border-slate-200/60 dark:border-slate-800/50 w-full">
+            <div className="flex items-center bg-white dark:bg-slate-950 rounded-lg p-0.5 shrink-0 border border-slate-200/60 dark:border-slate-800/60">
+              {years.map((year) => (
+                <button
+                  key={year}
+                  type="button"
+                  onClick={() => setSelectedYear(year)}
+                  className={`px-3 py-1 rounded-md text-[11px] font-bold tabular-nums transition-all whitespace-nowrap cursor-pointer ${
+                    selectedYear === year
+                      ? 'bg-cyan-600 text-white shadow-xs'
+                      : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                  }`}
+                >
+                  {year}
+                </button>
+              ))}
+            </div>
 
-        {/* Separator */}
-        <div className="hidden lg:block w-px h-6 bg-slate-200 dark:bg-slate-800/60 shrink-0" />
+            <div className="hidden lg:block w-px h-5 bg-slate-200 dark:bg-slate-800 shrink-0" />
 
-        {/* Month Selector */}
-        <div className="flex-1 flex items-center justify-between gap-1 overflow-x-auto lg:overflow-hidden scrollbar-hide px-2 w-full">
-          <button
-            onClick={() => setSelectedMonth('ALL')}
-            className={`px-4 py-1.5 rounded-xl text-[10px] font-black tracking-wider transition-all whitespace-nowrap shrink-0 cursor-pointer ${
-              selectedMonth === 'ALL'
-                ? 'bg-blue-600 text-white shadow-sm'
-                : 'text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300'
-            }`}
-          >
-             ANO INTEIRO
-          </button>
-          
-          {monthsFull.map((month, index) => (
-            <button
-              key={month}
-              onClick={() => setSelectedMonth(index)}
-              className={`px-2 py-1.5 rounded-xl text-[10px] font-bold tracking-widest transition-all whitespace-nowrap flex-1 text-center min-w-fit cursor-pointer ${
-                selectedMonth === index
-                  ? 'bg-blue-600 text-white shadow-sm'
-                  : 'text-slate-400 dark:text-slate-500 hover:text-slate-600 dark:hover:text-slate-300'
-              }`}
-            >
-              {month}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-6">
-        {loading ? (
-          <div className="col-span-5 py-10 flex justify-center">
-            <Loader2 className="w-8 h-8 text-cyan-500 animate-spin" />
-          </div>
-        ) : (
-          stats.map((stat, i) => (
-            <motion.div 
-              key={i}
-              onClick={() => stat.id !== 'configuracoes' && onNavigate && onNavigate(stat.id)}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: i * 0.1 }}
-              className={`bg-white dark:bg-slate-900/40 border border-slate-200/60 dark:border-slate-800/60 p-3.5 rounded-xl transition-all group shadow-sm flex flex-col justify-center min-h-[110px] ${stat.id !== 'configuracoes' && onNavigate ? 'cursor-pointer hover:border-indigo-400 dark:hover:border-indigo-500/50 hover:shadow-md' : 'hover:border-slate-300 dark:hover:border-slate-700'}`}
-            >
-              <div className="flex justify-between items-start mb-2">
-                <div className={`p-2 rounded-lg ${stat.bg} ${stat.color}`}>
-                  <stat.icon className="w-4 h-4" />
-                </div>
-                <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded-md ${stat.change.includes('Livre') || stat.change.includes('Total') || stat.change.startsWith('+') ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'bg-rose-500/10 text-rose-600 dark:text-rose-400'}`}>
-                  {stat.change}
-                </span>
-              </div>
-              <div className="flex flex-col gap-0.5">
-                <p className="text-slate-500 dark:text-slate-400 text-[10px] font-medium leading-none">{stat.label}</p>
-                <div className="flex items-end gap-1.5">
-                  <h3 className="text-lg font-black text-slate-900 dark:text-white leading-none tracking-tight">{stat.value}</h3>
-                  {stat.subValue && (
-                    <span className="text-[9px] text-slate-400 dark:text-slate-500 font-medium tracking-tight mb-0.5">
-                      {stat.subValue}
-                    </span>
-                  )}
-                </div>
-              </div>
-            </motion.div>
-          ))
-        )}
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 pb-8">
-        <div className="lg:col-span-2 bg-white dark:bg-slate-900/40 border border-slate-200/60 dark:border-slate-800/60 rounded-2xl p-6 shadow-sm">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white">Fluxo Financeiro ({selectedMonth === 'ALL' ? 'Anual' : monthsFull[selectedMonth]})</h2>
-            <div className="flex items-center gap-2">
-               <span className="text-[10px] font-bold text-slate-400 uppercase">{selectedMonth === 'ALL' ? `Ano ${selectedYear}` : `${monthsFull[selectedMonth]} ${selectedYear}`}</span>
-            </div>
-          </div>
-          <div className="h-44 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={chartData} margin={{ top: 10, right: 10, left: 10, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="colorValue1" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#ef4444" stopOpacity={0.4}/>
-                    <stop offset="95%" stopColor="#ef4444" stopOpacity={0}/>
-                  </linearGradient>
-                  <linearGradient id="colorValue2" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#991b1b" stopOpacity={0.6}/>
-                    <stop offset="95%" stopColor="#991b1b" stopOpacity={0.1}/>
-                  </linearGradient>
-                </defs>
-                <XAxis 
-                  dataKey="name" 
-                  axisLine={false} 
-                  tickLine={false} 
-                  tick={{ fontSize: 10, fill: '#94a3b8', fontWeight: 500 }}
-                  dy={10}
-                  padding={{ left: 10, right: 10 }}
-                />
-                <YAxis hide />
-                <Tooltip 
-                  content={({ active, payload, label }) => {
-                    if (active && payload && payload.length) {
-                      return (
-                        <div className="bg-[#1e293b] p-3 rounded-lg shadow-xl border-none text-white min-w-[120px]">
-                          <p className="text-xs font-bold mb-2">{selectedMonth === 'ALL' ? 'Mês: ' : 'Dia: '}{label}</p>
-                          <div className="space-y-1">
-                            {payload.map((entry: any, index: number) => (
-                              <p key={index} className="text-[11px] font-medium flex justify-between gap-4">
-                                <span>{entry.name} :</span>
-                                <span className="font-bold text-emerald-400">R$ {entry.value.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
-                              </p>
-                            ))}
-                          </div>
-                        </div>
-                      );
-                    }
-                    return null;
-                  }}
-                  cursor={{ stroke: '#e2e8f0', strokeWidth: 1 }}
-                />
-                <Area 
-                  name="Saídas"
-                  type="monotone" 
-                  dataKey="value2" 
-                  stroke="#991b1b" 
-                  strokeWidth={3}
-                  fillOpacity={1} 
-                  fill="url(#colorValue2)" 
-                />
-                <Area 
-                  name="Entradas"
-                  type="monotone" 
-                  dataKey="value1" 
-                  stroke="#ef4444" 
-                  strokeWidth={3}
-                  fillOpacity={1} 
-                  fill="url(#colorValue1)" 
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        <div className="bg-white dark:bg-slate-900/40 border border-slate-200/60 dark:border-slate-800/60 rounded-2xl p-6 shadow-sm flex flex-col h-full">
-          <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-6">Atividade Recente</h2>
-          <div className="space-y-4 flex-1">
-            {activities.length === 0 ? (
-              <div className="flex flex-col items-center justify-center h-24 opacity-40 italic">
-                <Activity className="w-8 h-8 mb-2" />
-                <p className="text-xs">Nenhuma atividade registrada</p>
-              </div>
-            ) : (
-              activities.slice(0, 3).map((item, i) => (
-                <div key={item.id} className="flex gap-4 group">
-                  <div className="relative">
-                    <div className={`w-2 h-2 rounded-full mt-2 ${
-                      item.type === 'event' ? 'bg-cyan-500' : 
-                      item.type === 'email' ? 'bg-emerald-500' : 'bg-indigo-500'
-                    }`} />
-                    {i !== Math.min(activities.length, 3) - 1 && <div className="absolute top-4 left-[3px] w-[2px] h-8 bg-slate-200 dark:bg-slate-800" />}
-                  </div>
-                  <div className="flex flex-col gap-0.5">
-                    <p className="text-[13px] font-semibold text-slate-700 dark:text-slate-200">{item.userName}</p>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">{item.action}</p>
-                    <p className="text-[9px] text-slate-400 dark:text-slate-500 mt-0.5">
-                      {item.timestamp && typeof item.timestamp.toDate === 'function' 
-                        ? formatDistanceToNow(item.timestamp.toDate(), { locale: ptBR, addSuffix: true }) 
-                        : 'agora mesmo'}
-                    </p>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-          <button className="w-full mt-4 py-1.5 text-xs font-medium text-cyan-600 dark:text-cyan-400 hover:text-cyan-500 dark:hover:text-cyan-300 transition-colors flex items-center justify-center gap-2 group">
-            Ver tudo <ChevronRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
-          </button>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 pb-4">
-        {/* Today's Appointments */}
-        <div 
-          onClick={() => onNavigate && onNavigate('agenda')}
-          className="bg-white dark:bg-slate-900/40 border border-slate-200/60 dark:border-slate-800/60 rounded-xl p-3 shadow-sm min-h-[110px] cursor-pointer hover:border-cyan-500/50 transition-all hover:shadow-md"
-        >
-          <div className="flex items-center gap-2 mb-2">
-            <div className="p-1.5 rounded-lg bg-cyan-500/10 text-cyan-500">
-              <Calendar className="w-4 h-4" />
-            </div>
-            <div>
-              <h3 className="text-xs font-black text-slate-800 dark:text-slate-100 leading-none">Compromissos</h3>
-              <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Hoje</p>
-            </div>
-          </div>
-          <div className="space-y-1.5">
-            {todayData.events.length === 0 ? (
-              <p className="text-[10px] text-slate-400 italic py-1">Vazio hoje</p>
-            ) : (
-              todayData.events.slice(0, 2).map(event => (
-                <div key={event.id} className="flex items-center gap-1.5 p-1 rounded-md bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-700/50">
-                  <Clock className="w-2.5 h-2.5 text-cyan-500 shrink-0" />
-                  <p className="text-[10px] font-bold text-slate-700 dark:text-slate-300 truncate">{event.title}</p>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-
-        {/* Today's Birthdays */}
-        <div 
-          onClick={() => onNavigate && onNavigate('cadastro', { view: 'birthday' })}
-          className="bg-white dark:bg-slate-900/40 border border-slate-200/60 dark:border-slate-800/60 rounded-xl p-3 shadow-sm min-h-[110px] cursor-pointer hover:border-cyan-500/50 transition-all hover:shadow-md"
-        >
-          <div className="flex items-center gap-2 mb-2">
-            <div className="p-1.5 rounded-lg bg-cyan-500/10 text-cyan-500">
-              <Gift className="w-4 h-4" />
-            </div>
-            <div>
-              <h3 className="text-xs font-black text-slate-800 dark:text-slate-100 leading-none">Aniversariantes</h3>
-              <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Hoje</p>
-            </div>
-          </div>
-          <div className="space-y-1.5">
-            {todayData.birthdays.length === 0 ? (
-              <p className="text-[10px] text-slate-400 italic py-1">Vazio hoje</p>
-            ) : (
-              todayData.birthdays.slice(0, 2).map(m => (
-                <div key={m.id} className="flex items-center gap-1.5 p-1 rounded-md bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-700/50">
-                  <User className="w-2.5 h-2.5 text-cyan-500 shrink-0" />
-                  <p className="text-[10px] font-bold text-slate-700 dark:text-slate-300 truncate">{m.nome}</p>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-
-        {/* Financial Pendencies */}
-        <div 
-          onClick={() => onNavigate && onNavigate('financas')}
-          className="bg-white dark:bg-slate-900/40 border border-slate-200/60 dark:border-slate-800/60 rounded-xl p-3 shadow-sm min-h-[110px] cursor-pointer hover:border-orange-500/50 transition-all hover:shadow-md"
-        >
-          <div className="flex items-center gap-2 mb-2">
-            <div className="p-1.5 rounded-lg bg-orange-500/10 text-orange-500">
-              <AlertTriangle className="w-4 h-4" />
-            </div>
-            <div>
-              <h3 className="text-xs font-black text-slate-800 dark:text-slate-100 leading-none">Pendências</h3>
-              <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Contas</p>
-            </div>
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <div className="flex justify-between items-center">
-              <span className="text-[10px] font-bold text-slate-500">Atrasados:</span>
-              <span className={`text-[10px] font-black px-1.5 py-0 rounded-full ${todayData.overdue.length > 0 ? 'bg-rose-500/10 text-rose-500' : 'bg-emerald-500/10 text-emerald-500'}`}>
-                {todayData.overdue.length}
-              </span>
-            </div>
-            <div className="flex justify-between items-center">
-              <span className="text-[10px] font-bold text-slate-500">Hoje:</span>
-              <span className={`text-[10px] font-black px-1.5 py-0 rounded-full ${todayData.todayBills.length > 0 ? 'bg-amber-500/10 text-amber-500' : 'bg-emerald-500/10 text-emerald-500'}`}>
-                {todayData.todayBills.length}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Weather Forecast */}
-        <div className="bg-white dark:bg-slate-900/40 border border-slate-200/60 dark:border-slate-800/60 rounded-xl p-3 shadow-sm min-h-[110px]">
-          <div className="flex items-center gap-2 mb-2">
-            <div className="p-1.5 rounded-lg bg-indigo-500/10 text-indigo-500">
-              {weather && weather.rainProb > 40 ? <CloudRain className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
-            </div>
-            <div>
-              <h3 className="text-xs font-black text-slate-800 dark:text-slate-100 leading-none">Clima</h3>
-              <p className="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Previsão</p>
-            </div>
-          </div>
-          {weather ? (
-            <div className="grid grid-cols-1 gap-2 mt-1">
-              <div className="flex items-center justify-between">
-                <span className="text-[9px] font-bold text-slate-400">TEMP</span>
-                <span className="text-[11px] font-black text-slate-900 dark:text-white">{Math.round(weather.min)}° - {Math.round(weather.max)}°</span>
-              </div>
-              <div className="flex items-center justify-between">
-                <span className="text-[9px] font-bold text-slate-400">CHUVA</span>
-                <span className="text-[11px] font-black text-slate-900 dark:text-white">{weather.rainProb}%</span>
-              </div>
-            </div>
-          ) : weatherError ? (
-            <div className="flex flex-col items-center justify-center gap-1 pt-1 text-center">
-              <span className="text-[10px] font-bold text-slate-400">Sem conexão</span>
+            <div className="flex-1 flex items-center gap-1 overflow-x-auto scrollbar-hide">
               <button
                 type="button"
-                onClick={() => setWeatherRetryKey((prev) => prev + 1)}
-                className="text-[9px] font-bold text-indigo-500 hover:text-indigo-600 dark:text-indigo-400 dark:hover:text-indigo-300 underline cursor-pointer"
+                onClick={() => setSelectedMonth('ALL')}
+                className={`px-3 py-1 rounded-lg text-[10.5px] font-bold tracking-wide transition-all whitespace-nowrap shrink-0 cursor-pointer ${
+                  selectedMonth === 'ALL'
+                    ? 'bg-blue-600 text-white shadow-xs'
+                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                }`}
               >
-                Tentar novamente
+                Ano Inteiro
               </button>
-            </div>
-          ) : (
-            <div className="flex items-center justify-center p-1">
-              <Loader2 className="w-3 h-3 text-indigo-500 animate-spin" />
-            </div>
-          )}
-        </div>
-      </div>
 
-      {/* Saúde & Secretaria Integrated Summary Row */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pb-2">
-        <div
-          onClick={() => onNavigate && onNavigate('saude')}
-          className="bg-white dark:bg-slate-900/40 border border-slate-200/60 dark:border-slate-800/60 rounded-xl p-4 shadow-sm cursor-pointer hover:border-blue-500/50 transition-all hover:shadow-md flex items-center justify-between gap-4"
-        >
-          <div className="flex items-center gap-3 min-w-0">
-            <span className="w-10 h-10 rounded-xl bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
-              <HeartPulse className="w-5 h-5" />
-            </span>
-            <div className="min-w-0">
-              <h3 className="text-xs font-black text-slate-800 dark:text-slate-100 leading-tight">
-                Saúde e Retornos
-              </h3>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                {todayData.attentionExamsCount} indicador(es) com atenção · {todayData.upcomingReturnsCount} retorno(s) em 30 dias
-              </p>
+              {MONTHS_SHORT.map((month, index) => (
+                <button
+                  key={month}
+                  type="button"
+                  onClick={() => setSelectedMonth(index)}
+                  className={`px-2 py-1 rounded-lg text-[10.5px] font-semibold tracking-wide transition-all whitespace-nowrap flex-1 text-center min-w-[40px] cursor-pointer ${
+                    selectedMonth === index
+                      ? 'bg-blue-600 text-white shadow-xs'
+                      : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200'
+                  }`}
+                >
+                  {month}
+                </button>
+              ))}
             </div>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <span className={`text-[10.5px] font-bold px-2 py-0.5 rounded-md ${todayData.attentionExamsCount > 0 ? 'bg-amber-500/12 text-amber-600 dark:text-amber-400' : 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400'}`}>
-              {todayData.attentionExamsCount > 0 ? `${todayData.attentionExamsCount} atenção` : 'Em dia'}
-            </span>
-            <ChevronRight className="w-4 h-4 text-slate-400" />
+
+          {/* Sleek Compact Horizontal KPI Cards */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-2.5">
+            {loading ? (
+              <div className="col-span-full py-5 flex justify-center">
+                <Loader2 className="w-6 h-6 text-cyan-500 animate-spin" />
+              </div>
+            ) : (
+              stats.map((stat, i) => (
+                <motion.div
+                  key={stat.label}
+                  onClick={() => stat.id !== 'configuracoes' && onNavigate && onNavigate(stat.id)}
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: i * 0.03, duration: 0.18 }}
+                  className={`bg-white dark:bg-slate-900/40 border border-slate-200/70 dark:border-slate-800/60 px-3 py-2.5 rounded-xl transition-all flex items-center gap-3 ${
+                    stat.id !== 'configuracoes' && onNavigate
+                      ? 'cursor-pointer hover:border-indigo-400 dark:hover:border-indigo-500/50 hover:shadow-sm'
+                      : 'hover:border-slate-300 dark:hover:border-slate-700'
+                  }`}
+                >
+                  <div className={`w-9 h-9 rounded-lg ${stat.bg} ${stat.color} flex items-center justify-center shrink-0`}>
+                    <stat.icon className="w-4 h-4" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 truncate">
+                        {stat.label}
+                      </p>
+                      <span className={`text-[10px] font-semibold shrink-0 ${stat.metaColor}`}>
+                        {stat.meta}
+                      </span>
+                    </div>
+                    <h3 className="text-base xl:text-[17px] font-bold text-slate-900 dark:text-white leading-tight tracking-tight tabular-nums truncate mt-0.5">
+                      {stat.value}
+                    </h3>
+                  </div>
+                </motion.div>
+              ))
+            )}
           </div>
         </div>
 
-        <div
-          onClick={() => onNavigate && onNavigate('secretaria')}
-          className="bg-white dark:bg-slate-900/40 border border-slate-200/60 dark:border-slate-800/60 rounded-xl p-4 shadow-sm cursor-pointer hover:border-indigo-500/50 transition-all hover:shadow-md flex items-center justify-between gap-4"
-        >
-          <div className="flex items-center gap-3 min-w-0">
-            <span className="w-10 h-10 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
-              <Briefcase className="w-5 h-5" />
-            </span>
-            <div className="min-w-0">
-              <h3 className="text-xs font-black text-slate-800 dark:text-slate-100 leading-tight">
-                Secretaria e Visitantes
-              </h3>
-              <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">
-                {todayData.pendingVisitorsCount} visitante(s) aguardando retorno · {todayData.expiringDocsCount} doc(s) vencendo em 30 dias
-              </p>
+        {/* Middle Stage: Cashflow Area Chart + Recent Activity */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
+          <div className="lg:col-span-8 bg-white dark:bg-slate-900/40 border border-slate-200/70 dark:border-slate-800/60 rounded-xl p-4 flex flex-col justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
+              <div className="flex items-baseline gap-2.5 min-w-0">
+                <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+                  Fluxo Financeiro
+                </h2>
+                <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+                  {selectedMonth === 'ALL' ? `Ano ${selectedYear}` : `${MONTHS_FULL[selectedMonth]} · ${selectedYear}`}
+                </span>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-4 text-[11px] font-medium">
+                <span className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
+                  <span className="w-3 h-0.5 rounded-full bg-emerald-500" />
+                  Entradas
+                </span>
+                <span className="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300">
+                  <span className="w-3 h-0.5 rounded-full bg-rose-500" />
+                  Saídas
+                </span>
+                <span className="text-slate-400 dark:text-slate-600" aria-hidden="true">·</span>
+                <span className="text-slate-600 dark:text-slate-300 tabular-nums">
+                  Saldo:{' '}
+                  <strong className={netBalance >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}>
+                    R$ {netBalance.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                  </strong>
+                </span>
+              </div>
+            </div>
+
+            <div className="h-[168px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={chartData} margin={{ top: 6, right: 8, left: 4, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="dashEntriesGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#10b981" stopOpacity={0.32} />
+                      <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
+                    </linearGradient>
+                    <linearGradient id="dashExitsGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#f43f5e" stopOpacity={0.28} />
+                      <stop offset="95%" stopColor="#f43f5e" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid
+                    vertical={false}
+                    strokeDasharray="3 3"
+                    stroke="var(--chart-grid-color)"
+                  />
+                  <XAxis
+                    dataKey="name"
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fontSize: 10, fill: '#94a3b8', fontWeight: 500 }}
+                    dy={6}
+                    padding={{ left: 6, right: 6 }}
+                  />
+                  <YAxis hide />
+                  <Tooltip
+                    content={({ active, payload, label }) => {
+                      if (active && payload && payload.length) {
+                        return (
+                          <div className="bg-slate-900 px-3 py-2 rounded-lg shadow-xl border border-slate-700/60 text-white min-w-[140px]">
+                            <p className="text-[11px] font-semibold text-slate-300 mb-1">
+                              {selectedMonth === 'ALL' ? 'Mês: ' : 'Dia: '}
+                              {label}
+                            </p>
+                            <div className="space-y-0.5">
+                              {payload.map((entry: any, index: number) => (
+                                <p key={index} className="text-[11px] font-medium flex justify-between gap-4 tabular-nums">
+                                  <span className="text-slate-300">{entry.name}:</span>
+                                  <span className={`font-bold ${entry.dataKey === 'value1' ? 'text-emerald-400' : 'text-rose-400'}`}>
+                                    R$ {Number(entry.value).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
+                                  </span>
+                                </p>
+                              ))}
+                            </div>
+                          </div>
+                        );
+                      }
+                      return null;
+                    }}
+                    cursor={{ stroke: '#94a3b8', strokeWidth: 1, strokeDasharray: '3 3' }}
+                  />
+                  <Area
+                    name="Saídas"
+                    type="monotone"
+                    dataKey="value2"
+                    stroke="#f43f5e"
+                    strokeWidth={2.2}
+                    fillOpacity={1}
+                    fill="url(#dashExitsGrad)"
+                  />
+                  <Area
+                    name="Entradas"
+                    type="monotone"
+                    dataKey="value1"
+                    stroke="#10b981"
+                    strokeWidth={2.5}
+                    fillOpacity={1}
+                    fill="url(#dashEntriesGrad)"
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
             </div>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <span className={`text-[10.5px] font-bold px-2 py-0.5 rounded-md ${(todayData.pendingVisitorsCount + todayData.expiringDocsCount) > 0 ? 'bg-amber-500/12 text-amber-600 dark:text-amber-400' : 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400'}`}>
-              {(todayData.pendingVisitorsCount + todayData.expiringDocsCount) > 0 ? `${todayData.pendingVisitorsCount + todayData.expiringDocsCount} pend.` : 'Tudo OK'}
-            </span>
-            <ChevronRight className="w-4 h-4 text-slate-400" />
+
+          <div className="lg:col-span-4 bg-white dark:bg-slate-900/40 border border-slate-200/70 dark:border-slate-800/60 rounded-xl p-4 flex flex-col justify-between">
+            <div className="flex items-center justify-between gap-2 mb-2.5">
+              <h2 className="text-sm font-bold text-slate-900 dark:text-white">Atividade Recente</h2>
+              <span className="text-[11px] text-slate-400 font-medium tabular-nums">
+                {activities.length > 0 ? `${Math.min(activities.length, 4)} recentes` : 'Sem registros'}
+              </span>
+            </div>
+
+            <div className="space-y-2.5 flex-1">
+              {activities.length === 0 ? (
+                <div className="flex flex-col items-center justify-center h-32 text-slate-400">
+                  <Activity className="w-6 h-6 mb-1.5 opacity-40" />
+                  <p className="text-xs">Nenhuma atividade registrada</p>
+                </div>
+              ) : (
+                activities.slice(0, 4).map((item, i) => (
+                  <div
+                    key={item.id}
+                    className={`flex items-start justify-between gap-3 ${
+                      i < Math.min(activities.length, 4) - 1
+                        ? 'pb-2 border-b border-slate-100 dark:border-slate-800/70'
+                        : ''
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">
+                        {item.action}
+                      </p>
+                      <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                        {item.userName}
+                      </p>
+                    </div>
+                    <span className="text-[10px] text-slate-400 dark:text-slate-500 whitespace-nowrap shrink-0 tabular-nums mt-0.5">
+                      {item.timestamp && typeof item.timestamp.toDate === 'function'
+                        ? formatDistanceToNow(item.timestamp.toDate(), { locale: ptBR, addSuffix: true })
+                        : 'agora'}
+                    </span>
+                  </div>
+                ))
+              )}
+            </div>
           </div>
         </div>
-      </div>
+
+        {/* Bottom Operational Bento: 4 Today Widgets + 2 Module Summaries */}
+        <div className="space-y-2.5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+            {/* Compromissos */}
+            <div
+              onClick={() => onNavigate && onNavigate('agenda')}
+              className="bg-white dark:bg-slate-900/40 border border-slate-200/70 dark:border-slate-800/60 rounded-xl px-3.5 py-2.5 cursor-pointer hover:border-cyan-500/50 hover:shadow-sm transition-all flex flex-col justify-between min-h-[82px]"
+            >
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="w-7 h-7 rounded-lg bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 flex items-center justify-center shrink-0">
+                    <Calendar className="w-3.5 h-3.5" />
+                  </span>
+                  <h3 className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">Compromissos</h3>
+                </div>
+                <span className="text-[10px] font-medium text-slate-400 shrink-0">Hoje</span>
+              </div>
+              {todayData.events.length === 0 ? (
+                <p className="text-[11px] text-slate-400">Nenhum evento hoje</p>
+              ) : (
+                <div className="space-y-1">
+                  {todayData.events.slice(0, 2).map((event) => (
+                    <div key={event.id} className="flex items-center gap-1.5 text-[11px] text-slate-700 dark:text-slate-300">
+                      <Clock className="w-3 h-3 text-cyan-500 shrink-0" />
+                      <span className="font-medium truncate">{event.title}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Aniversariantes */}
+            <div
+              onClick={() => onNavigate && onNavigate('cadastro', { view: 'birthday' })}
+              className="bg-white dark:bg-slate-900/40 border border-slate-200/70 dark:border-slate-800/60 rounded-xl px-3.5 py-2.5 cursor-pointer hover:border-cyan-500/50 hover:shadow-sm transition-all flex flex-col justify-between min-h-[82px]"
+            >
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="w-7 h-7 rounded-lg bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 flex items-center justify-center shrink-0">
+                    <Gift className="w-3.5 h-3.5" />
+                  </span>
+                  <h3 className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">Aniversariantes</h3>
+                </div>
+                <span className="text-[10px] font-medium text-slate-400 shrink-0">Hoje</span>
+              </div>
+              {todayData.birthdays.length === 0 ? (
+                <p className="text-[11px] text-slate-400">Nenhum aniversariante hoje</p>
+              ) : (
+                <div className="space-y-1">
+                  {todayData.birthdays.slice(0, 2).map((m) => (
+                    <div key={m.id} className="flex items-center gap-1.5 text-[11px] text-slate-700 dark:text-slate-300">
+                      <User className="w-3 h-3 text-cyan-500 shrink-0" />
+                      <span className="font-medium truncate">{m.nome}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Pendências */}
+            <div
+              onClick={() => onNavigate && onNavigate('financas')}
+              className="bg-white dark:bg-slate-900/40 border border-slate-200/70 dark:border-slate-800/60 rounded-xl px-3.5 py-2.5 cursor-pointer hover:border-orange-500/50 hover:shadow-sm transition-all flex flex-col justify-between min-h-[82px]"
+            >
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="w-7 h-7 rounded-lg bg-orange-500/10 text-orange-500 flex items-center justify-center shrink-0">
+                    <AlertTriangle className="w-3.5 h-3.5" />
+                  </span>
+                  <h3 className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">Pendências</h3>
+                </div>
+                <span className="text-[10px] font-medium text-slate-400 shrink-0">Contas</span>
+              </div>
+              <div className="flex items-center justify-between gap-4 text-[11px]">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-slate-500 dark:text-slate-400">Atrasadas:</span>
+                  <span className={`font-bold tabular-nums ${todayData.overdue.length > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
+                    {todayData.overdue.length}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-slate-500 dark:text-slate-400">Hoje:</span>
+                  <span className={`font-bold tabular-nums ${todayData.todayBills.length > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
+                    {todayData.todayBills.length}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Clima */}
+            <div className="bg-white dark:bg-slate-900/40 border border-slate-200/70 dark:border-slate-800/60 rounded-xl px-3.5 py-2.5 flex flex-col justify-between min-h-[82px]">
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="w-7 h-7 rounded-lg bg-indigo-500/10 text-indigo-500 flex items-center justify-center shrink-0">
+                    {weather && weather.rainProb > 40 ? <CloudRain className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
+                  </span>
+                  <h3 className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">Clima</h3>
+                </div>
+                <span className="text-[10px] font-medium text-slate-400 shrink-0">Previsão</span>
+              </div>
+
+              {weather ? (
+                <div className="flex items-center justify-between gap-3 text-[11px]">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-slate-500 dark:text-slate-400">Temp:</span>
+                    <span className="font-bold text-slate-900 dark:text-white tabular-nums">
+                      {Math.round(weather.min)}° – {Math.round(weather.max)}°
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-slate-500 dark:text-slate-400">Chuva:</span>
+                    <span className="font-bold text-slate-900 dark:text-white tabular-nums">
+                      {weather.rainProb}%
+                    </span>
+                  </div>
+                </div>
+              ) : weatherError ? (
+                <div className="flex items-center justify-between gap-2 text-[11px]">
+                  <span className="text-slate-400">Sem conexão</span>
+                  <button
+                    type="button"
+                    onClick={() => setWeatherRetryKey((prev) => prev + 1)}
+                    className="font-semibold text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+                  >
+                    Recarregar
+                  </button>
+                </div>
+              ) : (
+                <div className="flex items-center gap-2 text-[11px] text-slate-400">
+                  <Loader2 className="w-3.5 h-3.5 text-indigo-500 animate-spin" />
+                  <span>Atualizando...</span>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Saúde & Secretaria Integrated Summary Row */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+            <div
+              onClick={() => onNavigate && onNavigate('saude')}
+              className="bg-white dark:bg-slate-900/40 border border-slate-200/70 dark:border-slate-800/60 rounded-xl px-3.5 py-2.5 cursor-pointer hover:border-blue-500/50 hover:shadow-sm transition-all flex items-center justify-between gap-3"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="w-8 h-8 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
+                  <HeartPulse className="w-4 h-4" />
+                </span>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-xs font-bold text-slate-800 dark:text-slate-100 leading-tight">
+                      Saúde e Retornos
+                    </h3>
+                    <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
+                    <span className={`text-[11px] font-semibold tabular-nums ${todayData.attentionExamsCount > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
+                      {todayData.attentionExamsCount > 0 ? `${todayData.attentionExamsCount} atenção` : 'Em dia'}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate tabular-nums">
+                    {todayData.attentionExamsCount} indicador(es) com atenção · {todayData.upcomingReturnsCount} retorno(s) em 30 dias
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+            </div>
+
+            <div
+              onClick={() => onNavigate && onNavigate('secretaria')}
+              className="bg-white dark:bg-slate-900/40 border border-slate-200/70 dark:border-slate-800/60 rounded-xl px-3.5 py-2.5 cursor-pointer hover:border-indigo-500/50 hover:shadow-sm transition-all flex items-center justify-between gap-3"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="w-8 h-8 rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+                  <Briefcase className="w-4 h-4" />
+                </span>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <h3 className="text-xs font-bold text-slate-800 dark:text-slate-100 leading-tight">
+                      Secretaria e Visitantes
+                    </h3>
+                    <span className="text-slate-300 dark:text-slate-600" aria-hidden="true">·</span>
+                    <span className={`text-[11px] font-semibold tabular-nums ${secAlertsCount > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400'}`}>
+                      {secAlertsCount > 0 ? `${secAlertsCount} pendência(s)` : 'Tudo OK'}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate tabular-nums">
+                    {todayData.pendingVisitorsCount} visitante(s) aguardando retorno · {todayData.expiringDocsCount} doc(s) vencendo em 30 dias
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );
